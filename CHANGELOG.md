@@ -1,6 +1,17 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v0.13**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v0.13.1**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v0.13.1 · Aperçu 3D
+
+Première tranche du mode 3D (Babylon.js, chargé à la demande). Architecture : [ARCHITECTURE_3D.md](ARCHITECTURE_3D.md).
+
+- Aperçu 3D : le quartier en trois dimensions, depuis l’écran titre ou le bouton « 3D » en jeu. Chargé seulement si on l’ouvre, le jeu 2D ne s’alourdit pas
+- Une rue, une maison détaillée (cheminée, salon, cuisine, coin repas) qui s’ouvre quand on entre, un parc avec fontaine, kiosque, guirlandes et lucioles
+- Lumière vivante : ciel et soleil qui suivent l’heure (de la golden hour à la nuit), ombres douces, reflets, étalonnage cinéma ; météo claire, voilée ou pluie douce
+- Tes vrais proches vivent dans le quartier : la famille à la maison, les amis au parc. Ils flânent, papotent entre eux, cuisinent et te saluent
+- Discussions en plan rapproché : discuter, blaguer, complimenter, se confier, se promener ensemble, faire un câlin. « Discuter » et « Se confier » comptent dans ta vie, une fois par an comme en 2D
+- Contrôles : ZQSD ou flèches, clic pour aller quelque part, E pour parler ; joystick sur mobile. Qualité qui s’adapte à l’appareil
 
 ## v0.13 · Business Tycoon
 

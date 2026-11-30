@@ -1,7 +1,15 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v0.13';
+export const VERSION = 'v0.13.1';
 
 export const CHANGELOG = [
+  { v: 'v0.13.1', titre: 'Aperçu 3D', items: [
+    'Aperçu 3D : le quartier en trois dimensions, depuis l’écran titre ou le bouton « 3D » en jeu. Chargé seulement si on l’ouvre, le jeu 2D ne s’alourdit pas',
+    'Une rue, une maison détaillée (cheminée, salon, cuisine, coin repas) qui s’ouvre quand on entre, un parc avec fontaine, kiosque, guirlandes et lucioles',
+    'Lumière vivante : ciel et soleil qui suivent l’heure (de la golden hour à la nuit), ombres douces, reflets, étalonnage cinéma ; météo claire, voilée ou pluie douce',
+    'Tes vrais proches vivent dans le quartier : la famille à la maison, les amis au parc. Ils flânent, papotent entre eux, cuisinent et te saluent',
+    'Discussions en plan rapproché : discuter, blaguer, complimenter, se confier, se promener ensemble, faire un câlin. « Discuter » et « Se confier » comptent dans ta vie, une fois par an comme en 2D',
+    'Contrôles : ZQSD ou flèches, clic pour aller quelque part, E pour parler ; joystick sur mobile. Qualité qui s’adapte à l’appareil',
+  ] },
   { v: 'v0.13', titre: 'Business Tycoon', items: [
     'Chaque entreprise a enfin son propre modèle : on ne gère plus un restaurant comme un label ou une salle de sport',
     'Compte de résultat détaillé chaque année : ventes, chiffre d’affaires, coûts variables, loyer, salaires et chaque dépense propre au secteur',

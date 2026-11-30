@@ -36,4 +36,6 @@ const leger = obfuscator({
 export default defineConfig({
   base: './',
   plugins: [{ ...fort, apply: 'build' }],
+  // Babylon.js charge ses shaders par import() dynamique : sans pré-bundling, une seule copie du ShaderStore en dev
+  optimizeDeps: { exclude: ['@babylonjs/core', '@babylonjs/materials'] },
 });

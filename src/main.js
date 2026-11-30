@@ -163,6 +163,7 @@ function renderTitle() {
         ${saved && saved.vivant ? `<button class="btn primary" data-a="continue">${icon('play', 18)} Continuer la vie de ${esc(saved.id.prenom)}</button>` : ''}
         <button class="btn ${saved && saved.vivant ? '' : 'primary'}" data-a="new">${icon('user', 18)} Créer mon personnage</button>
         <button class="btn" data-a="random">${icon('dice', 18)} Vie aléatoire</button>
+        <button class="btn btn-3d" data-a="quartier3d">${icon('pin', 18)} Le quartier en 3D <em>Aperçu</em></button>
         <button class="btn" data-a="ach">${icon('trophy', 18)} Défis & Succès (${ach.count}/${ach.total})</button>
       </div>
       <div class="save-io">${saved ? `<button class="ver" data-a="export">${icon('save', 13)} Exporter ma sauvegarde</button>` : ''}<button class="ver" data-a="import">${icon('file', 13)} Importer une sauvegarde</button></div>
@@ -341,7 +342,7 @@ function updateGame0() {
   const job = inPrison(S) && S.flags.perpetuite ? `Détenu${S.id.genre === 'f' ? 'e' : ''} · perpétuité` : inPrison(S) ? `Détenu${S.id.genre === 'f' ? 'e' : ''} · ${S.justice.prison} an${S.justice.prison > 1 ? 's' : ''} restant${S.justice.prison > 1 ? 's' : ''}` : jobTitle(S) || (S.age < 3 ? 'Bébé' : S.age < 6 ? 'Maternelle' : S.etudes.cursus ? (S.etudes.cursus === 'ecole' ? (S.age < 11 ? 'Élève en primaire' : 'Élève au collège') : S.etudes.cursus === 'lycee' ? 'Lycéen' + (S.id.genre === 'f' ? 'ne' : '') : S.etudes.cursus === 'cap' ? 'En lycée pro' : gF(S, 'Étudiant', 'Étudiante')) : S.age < 16 ? 'Enfant' : 'Sans emploi');
   const stars = S.justice.recherche ? `<span class="pill glass" title="Niveau de recherche"><span class="stars">${[1, 2, 3, 4, 5].map((i) => icon('star', 13, i <= S.justice.recherche ? 'on' : '')).join('')}</span></span>` : '';
   document.getElementById('hudtr').innerHTML = `<div class="id-card glass"><b>${esc(S.id.prenom)} ${esc(S.id.nom)}</b><span>${S.age} an${S.age > 1 ? 's' : ''} · ${esc(job)}</span></div>
-    <div class="pills">${stars}<span class="pill glass ${S.money < 0 ? 'neg' : 'money'}" title="${S.age < 18 ? 'Argent de poche' : 'Compte en banque'}">${icon('euro', 15)} ${S.age < 18 ? 'Poche · ' : ''}${euros(S.money)}</span>${energieMax(S.age) ? `<span class="pill glass" title="Énergie : ${S.energie} action${S.energie > 1 ? 's' : ''} restante${S.energie > 1 ? 's' : ''} cette année"><span class="energy">${Array.from({ length: Math.max(energieMax(S.age), S.energie) }, (_, i) => `<i class="${i < S.energie ? 'on' : ''}"></i>`).join('')}</span></span>` : ''}</div>`;
+    <div class="pills">${stars}<span class="pill glass ${S.money < 0 ? 'neg' : 'money'}" title="${S.age < 18 ? 'Argent de poche' : 'Compte en banque'}">${icon('euro', 15)} ${S.age < 18 ? 'Poche · ' : ''}${euros(S.money)}</span><button class="pill glass q3d-btn" data-a="quartier3d" title="Explorer ton quartier en 3D">${icon('pin', 15)} 3D</button>${energieMax(S.age) ? `<span class="pill glass" title="Énergie : ${S.energie} action${S.energie > 1 ? 's' : ''} restante${S.energie > 1 ? 's' : ''} cette année"><span class="energy">${Array.from({ length: Math.max(energieMax(S.age), S.energie) }, (_, i) => `<i class="${i < S.energie ? 'on' : ''}"></i>`).join('')}</span></span>` : ''}</div>`;
   const tabs = [['vie', 'Vie', 'user'], ['act', 'Activités', 'zap'], ['pro', S.age < 16 ? 'École' : 'Carrière', 'briefcase'], ['crime', 'Crime', 'mask'], ['rel', 'Relations', 'heart'], ['biens', 'Biens', 'home']].filter(([k]) => S.age >= TAB_AGE[k] || inPrison(S));
   if (tab && !tabs.some(([k]) => k === tab)) tab = null;
   const nouv = (k) => (S.newTabs?.[k] ? '<i class="new-dot"></i>' : '');
@@ -385,7 +386,7 @@ const JOURNAL_NOM = {
   age: 'Année écoulée (revenus, dépenses, impôts)', act: 'Activité', cplay: 'Casino', bjdeal: 'Blackjack', bjhit: 'Blackjack', bjstand: 'Blackjack',
   former: 'Formation continue', csigne: 'Achat à crédit', livret: 'Livret d’épargne', livretk: 'Livret d’un enfant', anticipe: 'Remboursement anticipé', travaux: 'Travaux locatifs', assur: 'Assurance',
   buyasset: 'Achat d’un bien', sellasset: 'Vente d’un bien', sell: 'Vente', buy: 'Achat du logement', openbiz: 'Création d’entreprise', biz: 'Entreprise',
-  bourse: 'Bourse', relact: 'Proche', choose: 'Événement', choice: 'Événement', move: 'Logement', city: 'Déménagement', travel: 'Voyage', flee: 'Cavale',
+  bourse: 'Bourse', relact: 'Proche', rel3d: 'Proche', choose: 'Événement', choice: 'Événement', move: 'Logement', city: 'Déménagement', travel: 'Voyage', flee: 'Cavale',
   net: 'Réseau', apply: 'Candidature', enroll: 'Études', sendmsg: 'Message', answer: 'Message', hitman: 'Saisie par Hitman', heir: 'Héritage',
   cont: 'Suite d’un événement', write: 'Message', post: 'Réseaux sociaux', comment: 'Réseaux sociaux', expat: 'Expatriation', guard: 'Garde du corps', train: 'Train de vie',
 };
@@ -625,6 +626,35 @@ chan?.addEventListener('message', (e) => {
   document.querySelector('.tagline')?.insertAdjacentHTML('afterend', '<p class="hint tab-lost">Ta partie a été reprise dans un autre onglet.</p>');
 });
 
+// Quartier 3D : chargé à la demande (Babylon.js n'alourdit pas le jeu 2D). La 3D lit l'état et agit
+// uniquement par handle(), donc sous le contrôle du coffre comme un clic.
+let q3d = null;
+async function ouvrir3D() {
+  if (q3d) return;
+  q3d = { chargement: true };
+  try {
+    const m = await import('./3d/index.js');
+    q3d = await m.ouvrirQuartier({
+      etat: () => (S && screen === 'game' && S.vivant ? S : null),
+      actionsRel: (rid) => {
+        const r = S?.relations.find((x) => x.id === rid);
+        return r && screen === 'game' && !busy(S) ? relActions(S, r) : [];
+      },
+      agir: (a, v, x) => handle(a, String(v), { dataset: { x } }),
+      occupe: () => !!(S && screen === 'game' && busy(S)),
+      fermer: () => {
+        q3d = null;
+        if (S && screen === 'game') updateGame();
+      },
+      dev,
+    });
+  } catch (e) {
+    console.error(e);
+    q3d = null;
+    toast('La 3D n’a pas pu se charger.', 'err');
+  }
+}
+
 const PROTO = new Set(Object.getOwnPropertyNames(Object.prototype));
 function handle(a, v, el) {
   if ([a, v, el?.dataset?.x, el?.dataset?.k].some((x) => typeof x === 'string' && PROTO.has(x))) return;
@@ -643,7 +673,7 @@ function handle(a, v, el) {
 }
 
 function handle0(a, v, el) {
-  if (S && busy(S) && ['act', 'apply', 'enroll', 'move', 'buy', 'relact', 'travel', 'flee', 'buyasset', 'openbiz', 'biz', 'net', 'city', 'cplay'].includes(a)) return toast('Réponds d’abord à l’événement en cours.', 'err');
+  if (S && busy(S) && ['act', 'apply', 'enroll', 'move', 'buy', 'relact', 'rel3d', 'travel', 'flee', 'buyasset', 'openbiz', 'biz', 'net', 'city', 'cplay'].includes(a)) return toast('Réponds d’abord à l’événement en cours.', 'err');
   switch (a) {
     case 'new':
       C = { step: 'genre' };
@@ -865,6 +895,12 @@ function handle0(a, v, el) {
     case 'openrel':
       openRel = openRel === Number(v) ? null : Number(v);
       return updateGame();
+    case 'quartier3d':
+      ouvrir3D();
+      return;
+    case 'rel3d':
+      // Discussion dans le quartier 3D : même action et mêmes contrôles qu'en 2D, le texte revient à la 3D
+      return relAction(S, Number(v), el.dataset.x);
     case 'relact': {
       const r = relAction(S, Number(v), el.dataset.x);
       toast(r.r);
@@ -1059,6 +1095,7 @@ app.addEventListener('change', (e) => {
   if (screen === 'creator' && e.target.tagName === 'SELECT') creatorSet(e.target.dataset.k, e.target.value);
 });
 document.addEventListener('keydown', (e) => {
+  if (q3d) return; // la 3D gère son clavier
   if (e.key === 'Escape' && OV?.t === 'ach') {
     OV = null;
     return screen === 'title' ? renderTitle() : updateGame();

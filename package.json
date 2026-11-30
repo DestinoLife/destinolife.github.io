@@ -17,5 +17,9 @@
     "javascript-obfuscator": "^5.10.1",
     "rollup-plugin-obfuscator": "^1.1.0",
     "vite": "^7.0.0"
+  },
+  "dependencies": {
+    "@babylonjs/core": "9.36.0",
+    "@babylonjs/materials": "9.36.0"
   }
 }
