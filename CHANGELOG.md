@@ -4,7 +4,7 @@ Version actuelle : **v0.13.1**. Ces notes sont aussi visibles dans le jeu (écra
 
 ## v0.13.1 · Aperçu 3D
 
-Première tranche du mode 3D (Babylon.js, chargé à la demande). Architecture : [ARCHITECTURE_3D.md](ARCHITECTURE_3D.md).
+Première tranche du mode 3D (Babylon.js, chargé à la demande). Architecture : [docs/v2/ARCHITECTURE.md](docs/v2/ARCHITECTURE.md).
 
 - Aperçu 3D : le quartier en trois dimensions, depuis l’écran titre ou le bouton « 3D » en jeu. Chargé seulement si on l’ouvre, le jeu 2D ne s’alourdit pas
 - Une rue, une maison détaillée (cheminée, salon, cuisine, coin repas) qui s’ouvre quand on entre, un parc avec fontaine, kiosque, guirlandes et lucioles

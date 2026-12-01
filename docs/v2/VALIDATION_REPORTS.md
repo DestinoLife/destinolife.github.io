@@ -1,0 +1,67 @@
+# Destino 2.0 : rapports de validation
+
+Chaque chantier ajoute un rapport : ce qui a été testé, comment, avec quel résultat, et ce qui reste. Pas de note sans inspection réelle.
+
+---
+
+## V2.0 Foundations : audit de la v0.13.1 (1er décembre 2026)
+
+**Verdict : fondations partiellement validées.** Le pont avec le moteur, la sécurité, le chargement à la demande et l'ambiance sont solides. Il manque l'import d'assets, la navigation par navmesh, plusieurs modes de caméra, les touches configurables et un registre de lieux. Les personnages sont le principal écart artistique.
+
+### Critères fonctionnels
+
+| Critère | Résultat | Preuve |
+|---|---|---|
+| Le personnage se déplace naturellement | **Validé (base)** | Marche, course, arrêt, rotations lissées ; animation procédurale, glissement des pieds possible |
+| La caméra ne tremble pas | **Validé** | Suivi lissé, raccourcissement du bras devant les bâtiments, plan de discussion lissé |
+| Les collisions empêchent de traverser les bâtiments | **Validé pour le joueur** | Boîtes et cercles ; **les PNJ ignorent les collisions** (ils suivent un graphe de points) |
+| Contrôles AZERTY et QWERTY | **Validé** | Codes physiques des touches (`KeyW` = Z en AZERTY) ; **pas de réglage des touches** |
+| Une interaction 3D produit une conséquence réelle | **Validé** | « Discuter » avec la mère : relation 84 → 91 dans la sauvegarde, `relUsed` marqué, aucune sanction du coffre |
+| Changer de mode ne réinitialise pas la partie | **Validé** | Aller-retour 2D → 3D → 2D, interface 2D rafraîchie |
+| Une sauvegarde V1 se charge | **Validé** | « Continuer » une vie existante puis ouvrir la 3D ; aucun nouveau champ, aucune migration nécessaire |
+| La 2D n'a besoin d'aucun asset 3D | **Validé** | Babylon absent du fichier principal du build |
+| Import d'assets (glTF) | **Absent** | `@babylonjs/loaders` non installé ; aucun asset externe |
+| Navigation | **Partiel** | Graphe de promenade, pas de navmesh, pas de portes ni d'évitement entre PNJ |
+| Modes de caméra (isométrique, libre, recentrage F) | **Absent** | Seulement orbitale et discussion |
+| Touches M (carte), P (téléphone), Tab, F | **Absent** | |
+
+### Scénarios testés
+
+| Scénario | Résultat |
+|---|---|
+| Nouvelle vie aléatoire, vieillir jusqu'à 17 ans, ouvrir la 3D | OK : mère en cuisine, père au canapé, sœur au fauteuil, amis et cousine au parc |
+| Événement en attente puis discussion 3D | OK après correction : l'action ne compte pas, un message l'explique dans le panneau |
+| Mode découverte depuis l'écran titre | OK : distribution de démonstration |
+| Fermer la 3D (bouton ×) | OK : canevas détruit, retour à l'écran d'origine |
+| Cinq ouvertures et fermetures successives (site en ligne) | Pas de canevas résiduel ; mémoire JS entre 53 et 118 Mo sans croissance continue. **À confirmer** avec un vrai profil mémoire |
+| Écran mobile 375 × 812 (émulation) | OK : joystick, panneau en feuille, joystick masqué pendant les discussions, barre du haut ajustée |
+| Build de production obfusqué et site en ligne | OK : démarrage sans erreur |
+| Anti-triche (49 tests) et simulation (300 vies) | OK : 49/49, 0 avertissement |
+| Non testés | Entrer dans un autre bâtiment, achat ou déménagement depuis la 3D, vieillir ou mourir en 3D, échec de chargement d'asset, perte réseau pendant le chargement, vrai téléphone, PC portable modeste |
+
+### Grille visuelle
+
+Captures : [`captures/`](captures/).
+
+| Critère | Poids | Note /10 | Justification |
+|---|---:|---:|---|
+| Cohérence artistique | 15 % | 6 | Palette chaude cohérente, golden hour réussie ; mélange encore inégal entre décors détaillés et formes simples |
+| Personnages | 15 % | 3 | Silhouettes propres depuis le passage aux corps lissés, mais visages simples, pas de doigts, cheveux en volumes pleins, pas de matière textile. Loin de la cible |
+| Naturel des animations | 15 % | 4 | Respiration, regard, clignements, gestes lisibles ; marche procédurale un peu mécanique, pas de mélange d'animations capturées |
+| Éclairage et matériaux | 15 % | 7 | Ciel physique, ombres longues, nuit chaude et lisible, intérieur au feu de cheminée ; pas d'IBL ni de nuages |
+| Environnements | 10 % | 5 | Maison et parc agréables ; architecture simple, peu de détails de vie, horizon encore pauvre |
+| Interface | 10 % | 6 | Panneaux propres et lisibles, bulles dans le monde ; pas d'accents Destino, pas de réglages d'accessibilité |
+| Immersion et interactions | 10 % | 5 | Habitants qui papotent, saluent, suivent ; six interactions, dont deux reliées au moteur |
+| Performances | 10 % | 7 | 50 à 58 i/s et ≤ 150 appels de dessin en profil haut sur le PC de développement ; aucun appareil réel modeste mesuré |
+| **Total pondéré** | | **5,3** | Prototype solide, pas encore un rendu commercial |
+
+### Limitations à traiter
+
+1. Personnages générés par le code : à remplacer par des personnages modélisés (chantier V2.1).
+2. Pas d'import glTF, pas de registre d'assets peuplé.
+3. Navigation : PNJ sans collisions, pas de navmesh.
+4. Caméra : modes manquants, rotation au clic gauche (la feuille de route demande le clic droit).
+5. Aucun réglage des touches ni d'accessibilité.
+6. Pas d'audio.
+7. Mesures de performance limitées au PC de développement.
+8. Blender et Blender MCP indisponibles dans l'environnement de développement actuel.

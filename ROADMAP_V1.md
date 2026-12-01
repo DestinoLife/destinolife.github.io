@@ -1,5 +1,7 @@
 # Destino : feuille de route v0.9 → v1.0
 
+> Le monde 3D (Destino 2.0) a sa propre feuille de route : [docs/v2/ROADMAP.md](docs/v2/ROADMAP.md).
+
 Backlog issu du blueprint « DestinoLife Dev Blueprint » (25 novembre 2026), après audit du dépôt en v0.9.4.
 Légende : **présent** (fonctionne, à préserver), **partiel** (existe mais superficiel), **absent**.
 
