@@ -36,7 +36,12 @@ async function ouvrir({ perso = PERSO, qualite = QUALITE, mobile = false } = {})
   await page.goto(`${URL0}?dev&q3d=${qualite}${perso ? '&perso3d=' + perso : ''}`);
   await page.getByRole('button', { name: /quartier en 3D/ }).click();
   await page.waitForFunction(() => window.destino3d && !document.querySelector('.q-chargement'), null, { timeout: 240000 });
-  await page.evaluate(() => { window.destino3d.amb.A.pause = true; });
+  await page.evaluate(() => {
+    window.destino3d.amb.A.pause = true;
+    // Pertes du contexte WebGL (canevas noir) : comptées pour les signaler dans le rapport
+    window.__pertesGl = 0;
+    window.destino3d.scene.getEngine().getRenderingCanvas().addEventListener('webglcontextlost', () => { window.__pertesGl++; });
+  });
   return { ctx, page, erreurs, glb };
 }
 
@@ -50,7 +55,8 @@ async function heure(page, h, meteo = 'clair') {
 async function capture(page, nom) {
   mkdirSync(SORTIE, { recursive: true });
   await page.screenshot({ path: `${SORTIE}/${nom}.jpg`, type: 'jpeg', quality: 86 });
-  console.log(`  ${SORTIE}/${nom}.jpg`);
+  const pertes = await page.evaluate(() => window.__pertesGl || 0);
+  console.log(`  ${SORTIE}/${nom}.jpg${pertes ? `  ⚠ contexte WebGL perdu (${pertes})` : ''}`);
 }
 
 // ---------- Captures standard ----------

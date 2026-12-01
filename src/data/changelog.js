@@ -1,7 +1,12 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.1';
+export const VERSION = 'v1.2';
 
 export const CHANGELOG = [
+  { v: 'v1.2', titre: 'Premiers corps 3D', items: [
+    'Quartier 3D : correctif d’un bref écran noir qui pouvait apparaître quand le jeu ajustait automatiquement la résolution pour rester fluide',
+    'Coulisses du chantier V2.1 : premiers corps humains modélisés (femme et homme), créés avec Blender et MPFB, avec squelette complet et expressions du visage. Ils ne sont pas encore visibles : il leur manque cheveux, vêtements et passe artistique',
+    'Vérifié avant publication : 22 vérifications automatiques du quartier 3D, corps contrôlés dans Blender et dans le jeu (triangles, squelette, expressions)',
+  ] },
   { v: 'v1.1', titre: 'Fondations des personnages 3D', items: [
     'Correctif : l’onglet Carrière pouvait planter avec un contrat négocié (salaire au-dessus ou au-dessous de la grille) ; il s’affiche de nouveau',
     'Quartier 3D : les passants contournent ton personnage et se croisent au lieu de se traverser',

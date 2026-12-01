@@ -162,6 +162,9 @@ export async function ouvrirQuartier(pont) {
     let t = 0, mesure = 0, frames = 0, bons = 0;
     const tmpJ = new Vector3();
     const boucle = () => {
+      // Changement de résolution appliqué avant le rendu : redimensionner le canevas l'efface, et le faire
+      // après scene.render() affichait une image noire à chaque ajustement de la qualité adaptative.
+      if (engine.getHardwareScalingLevel() !== echelle) engine.setHardwareScalingLevel(echelle);
       const dt = Math.min(0.05, engine.getDeltaTime() / 1000);
       t += dt;
       ctx.temps = t;
@@ -196,8 +199,8 @@ export async function ouvrirQuartier(pont) {
       mesure += dt; frames++;
       if (mesure > 1.2) {
         const fps = frames / mesure;
-        if (fps < 48 && echelle < 1 / 0.6) { echelle = Math.min(1 / 0.6, echelle * 1.12); engine.setHardwareScalingLevel(echelle); bons = 0; }
-        else if (fps > 58 && echelle > 1 / dprBase + 0.01) { if (++bons > 3) { echelle = Math.max(1 / dprBase, echelle / 1.06); engine.setHardwareScalingLevel(echelle); bons = 0; } }
+        if (fps < 48 && echelle < 1 / 0.6) { echelle = Math.min(1 / 0.6, echelle * 1.12); bons = 0; }
+        else if (fps > 58 && echelle > 1 / dprBase + 0.01) { if (++bons > 3) { echelle = Math.max(1 / dprBase, echelle / 1.06); bons = 0; } }
         if (instru) hud.dev(`${fps.toFixed(0)} i/s · ${instru.drawCallsCounter.current} appels · résolution ×${(1 / echelle).toFixed(2)} · ${q.niveau}${fab.bilan.gltf ? ` · ${fab.bilan.gltf} perso glTF` : ''}${fab.bilan.echecs.length ? ' · repli procédural' : ''}`);
         mesure = 0; frames = 0;
       }

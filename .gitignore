@@ -1,3 +1,8 @@
 node_modules
 dist
 .claude/settings.local.json
+
+# Corps de base MPFB non habillés : régénérés localement par tools/blender/creer_base_mpfb.py, publiés seulement une fois habillés (V2.1.4)
+public/3d/personnages/adulte_*.glb
+docs/v2/captures/*-mpfb*/
+__pycache__/

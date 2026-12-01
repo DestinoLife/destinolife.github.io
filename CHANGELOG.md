@@ -1,6 +1,14 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.1**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.2**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.2 · Premiers corps 3D
+
+Chantier V2.1.1 ([rapport](docs/v2/VALIDATION_REPORTS.md)).
+
+- Quartier 3D : correctif d’un bref écran noir qui pouvait apparaître quand le jeu ajustait automatiquement la résolution pour rester fluide
+- Coulisses du chantier V2.1 : premiers corps humains modélisés (femme et homme), créés avec Blender et MPFB, avec squelette complet et expressions du visage. Ils ne sont pas encore visibles : il leur manque cheveux, vêtements et passe artistique
+- Vérifié avant publication : 22 vérifications automatiques du quartier 3D, corps contrôlés dans Blender et dans le jeu (triangles, squelette, expressions)
 
 ## v1.1 · Fondations des personnages 3D
 

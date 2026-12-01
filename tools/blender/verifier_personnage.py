@@ -5,8 +5,7 @@
 #
 # Contrôle : armature à l'échelle 1 et sans rotation, os reconnus, orientation (face vers -Y, gauche en +X),
 # taille, triangles, matériaux, shape keys d'expressions. N'écrit rien dans le fichier .blend.
-# ATTENTION : écrit sans Blender sous la main (absent de la machine de développement le 2026-12-01) ;
-# à exécuter une première fois avec l'équipe avant de s'y fier.
+# Exécuté avec Blender 5.3 sur les corps MPFB (1er décembre 2026).
 import re
 import sys
 

@@ -3,14 +3,17 @@
 // des assets (docs/v2/ASSET_REGISTRY.md) avec sa licence.
 //
 // Forme d'une entrée : { url, genres: ['f'|'h'], ages: [min, max] }
-//   url   : chemin relatif à public/ (ex. '3d/personnages/adulte_f.glb')
+//   url   : chemin relatif à public/ (ex. '3d/personnages/adulte_f.glb') ; {genre} est remplacé par f ou h
 //   genres, ages : à qui ce corps convient (les enfants gardent le corps procédural jusqu'à la V2.1.6)
 export const MODELES = [];
 
-// Modèles de test, choisis par l'adresse : ?perso3d=mannequin (chaîne complète) ou ?perso3d=echec (repli)
+// Modèles de test, choisis par l'adresse : ?perso3d=mannequin (chaîne complète), ?perso3d=echec (repli),
+// ?perso3d=mpfb (corps MPFB en cours de validation)
 export const TESTS = {
   mannequin: { url: '3d/test/mannequin.glb', genres: ['f', 'h'], ages: [16, 120] },
   echec: { url: '3d/test/introuvable.glb', genres: ['f', 'h'], ages: [16, 120] },
+  // Corps de base MPFB (tools/blender/creer_base_mpfb.py), avant validation artistique
+  mpfb: { url: '3d/personnages/adulte_{genre}.glb', genres: ['f', 'h'], ages: [16, 120] },
 };
 
 // Mode demandé par l'adresse : 'off' force le procédural, un nom de TESTS force ce modèle

@@ -4,6 +4,25 @@ Chaque chantier ajoute un rapport : ce qui a été testé, comment, avec quel r�
 
 ---
 
+## V2.1.1 Base humaine : premiers corps MPFB (1er décembre 2026)
+
+Outils : Blender 5.3, MPFB 2.0.18 (installés par l'équipe), `tools/blender/creer_base_mpfb.py`.
+
+| Vérification | Résultat |
+|---|---|
+| Vérificateur Blender (`verifier_personnage.py`) : os, orientation, taille, triangles, matériaux, expressions | ✔ femme et homme |
+| Vérificateur du jeu (`verifier-glb.mjs`) | ✔ (avertissement attendu : pas de LOD1) |
+| Triangles | 18 714 (femme), 18 712 (homme) pour un budget de 20 000 |
+| Expressions après allègement (amplitude mesurée avant → après) | ✔ paupières 10,2 → 10,1 mm, mâchoire 38,9 → 38,9 mm, sourire 12,8 → 12,6 mm |
+| Dans le quartier (`?perso3d=mpfb`) : debout, marche, assis, cuisine, discussion de groupe, gestes | ✔ captures inspectées (hors dépôt) |
+| Bras en pose de repos du jeu (le modèle MPFB est en pose A) | ✔ réalignement automatique |
+
+Défaut trouvé et corrigé au passage : **image noire** quand la qualité adaptative changeait la résolution. Le changement était appliqué après le rendu, or redimensionner le canevas l'efface. Présent depuis la v0.13.1 ; il est maintenant appliqué avant le rendu.
+
+Limites : corps nus, sans cheveux, sourcils ni texture de peau ; aucune passe artistique ; appels de dessin à surveiller (3 matériaux par personnage) ; images par seconde toujours non mesurées sur un vrai GPU.
+
+---
+
 ## V2.1 Character Studio : fondations sans Blender (1er décembre 2026)
 
 Périmètre : section 6 du [plan V2.1](V2.1_CHARACTER_STUDIO.md). **Aucun personnage modélisé n'est livré** (Blender absent) : les joueurs voient toujours les personnages procéduraux. Les tests utilisent un mannequin de test généré par code.

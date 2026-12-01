@@ -51,5 +51,6 @@ Le coffre (`src/engine/hitman.js`) : toute action passe par `begin`/`end` ; les 
 - `@babylonjs/loaders` aussi exclu du pré-bundling ; seul le chargeur glTF 2.0 est enregistré (`characters/bibliotheque.js`).
 - Caméra Babylon 9 : les boutons passent par `cam.movement.input` (table des commandes), pas seulement par `pointers.buttons`.
 - Le glTF est retourné en X sous `__root__` : rotation (x, y, z, w) → (x, −y, −z, w) (`correspondance.js`).
+- Blender 5.3 : `C:/Program Files/Blender Foundation/Blender 5.3/blender.exe`. L'extension MPFB est installée mais pas activée dans les préférences : les scripts l'activent le temps de leur exécution (`addon_utils.enable(..., persistent=False)`).
 - Captures : ne pas modifier `src/` pendant qu'elles tournent (Vite recharge la page). Panneau du navigateur intégré masqué = requestAnimationFrame figé, la 3D ne finit pas de charger : utiliser `scripts/captures-3d.mjs`.
 - Animations CSS/JS : uniquement `transform` et `opacity` ; 60 images/s visées.

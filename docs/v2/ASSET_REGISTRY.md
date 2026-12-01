@@ -21,6 +21,7 @@ Le dépôt est **public** : chaque asset doit pouvoir y être redistribué. Avan
 | geo-decor | Bâtiments, mobilier, végétation | Code (`monde.js`, `maison.js`) | Original | aucun fichier | Formes paramétriques fusionnées par matériau |
 | perso-procedural | Personnages | Code (`perso.js`) | Original | aucun fichier | Squelette 25 os, corps en sections, visage en formes simples |
 | ciel | Ciel | Babylon `SkyMaterial` | Apache 2.0 (Babylon.js) | dépendance npm | Ciel physique |
+| chr-base-mpfb-f / -h | Personnages (corps de base, **non publiés**) | MPFB 2.0.18 (MakeHuman pour Blender), généré par `tools/blender/creer_base_mpfb.py` | Maillage de base, cibles et poids MakeHuman : CC0 (mention dans `base.obj` de MPFB). MPFB lui-même : GPL-3.0, qui ne couvre pas ce qu'il produit | `public/3d/personnages/adulte_f.glb`, `adulte_h.glb` (non versionnés) | 18 714 triangles, squelette Mixamo 52 os, 8 expressions ARKit, matériaux peau, yeux, bouche |
 | test-mannequin | Personnage de **test** (jamais montré aux joueurs) | Code (`scripts/mannequin-test.mjs`) | Original, CC0 | `public/3d/test/mannequin.glb` (69 Ko) | Boîtes rigides, 27 os aux noms Mixamo en pose T, 10 morph targets ARKit, 7 matériaux nommés selon la convention ; sert à tester le chargeur (`?perso3d=mannequin`) |
 
 ## Modèle de fiche (à remplir pour chaque nouvel asset)
