@@ -10,6 +10,8 @@ import { npcTick, migrateNpc, familleElargie } from './npc.js';
 import { migrateSkills } from './skills.js';
 import { migrateFame } from './fame.js';
 import { migrateDigital } from './digital.js';
+import { migrateLifestyle } from './lifestyle.js';
+import { migrateStories } from './stories.js';
 
 export function migrate3(s) {
   s.addic ??= { tabac: 0, alcool: 0, cannabis: 0, coke: 0, jeu: 0 };
@@ -25,6 +27,8 @@ export function migrate3(s) {
   migrateSkills(s);
   migrateFame(s);
   migrateDigital(s);
+  migrateLifestyle(s);
+  migrateStories(s);
   return s;
 }
 

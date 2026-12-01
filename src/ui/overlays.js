@@ -8,7 +8,7 @@ import { lienNom } from '../engine/core.js';
 import { relActions, impot, legalIncome } from '../engine/flow.js';
 import { messagesHTML, instaHTML, actusHTML, blackjackHTML, destinLabel } from './overlays3.js';
 import { ereDe, existe, anneeDe } from '../engine/epoque.js';
-import { reseauDe } from '../data/epoques.js';
+import { reseauDe, DEPUIS } from '../data/epoques.js';
 import { APPS_V15, banqueAppHTML, immoHTML, emploiAppHTML, rencontresHTML, mailHTML, santeHTML } from './apps.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -178,7 +178,7 @@ export function biensHTML(S, housingBlock) {
     const d = (b.valeur - b.achat) / b.achat;
     return `<div class="li"><div class="grow"><b>${a.nom}</b><small>${a.cat} · acheté ${euros(b.achat)} · <span style="color:${d >= 0 ? 'var(--good)' : 'var(--bad)'}">${pct(d)}</span></small></div><b>${euros(b.valeur)}</b><button class="btn sm" data-a="sell" data-v="${b.uid}">Vendre</button></div>`;
   }).join('');
-  const shop = Object.entries(ASSETS).map(([id, a]) => { const cred = a.car || a.loc; return `<div class="li ${S.money >= a.prix || cred ? '' : 'off'}"><div class="grow"><b>${a.nom}</b><small>${a.cat} · tendance ${a.tend >= 0 ? '▲' : '▼'} ${pct(a.tend)}/an${a.loc ? ` · loyer ${euros(a.loc)}/an` : ''}${a.vol > 0.2 ? ' · très volatil' : ''}</small></div><button class="btn sm ${S.money >= a.prix ? '' : 'off'}" data-a="buyasset" data-v="${id}">${euros(a.prix)}</button>${cred ? `<button class="btn sm" data-a="credit" data-v="bien:${id}">À crédit</button>` : ''}</div>`; }).join('');
+  const shop = Object.entries(ASSETS).filter(([id]) => !DEPUIS.bien?.[id] || anneeDe(S) >= DEPUIS.bien[id]).map(([id, a]) => { const cred = a.car || a.loc; return `<div class="li ${S.money >= a.prix || cred ? '' : 'off'}"><div class="grow"><b>${a.nom}</b><small>${a.cat} · tendance ${a.tend >= 0 ? '▲' : '▼'} ${pct(a.tend)}/an${a.loc ? ` · loyer ${euros(a.loc)}/an` : ''}${a.vol > 0.2 ? ' · très volatil' : ''}</small></div><button class="btn sm ${S.money >= a.prix ? '' : 'off'}" data-a="buyasset" data-v="${id}">${euros(a.prix)}</button>${cred ? `<button class="btn sm" data-a="credit" data-v="bien:${id}">À crédit</button>` : ''}</div>`; }).join('');
   const biz = S.business.map((b) => bizCard(b)).join('');
   const open = Object.entries(BUSINESS).map(([id, B]) => `<div class="li"><div class="grow"><b>${B.nom}</b><small>${B.desc}${B.lav ? ` · blanchit ${euros(B.lav)}/an` : ''}</small></div><button class="btn sm ${S.money >= B.prix ? '' : 'off'}" data-a="openbiz" data-v="${id}">${euros(B.prix)}</button><button class="btn sm" data-a="credit" data-v="biz:${id}">À crédit</button></div>`).join('');
   const villes = ['Paris', 'Marseille', 'Lyon', 'Nice', 'Bordeaux', 'Lille', 'Toulouse', 'Montpellier', 'Nantes', 'Strasbourg'].filter((v) => v !== S.id.ville);

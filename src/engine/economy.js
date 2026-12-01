@@ -3,6 +3,8 @@ import { rand } from './hitman.js';
 import { rnd, pick, chance, clamp, euros } from './rng.js';
 import { addLog, apply, newPerson, career, tpl, registerFx } from './core.js';
 import { ASSETS, BUSINESS, ROLES, DESTS, MISSIONS } from '../data/world.js';
+import { VEHICULES } from '../data/lifestyle.js';
+import { DEPUIS } from '../data/epoques.js';
 import { migrateBank, resteSur, solderSur } from './bank.js';
 import { SECTEURS, PRIX, decisionSecteur } from './sectors.js';
 // Start-up : modèle de revenus (v0.13)
@@ -120,6 +122,9 @@ export function buyAsset(s, id) {
   if (!a) return { r: '', err: true };
   if (!adult(s)) return { r: 'Tu es mineur : pas de compte en banque.', err: true };
   if (inPrison(s)) return { r: 'Impossible en détention.', err: true };
+  if (DEPUIS.bien?.[id] && new Date(s.t).getUTCFullYear() < DEPUIS.bien[id]) return { r: 'Ça n’existe pas encore à ton époque.', err: true };
+  const V = VEHICULES[id];
+  if (V?.permis && !s.permis) return { r: 'Il te faut le permis de conduire (onglet Biens).', err: true };
   if (s.money < a.prix) return { r: `Il te faut ${euros(a.prix)}.`, err: true };
   s.money -= a.prix;
   const bien = { uid: s.uid++, id, valeur: a.prix, achat: a.prix, depuis: s.age };

@@ -22,6 +22,8 @@ import { skillsTick, gagnerTout, bonusPromo, bonusEmbauche, revenuFreelance } fr
 import { fameTick, bonusRep } from './fame.js';
 import { digitalTick } from './digital.js';
 import { existe, histoireTick } from './epoque.js';
+import { lifestyleTick, vehiculeCouts } from './lifestyle.js';
+import { storiesTick } from './stories.js';
 import { ACT_XP, FILIERES } from '../data/skills.js';
 const DISEASE_NOM = new Proxy({}, { get: (_, k) => DISEASES[k]?.nom || 'Maladie' });
 
@@ -206,6 +208,7 @@ export function ageUp(s) {
   careerTick(s);
   fameTick(s);
   digitalTick(s);
+  lifestyleTick(s);
   finances(s, rep);
   bankTick(s, rep);
   life2Tick(s);
@@ -215,6 +218,7 @@ export function ageUp(s) {
   health(s);
   family(s);
   if (s.vivant) goalsTick(s);
+  if (s.vivant) storiesTick(s);
   if (s.vivant) pickYearEvents(s);
   if (s.vivant && s.logement === 'rue' && !s.chezParents && s.relations.some((r) => r.vivant && r.lien === 'ami' && (r.conf ?? 0) >= 60) && chance(0.5)) s.queue.unshift('ami_heberge');
   messagesTick(s);
@@ -292,9 +296,10 @@ function careerTick(s) {
 export function yearlyCosts(s) {
   if (inPrison(s)) return 0;
   const kids = childrenOf(s).filter((c) => c.vivant && c.age < 18).length * 3000;
-  if (s.chezParents) return kids;
+  const auto = vehiculeCouts(s);
+  if (s.chezParents) return kids + auto;
   const h = HOUSING[s.logement] || HOUSING.hlm;
-  return (h.vie || 7000) + (s.proprio ? h.entretien || 0 : h.loyer || 0) + kids;
+  return (h.vie || 7000) + (s.proprio ? h.entretien || 0 : h.loyer || 0) + kids + auto;
 }
 export const isCrime = (s) => !!s.carriere && career(s).cat === 'crime';
 export const isBoss = (s) => !!s.carriere && career(s).cat === 'business';

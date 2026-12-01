@@ -9,6 +9,8 @@ export const ANNEES_NAISSANCE = [1950, 1960, 1970, 1980, 1990, 2000, 2010, 2026]
 export const DEPUIS = {
   metier: { influenceur: 2008, rappeur: 1984, artiste: 1980, developpeur: 1968 },
   activite: { video: 2006, son: 1984 },
+  bien: { electrique: 2011, collection: 1992, scooter: 1960 },
+  loisir: { jeux: 1980 },
   app: { insta: 2010, banque: 2009, immo: 2008, emploi: 2005, rencontres: 2012, mail: 1998, sante: 2014 },
   ev: {
     club_sport: 1998, soiree_ado: 2012, crypto: 2013, startup: 1996, escroc_offre: 2000, buzz: 2006, placement: 2014,

@@ -5,6 +5,7 @@ import { CAREERS, DIPLOMES } from '../data/careers.js';
 import { AMBITIONS } from '../data/ambitions.js';
 import { SKILLS, FILIERES } from '../data/skills.js';
 import { AGENTS } from '../data/fame.js';
+import { LOISIRS, CONFORT } from '../data/lifestyle.js';
 
 const KEY = 'destino.save.v1';
 const MARK = 'destino.hm'; // présent dès qu'une sauvegarde signée a été écrite sur ce navigateur
@@ -122,6 +123,14 @@ export function validerEtat(s) {
     if (s.ent.offre && (!num(s.ent.offre.mult, 0.6, 1.8) || !num(s.ent.offre.annuel, 0, 3e7) || !num(s.ent.offre.saut, 0, 1))) return 'contrat';
     if (s.ent.spOffre && !num(s.ent.spOffre.somme, 0, 2e6)) return 'sponsor';
   }
+  // v0.17 : loisirs, permis, aménagement et fils narratifs bornés
+  if (s.loisirs) {
+    if (!Array.isArray(s.loisirs.act) || s.loisirs.act.length > 2 || s.loisirs.act.some((x) => !own(LOISIRS, x))) return 'loisirs';
+    for (const [k, x] of Object.entries(s.loisirs.ans || {})) if (!own(LOISIRS, k) || !num(x, 0, 120)) return 'loisirs';
+  }
+  if (s.permis != null && typeof s.permis !== 'boolean') return 'permis';
+  if (s.confort && !num(s.confort.niv, 0, CONFORT.length - 1)) return 'logement';
+  if (s.fils && (s.fils.length > 8 || s.fils.some((f) => typeof f?.id !== 'string' || !num(f.min, 0, 60) || !num(f.max, 0, 60)))) return 'récits';
   // v0.16 : repère historique cohérent
   if (s.histo && !num(s.histo.vu, 1900, 2300)) return 'époque';
   // v0.15 : profils de rencontre bornés

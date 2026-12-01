@@ -712,6 +712,52 @@ test('EP-2', 'sans année choisie, une vie démarre en 2026 (anciennes sauvegard
   return y1 === 2026 && new Date(z.t).getUTCFullYear() === 1970 && epoque.anneeNaissance(z) === 1970 ? true : `${y1}, ${new Date(z.t).getUTCFullYear()}`;
 });
 
+// ---------- v0.17 Living Stories & Lifestyle ----------
+const ls = await import('../src/engine/lifestyle.js');
+const stories = await import('../src/engine/stories.js');
+test('LS-1', 'permis exigé pour une voiture, coûts réels, deux loisirs au plus, rien de gratuit', () => {
+  const s = vie(25, 50000);
+  s.justice.prison = 0;
+  s.permis = false;
+  s.t = Date.UTC(2020, 5, 1);
+  const r1 = eco.buyAsset(s, 'citadine');
+  if (!r1.err) return 'voiture achetée sans permis';
+  const r2 = eco.buyAsset(s, 'velo');
+  if (r2.err) return 'vélo refusé';
+  s.energie = 0;
+  if (!ls.passerPermis(s).err) return 'permis sans énergie';
+  s.energie = 2;
+  const m0 = s.money;
+  ls.passerPermis(s);
+  if (s.money !== m0 - 1600) return `permis payé ${m0 - s.money}`;
+  ls.toggleLoisir(s, 'musique'); ls.toggleLoisir(s, 'lecture');
+  if (!ls.toggleLoisir(s, 'danse').err) return 'troisième loisir accepté';
+  const m1 = s.money;
+  const r3 = ls.amenager(s);
+  if (!r3.err && s.money !== m1 - 1500) return 'aménagement mal facturé';
+  const old = vie(30, 9e6); old.t = Date.UTC(1975, 1, 1); old.permis = true;
+  if (!eco.buyAsset(old, 'electrique').err) return 'voiture électrique en 1975';
+  if (!ls.toggleLoisir(old, 'jeux').err) return 'jeux vidéo en 1975';
+  return true;
+});
+test('LS-2', 'une graine ressurgit au plus tard à son échéance, une seule suite à la fois', () => {
+  const s = vie(20, 1000);
+  s.justice.prison = 0;
+  stories.planter(s, 'gratitude', 2, 4, { nomFil: 'Nina', g: 'f' });
+  stories.planter(s, 'hommage_prof', 2, 4, { nomFil: 'Marc', g: 'h' });
+  for (let i = 0; i < 40; i++) stories.planter(s, 'x' + i, 1, 2);
+  if (s.fils.length > 8) return 'trop de graines';
+  let vus = 0;
+  for (let y = 0; y < 6; y++) {
+    s.age++;
+    s.queue = [];
+    stories.storiesTick(s);
+    if (s.queue.length > 1) return 'plusieurs suites la même année';
+    if (s.filActif) { vus++; apply(s, { finFil: 1 }); }
+  }
+  return !s.fils.some((f) => f.id === 'gratitude' || f.id === 'hommage_prof') ? true : `suites restées en attente (${vus} vues)`;
+});
+
 // ---------- Faux positifs : des vies honnêtes, jouées à travers le coffre-fort, ne déclenchent jamais Hitman ----------
 test('HM-7', 'aucun faux positif sur 40 vies (héritages, ventes, casino, bourse, entreprises)', () => {
   const t0 = performance.now();

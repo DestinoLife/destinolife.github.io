@@ -44,6 +44,8 @@ import { entHTML } from './ui/fame.js';
 import { engagerAgent, renvoyerAgent, repMilieu } from './engine/fame.js';
 import { datingAction } from './engine/digital.js';
 import { ANNEES_NAISSANCE } from './data/epoques.js';
+import { toggleLoisir, passerPermis, amenager } from './engine/lifestyle.js';
+import { loisirsHTML, vehiculesHTML, confortHTML } from './ui/lifestyle.js';
 import { seFormer } from './engine/skills.js';
 import { FILIERES } from './data/skills.js';
 let filiereChoix = null; // choix d'interface (pas dans l'état de la partie)
@@ -391,7 +393,7 @@ const JOURNAL_NOM = {
   age: 'Année écoulée (revenus, dépenses, impôts)', act: 'Activité', cplay: 'Casino', bjdeal: 'Blackjack', bjhit: 'Blackjack', bjstand: 'Blackjack',
   former: 'Formation continue', csigne: 'Achat à crédit', livret: 'Livret d’épargne', livretk: 'Livret d’un enfant', anticipe: 'Remboursement anticipé', travaux: 'Travaux locatifs', assur: 'Assurance',
   buyasset: 'Achat d’un bien', sellasset: 'Vente d’un bien', sell: 'Vente', buy: 'Achat du logement', openbiz: 'Création d’entreprise', biz: 'Entreprise',
-  bourse: 'Bourse', relact: 'Proche', rel3d: 'Proche', agent: 'Agent', agentoff: 'Agent', dating: 'Rencontres', choose: 'Événement', choice: 'Événement', move: 'Logement', city: 'Déménagement', travel: 'Voyage', flee: 'Cavale',
+  bourse: 'Bourse', relact: 'Proche', rel3d: 'Proche', agent: 'Agent', agentoff: 'Agent', dating: 'Rencontres', loisir: 'Loisirs', permis: 'Permis', amenager: 'Logement', choose: 'Événement', choice: 'Événement', move: 'Logement', city: 'Déménagement', travel: 'Voyage', flee: 'Cavale',
   net: 'Réseau', apply: 'Candidature', enroll: 'Études', sendmsg: 'Message', answer: 'Message', hitman: 'Saisie par Hitman', heir: 'Héritage',
   cont: 'Suite d’un événement', write: 'Message', post: 'Réseaux sociaux', comment: 'Réseaux sociaux', expat: 'Expatriation', guard: 'Garde du corps', train: 'Train de vie',
 };
@@ -486,7 +488,7 @@ function sheetHTML() {
   if (tab === 'act' || tab === 'crime') {
     const list = ACTIVITIES.filter((a) => (inPrison(S) ? a.tab === 'prison' : a.tab === tab));
     const warn = tab === 'crime' && !inPrison(S) ? `<div class="note warn">Chaque délit peut augmenter ton niveau de recherche. Plus il est haut, plus la police risque de frapper à ta porte.</div>` : '';
-    return head(inPrison(S) ? 'Vie en détention' : tab === 'act' ? 'Activités' : 'Crime', `Énergie : ${S.energie}/${energieMax(S.age)} · chaque action fait avancer le temps`) + `<div class="sheet-b">${tab === 'crime' && !inPrison(S) ? crimeHubHTML(S) : ''}${warn}${tab === 'crime' && !inPrison(S) && S.justice.recherche ? `<div class="note warn">Recherché${S.id.genre === 'f' ? 'e' : ''} : ${S.justice.recherche}/5 · ${esc(S.justice.motif || '')}</div>` : ''}${actsBlock(list)}</div>`;
+    return head(inPrison(S) ? 'Vie en détention' : tab === 'act' ? 'Activités' : 'Crime', `Énergie : ${S.energie}/${energieMax(S.age)} · chaque action fait avancer le temps`) + `<div class="sheet-b">${tab === 'crime' && !inPrison(S) ? crimeHubHTML(S) : ''}${warn}${tab === 'crime' && !inPrison(S) && S.justice.recherche ? `<div class="note warn">Recherché${S.id.genre === 'f' ? 'e' : ''} : ${S.justice.recherche}/5 · ${esc(S.justice.motif || '')}</div>` : ''}${actsBlock(list)}${tab === 'act' && !inPrison(S) ? loisirsHTML(S) : ''}</div>`;
   }
   if (tab === 'pro') return head('Carrière et études', DIPLOME_NOM[S.etudes.niveau]) + `<div class="sheet-b">${footHTML(S)}${proHTML()}</div>`;
   if (tab === 'rel') return head('Relations', partnerOf(S) ? `En couple avec ${esc(partnerOf(S).prenom)}` : 'Célibataire') + `<div class="sheet-b">${relHTML()}</div>`;
@@ -498,7 +500,7 @@ function sheetHTML() {
     const REG = { normal: '', optimise: 'Optimisation fiscale légale : −20 % environ', offshore: 'Montage offshore : tu paies peu… tant que le fisc ne regarde pas', exil: 'Exil fiscal : presque plus d’impôts en France' };
     const housing = `<div class="sec"><h3>Budget annuel estimé</h3><dl class="kv"><dt>Revenus</dt><dd style="color:var(--good)">${euros(inc)}</dd><dt>Dépenses (logement, vie, enfants)</dt><dd style="color:var(--bad)">${euros(dep)}</dd><dt>Impôts et cotisations</dt><dd style="color:var(--bad)">${euros(fz.total)}</dd><dt>Train de vie (${TRAIN[S.trainDeVie || 'normal'].nom.toLowerCase()})</dt><dd style="color:var(--bad)">${euros(trainDeVie(S, inc))}</dd><dt>Bilan</dt><dd>${euros(inc - dep - fz.total - trainDeVie(S, inc))}</dd></dl>${S.age >= 18 ? `<div class="chips">${Object.entries(TRAIN).map(([k, t]) => `<button class="chip ${(S.trainDeVie || 'normal') === k ? 'on' : ''}" data-a="train" data-v="${k}" title="${esc(t.desc)}">${t.nom}</button>`).join('')}</div><p class="hint">Plus tu gagnes, plus ton entourage, tes sorties et tes voitures coûtent cher. ${esc(TRAIN[S.trainDeVie || 'normal'].desc)}</p>` : ''}</div>
       <div class="sec"><h3>Tes impôts</h3>${S.age < 18 ? '<div class="note">Pas d’impôts avant 18 ans.</div>' : `<dl class="kv"><dt>Impôt sur le revenu · ${String(fz.parts).replace('.', ',')} part${fz.parts > 1 ? 's' : ''}</dt><dd>${euros(fz.revenu)}</dd>${fz.societes ? `<dt>Impôt sur les sociétés</dt><dd>${euros(fz.societes)}</dd>` : ''}${fz.social ? `<dt>Cotisations sociales (indépendant)</dt><dd>${euros(fz.social)}</dd>` : ''}${fz.fonciere ? `<dt>Taxe foncière</dt><dd>${euros(fz.fonciere)}</dd>` : ''}${fz.fortune ? `<dt>Impôt sur la fortune · ${euros(fz.fortuneNette)} de patrimoine</dt><dd>${euros(fz.fortune)}</dd>` : ''}<dt><b>Total</b>${taux ? ` · ${taux} % de tes revenus légaux` : ''}</dt><dd><b>${euros(fz.total)}</b></dd></dl>${REG[fz.regime] ? `<div class="note warn">${REG[fz.regime]}</div>` : ''}<p class="hint">Se marier et avoir des enfants donne des parts en plus. Au-delà de 1,3 M€ de patrimoine, l’impôt sur la fortune s’applique. L’argent sale n’est pas déclaré… mais un train de vie trop élevé attire le fisc.</p>`}</div>
-      <div class="sec"><h3>Logement actuel</h3><div class="note">${S.chezParents ? 'Tu vis chez tes parents (gratuit).' : `${HOUSING[S.logement]?.nom}${S.proprio ? ' · propriétaire' : ''}`}</div></div>
+      <div class="sec"><h3>Logement actuel</h3><div class="note">${S.chezParents ? 'Tu vis chez tes parents (gratuit).' : `${HOUSING[S.logement]?.nom}${S.proprio ? ' · propriétaire' : ''}`}</div>${confortHTML(S)}</div>${vehiculesHTML(S)}
       <div class="sec"><h3>Déménager</h3><div class="list">${housingOptions(S).map((h) => `<div class="li ${h.ok ? '' : 'off'}"><div class="grow"><b>${h.nom}</b><small>${h.ok ? [h.loyer ? `Loyer ${euros(h.loyer)}/an` : h.achat ? '' : 'Gratuit', h.achat ? `Achat ${euros(h.achat)}` : ''].filter(Boolean).join(' · ') : esc(h.why)}</small></div>
         ${h.ok && (h.loyer || !h.achat) ? `<button class="btn sm" data-a="move" data-v="${h.id}">${h.loyer ? 'Louer' : 'Y aller'}</button>` : ''}${h.ok && h.achat ? `<button class="btn sm ${S.money >= h.achat ? '' : 'off'}" data-a="buy" data-v="${h.id}">Acheter</button>` : ''}${h.achat && creditOk.has(h.id) ? `<button class="btn sm" data-a="credit" data-v="logement:${h.id}">À crédit</button>` : ''}</div>`).join('')}</div></div>`;
     return head('Biens et argent', `${S.age < 18 ? 'Argent de poche' : 'Compte'} : ${euros(S.money)}`) + `<div class="sheet-b">${banqueHTML(S)}${biensHTML(S, housing)}${journalHTML()}${expatHTML(S)}</div>`;
@@ -679,7 +681,7 @@ function handle(a, v, el) {
 }
 
 function handle0(a, v, el) {
-  if (S && busy(S) && ['act', 'apply', 'enroll', 'move', 'buy', 'relact', 'rel3d', 'agent', 'agentoff', 'dating', 'travel', 'flee', 'buyasset', 'openbiz', 'biz', 'net', 'city', 'cplay'].includes(a)) return toast('Réponds d’abord à l’événement en cours.', 'err');
+  if (S && busy(S) && ['act', 'apply', 'enroll', 'move', 'buy', 'relact', 'rel3d', 'agent', 'agentoff', 'dating', 'loisir', 'permis', 'amenager', 'travel', 'flee', 'buyasset', 'openbiz', 'biz', 'net', 'city', 'cplay'].includes(a)) return toast('Réponds d’abord à l’événement en cours.', 'err');
   switch (a) {
     case 'new':
       C = { step: 'genre' };
@@ -901,6 +903,13 @@ function handle0(a, v, el) {
     case 'openrel':
       openRel = openRel === Number(v) ? null : Number(v);
       return updateGame();
+    case 'loisir':
+    case 'permis':
+    case 'amenager': {
+      const r = a === 'loisir' ? toggleLoisir(S, v) : a === 'permis' ? passerPermis(S) : amenager(S);
+      toast(r.r, r.err ? 'err' : r.good ? 'good' : undefined);
+      return updateGame();
+    }
     case 'dating': {
       const r = datingAction(S, Number(v), el.dataset.x);
       toast(r.r, r.err ? 'err' : r.good ? 'good' : undefined);

@@ -35,7 +35,7 @@ Chaque phase est une version jouable, testée (simulation de 300 vies, anti-tric
 | **v0.14** Réputation & Entertainment ✅ | Réputations contextuelles ; contrats, agents, compétitions, reconversion des artistes et sportifs. | v0.12 |
 | **v0.15** Digital Life ✅ | Applications Banque, Immo, Emploi, Rencontres, Mail et Santé, branchées sur les services existants. | v0.11, v0.12 |
 | **v0.16** Historical Life ✅ | Année de naissance au choix (1950 à 2025), catalogues datés, téléphone selon l'époque. | toutes les données datées |
-| v0.17 Living Stories & Lifestyle | Événements procéduraux causaux, logements, véhicules, loisirs. | v0.10 |
+| **v0.17** Living Stories & Lifestyle ✅ | Événements procéduraux causaux, logements, véhicules, loisirs. | v0.10 |
 | **v1.0** | Polish, équilibrage, stabilité. | — |
 
 ## Règles appliquées à chaque phase

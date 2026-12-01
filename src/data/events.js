@@ -16,6 +16,7 @@ import { EVENTS7 } from './events7.js';
 import { EVENTS8 } from './events8.js';
 import { EVENTS9 } from './events9.js';
 import { EVENTS10 } from './events10.js';
+import { EVENTS11 } from './events11.js';
 
 const P = (s) => s.justice.prison > 0;
 const job = (s, id) => s.carriere?.id === id;
@@ -420,7 +421,7 @@ export const EVENTS = [
   ] },
   { id: 'proces', chain: 1, major: 2, cat: 'Tribunal', pre: (s) => { const p = s.justice.pending || { motif: 'Affaires en cours', peine: [1, 3] }; s.tmp.motifP = p.motif.toLowerCase(); s.tmp.peineMax = p.peine[1]; s.tmp.avocat = s.relations.find((r) => r.vivant && r.destin === 'avocat' && (r.conf ?? 50) >= 50)?.prenom; },
     txt: 'Audience au tribunal correctionnel. Tu es jugé{e} pour {motifP}. Tu risques jusqu’à {peineMax} ans de prison.', ch: [
-    { t: 'Appeler {avocat}, ton ami d’enfance avocat', h: 'Gratuit · grosse chance', c: (s) => !!s.tmp.avocat, out: [{ p: 0.6, fx: { acquitte: true }, r: '{avocat} démonte le dossier. {verdict}', days: 2 }, { p: 1, fx: { condamne: 0.45 }, r: '{avocat} obtient une peine très réduite. {verdict}', days: 2 }] },
+    { t: 'Appeler {avocat}, ton ami d’enfance avocat', h: 'Gratuit · grosse chance', c: (s) => !!s.tmp.avocat, hide: (s) => !s.tmp.avocat, out: [{ p: 0.6, fx: { acquitte: true }, r: '{avocat} démonte le dossier. {verdict}', days: 2 }, { p: 1, fx: { condamne: 0.45 }, r: '{avocat} obtient une peine très réduite. {verdict}', days: 2 }] },
     { t: 'Avocat commis d’office', out: [{ p: (s) => 0.12 + st(s, 'charisme') / 400, fx: { acquitte: true }, r: '{verdict}', days: 2 }, { p: 1, fx: { condamne: 1 }, r: '{verdict}', days: 2 }] },
     { t: 'Payer un ténor du barreau (25 000 €)', c: (s) => s.money >= 25000, fx: { money: -25000 }, out: [{ p: 0.45, fx: { acquitte: true }, r: '{verdict}', days: 2 }, { p: 1, fx: { condamne: 0.6 }, r: '{verdict}', days: 2 }] },
     { t: 'Plaider coupable', fx: { condamne: 0.5, karma: 3 }, r: '{verdict}', days: 1 },
@@ -596,5 +597,5 @@ function arrive(s, extra) {
   return extra;
 }
 
-EVENTS.push(...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10);
+EVENTS.push(...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11);
 export const EV = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

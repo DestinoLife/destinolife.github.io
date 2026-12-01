@@ -5,8 +5,11 @@ export const HOUSING = {
   foyer: { nom: "Foyer d'hébergement", scene: 'cite', loyer: 600, vie: 4000 },
   pays: { nom: 'Chez la famille au pays', scene: 'pays', loyer: 0, vie: 2500 },
   hlm: { nom: 'HLM en cité', scene: 'cite', loyer: 5200, vie: 7000, revenu: 0 },
+  colocation: { nom: 'Chambre en colocation', scene: 'appart', loyer: 5400, vie: 6800, revenu: 900 },
+  studio: { nom: 'Studio', scene: 'appart', loyer: 7800, vie: 7400, revenu: 1500 },
   appart: { nom: 'Appartement en centre-ville', scene: 'appart', loyer: 11400, vie: 8500, revenu: 2300 },
   maison: { nom: 'Maison avec jardin', scene: 'maison', loyer: 17500, achat: 290000, entretien: 3500, vie: 9500, revenu: 3800 },
+  loft: { nom: 'Loft d’architecte', scene: 'appart', loyer: 30000, achat: 720000, entretien: 9000, vie: 14000, revenu: 7500 },
   villa: { nom: 'Villa avec piscine', scene: 'villa', achat: 1650000, entretien: 42000, vie: 25000 },
 };
 

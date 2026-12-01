@@ -1,7 +1,16 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v0.16';
+export const VERSION = 'v0.17';
 
 export const CHANGELOG = [
+  { v: 'v0.17', titre: 'Living Stories & Lifestyle', items: [
+    'Des histoires qui reviennent des années plus tard selon tes choix : le projet de ton ami (associé, refus ou coup de main), ton premier amour retrouvé, le camarade harcelé que tu as défendu ou abandonné, une bêtise de jeunesse qui ressurgit, un voisin aidé qui te rend la pareille, le professeur qui croyait en toi',
+    'Loisirs (onglet Activités) : jusqu’à deux à la fois parmi douze (musique, lecture, course, foot, cuisine, jardinage, photo, danse, jeux vidéo, échecs, randonnée, bénévolat). Ils rendent heureux, font progresser, coûtent un peu chaque année et font rencontrer de nouveaux amis ; concours régionaux pour les plus assidus',
+    'Permis de conduire (onglet Biens) : 1 600 € et 1 énergie, réussite selon l’intelligence. Obligatoire pour les voitures et la moto',
+    'Véhicules : vélo, scooter, moto et voiture électrique s’ajoutent aux voitures. Assurance, carburant et entretien chaque année ; plaisir et prestige, mais aussi pannes, radars et accidents (bien plus fréquents si tu bois)',
+    'Logements : chambre en colocation, studio et loft d’architecte rejoignent la liste. Aménage ton intérieur en trois étapes (cosy, soigné, design) pour être plus heureux chez toi',
+    'Correctif : au tribunal, le choix d’appeler un ami avocat n’apparaît plus quand tu n’en as pas',
+    'Audit : 300 vies complètes vérifient que chaque récit ressurgit et que tous les textes sont remplis (npm run stories-audit)',
+  ] },
   { v: 'v0.16', titre: 'Historical Life', items: [
     'Choisis ton année de naissance dans le créateur : 1950, 1960, 1970, 1980, 1990, 2000, 2010 ou aujourd’hui. Les vies aléatoires naissent aussi à toutes les époques',
     'Le calendrier suit ta vie : naître en 1950, c’est avoir 18 ans en 1968',
