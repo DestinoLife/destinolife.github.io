@@ -194,8 +194,8 @@ export function fameTick(s) {
     evt = 'offre_rivale';
   }
   const enVue = s.stats.notoriete >= 30 || k.niveau >= 2;
-  if (!evt && e.sponsors.length < 2 && enVue && s.rep.public >= 48 && chance(0.22 + (ag?.offres || 0))) {
-    e.spOffre = { marque: pick(MARQUES.filter((m) => !e.sponsors.some((x) => x.marque === m))), somme: Math.min(2e6, Math.round((4000 + s.stats.notoriete * s.stats.notoriete * 9) * (1 + (ag?.bonus || 0)) / 100) * 100) };
+  if (!evt && e.sponsors.length < (s.stats.notoriete >= 65 ? 2 : 1) && enVue && s.rep.public >= 48 && chance(0.16 + (ag?.offres || 0) / 2)) {
+    e.spOffre = { marque: pick(MARQUES.filter((m) => !e.sponsors.some((x) => x.marque === m))), somme: Math.min(2e6, Math.round((2000 + s.stats.notoriete * s.stats.notoriete * 4.5) * (1 + (ag?.bonus || 0) / 2) / 100) * 100) };
     evt = 'sponsor_offre';
   }
   if (!evt && enVue && chance(0.05 + (s.stats.karma < 40 ? 0.05 : 0) + (s.traits?.includes('fetard') ? 0.04 : 0))) evt = 'scandale';

@@ -414,6 +414,7 @@ test('BK-1', 'salarié ordinaire : crédit auto accordé avec une offre claire',
 test('BK-2', 'acheter à crédit coûte exactement l’apport et les frais, sans liquidités', () => {
   for (const cible of ['bien:citadine', 'bien:t2', 'biz:garage']) {
     const s = salarie(cible === 'bien:citadine' ? 20000 : 120000, 'developpeur');
+    s.permis = true; // v0.17 : une voiture exige le permis
     const d = credit.simuler(s, cible).C.durees.at(-1);
     const o = credit.simuler(s, cible, cible === 'bien:citadine' ? 0 : cible === 'biz:garage' ? 20000 : 60000, d).o;
     const avant = s.money;

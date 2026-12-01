@@ -1,6 +1,19 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v0.17**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.0**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.0 · Version complète
+
+Fin de la feuille de route V1 ([ROADMAP_V1.md](ROADMAP_V1.md)). La suite : le monde 3D ([docs/v2/ROADMAP.md](docs/v2/ROADMAP.md)).
+
+- Destino passe en version 1.0 : la feuille de route V1 est terminée (relations et dynasties, banque et immobilier, compétences et carrières, entreprises, réputation et divertissement, applications du téléphone, époques, récits et mode de vie)
+- Correctif : onze événements partageaient le même identifiant. Un ancien événement pouvait afficher le texte d’un autre (par exemple un accident de voiture sans voiture) ; chaque événement est désormais unique
+- Correctif : un message pouvait sembler venir d’un proche décédé quand un homonyme avait été retiré des contacts ; chaque message connaît maintenant son auteur exact
+- Correctif : le crédit auto signale tout de suite qu’il faut le permis, au lieu d’échouer à la signature
+- Mortalité plus réaliste : les décès soudains d’enfants deviennent très rares, et une crise cardiaque ne frappe plus un tout-petit
+- Stabilité : une erreur imprévue n’interrompt plus jamais la partie ; elle est signalée et jointe automatiquement à « Signaler un bug »
+- Équilibrage : contrats de sponsoring plus modestes et plus rares (un seul sponsor sous 65 de notoriété)
+- Vérifié avant publication : 58 tests anti-triche, 300 vies simulées, audits des entreprises, des carrières d’artistes et de sportifs, des récits et de l’économie, affichage mobile sans débordement
 
 ## v0.17 · Living Stories & Lifestyle
 

@@ -127,7 +127,8 @@ export function presentNext(s) {
     if (ev.avec) s.avec = avecIds(s, ev.avec);
     if (ev.sms) {
       const from = tpl(ev.sms, s);
-      apply(s, { sms: { from, txt: typeof ev.txt === 'function' ? ev.txt(s) : ev.txt } });
+      // L'auteur exact (rid) : un homonyme ou un ancien collègue retiré des contacts ne peut pas être confondu
+      apply(s, { sms: { from, txt: typeof ev.txt === 'function' ? ev.txt(s) : ev.txt, rid: s.tmp.pnjId } });
     }
     s.current = { id, txt: tpl(ev.txt, s), cat: tpl(ev.cat || 'Vie', s), major: ev.major || 0, sms: ev.sms ? tpl(ev.sms, s) : null };
     return;
@@ -450,9 +451,10 @@ function health(s) {
     const add = Object.entries(s.addic || {}).sort((a, b) => b[1] - a[1])[0];
     return die(s, m ? DISEASE_NOM[m.id] : add && add[1] > 50 ? 'Épuisement dû aux addictions' : s.age > 70 ? 'Corps usé par l’âge' : 'Santé trop dégradée');
   }
-  let p = s.age < 50 ? 0.0006 : s.age < 65 ? 0.003 : s.age < 75 ? 0.012 : s.age < 83 ? 0.045 : s.age < 92 ? 0.13 : 0.32;
+  // Mortalité naturelle : quasi nulle chez l'enfant, faible avant 50 ans, puis croissante
+  let p = s.age < 18 ? 0.0001 : s.age < 50 ? 0.0005 : s.age < 65 ? 0.003 : s.age < 75 ? 0.012 : s.age < 83 ? 0.045 : s.age < 92 ? 0.13 : 0.32;
   if (st.sante < 25) p *= 2.5;
-  if (chance(p)) die(s, s.age >= 75 ? 'Mort paisible, de vieillesse' : pick(['Crise cardiaque', 'Accident vasculaire cérébral', 'Maladie foudroyante']));
+  if (chance(p)) die(s, s.age >= 75 ? 'Mort paisible, de vieillesse' : s.age < 35 ? pick(['Maladie foudroyante', 'Rupture d’anévrisme']) : pick(['Crise cardiaque', 'Accident vasculaire cérébral', 'Maladie foudroyante']));
 }
 
 function family(s) {

@@ -1,7 +1,17 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v0.17';
+export const VERSION = 'v1.0';
 
 export const CHANGELOG = [
+  { v: 'v1.0', titre: 'Version complète', items: [
+    'Destino passe en version 1.0 : la feuille de route V1 est terminée (relations et dynasties, banque et immobilier, compétences et carrières, entreprises, réputation et divertissement, applications du téléphone, époques, récits et mode de vie)',
+    'Correctif : onze événements partageaient le même identifiant. Un ancien événement pouvait afficher le texte d’un autre (par exemple un accident de voiture sans voiture) ; chaque événement est désormais unique',
+    'Correctif : un message pouvait sembler venir d’un proche décédé quand un homonyme avait été retiré des contacts ; chaque message connaît maintenant son auteur exact',
+    'Correctif : le crédit auto signale tout de suite qu’il faut le permis, au lieu d’échouer à la signature',
+    'Mortalité plus réaliste : les décès soudains d’enfants deviennent très rares, et une crise cardiaque ne frappe plus un tout-petit',
+    'Stabilité : une erreur imprévue n’interrompt plus jamais la partie ; elle est signalée et jointe automatiquement à « Signaler un bug »',
+    'Équilibrage : contrats de sponsoring plus modestes et plus rares (un seul sponsor sous 65 de notoriété)',
+    'Vérifié avant publication : 58 tests anti-triche, 300 vies simulées, audits des entreprises, des carrières d’artistes et de sportifs, des récits et de l’économie, affichage mobile sans débordement',
+  ] },
   { v: 'v0.17', titre: 'Living Stories & Lifestyle', items: [
     'Des histoires qui reviennent des années plus tard selon tes choix : le projet de ton ami (associé, refus ou coup de main), ton premier amour retrouvé, le camarade harcelé que tu as défendu ou abandonné, une bêtise de jeunesse qui ressurgit, un voisin aidé qui te rend la pareille, le professeur qui croyait en toi',
     'Loisirs (onglet Activités) : jusqu’à deux à la fois parmi douze (musique, lecture, course, foot, cuisine, jardinage, photo, danse, jeux vidéo, échecs, randonnée, bénévolat). Ils rendent heureux, font progresser, coûtent un peu chaque année et font rencontrer de nouveaux amis ; concours régionaux pour les plus assidus',

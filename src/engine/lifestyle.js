@@ -126,7 +126,7 @@ export function lifestyleTick(s) {
       st.bonheur = clamp(st.bonheur + best.bonheur);
       if (best.prestige) st.charisme = clamp(st.charisme + best.prestige);
       const risque = vs.reduce((m, v) => Math.max(m, v.risque || 0), 0) * ((s.addic?.alcool || 0) >= 40 ? 3 : 1);
-      if (!evt && rand() < risque) evt = 'accident_route';
+      if (!evt && rand() < risque) evt = 'accident_vehicule';
       else if (!evt && rand() < 0.07) evt = 'panne';
       else if (!evt && vs.some((v) => v.permis) && rand() < 0.06) evt = 'radar';
     }

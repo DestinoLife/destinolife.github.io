@@ -1,8 +1,8 @@
 # Destino
 
-Jeu de simulation de vie en 2D (PEGI 18). Chaque choix fait évoluer le personnage, son décor et son destin.
+Jeu de simulation de vie en 2D (PEGI 18), avec un aperçu 3D du quartier. Chaque choix fait évoluer le personnage, son décor et son destin.
 
-Version actuelle : **v0.17**. Voir [CHANGELOG.md](CHANGELOG.md). Les versions suivent le format v0.x, comme un vrai jeu en accès anticipé : chaque mise à jour a son tag Git et ses notes dans `src/data/changelog.js`.
+Version actuelle : **v1.0**, la première version complète. Voir [CHANGELOG.md](CHANGELOG.md). Chaque mise à jour a son tag Git et ses notes dans `src/data/changelog.js` ; les suivantes suivront le format v1.x. Feuilles de route : [ROADMAP_V1.md](ROADMAP_V1.md) (jeu 2D) et [docs/v2/ROADMAP.md](docs/v2/ROADMAP.md) (monde 3D).
 
 ## Jouer
 
@@ -23,6 +23,9 @@ npm run og       # régénère l’image d’aperçu des liens (public/og.png)
 node scripts/eco-audit.mjs 150   # fortune obtenue par des joueurs « optimisés » (business, start-up, réseau)
 node scripts/repeat-audit.mjs 120   # répétition des événements dans une vie
 npm run anticheat   # tests anti-triche Hitman (bloquent la publication si un test casse)
+npm run business-audit   # rentabilité des stratégies par secteur d’entreprise
+npm run fame-audit       # 200 carrières d’artistes et de sportifs
+npm run stories-audit    # 300 vies complètes : récits qui ressurgissent, loisirs, véhicules
 node scripts/tax-check.mjs   # montants d’impôts sur des profils types
 ```
 
@@ -48,6 +51,15 @@ node scripts/tax-check.mjs   # montants d’impôts sur des profils types
 | `src/render/avatar.js` | Dessin du personnage en SVG |
 | `src/render/scene.js` | Les 17 décors (rue, cité, campement, villa, plage, prison…) |
 | `src/main.js` | Interface : écran titre, création de perso, HUD, menu du bas |
+| `src/engine/npc.js`, `goals.js` | PNJ autonomes, mémoire, sentiments, dynasties, ambitions (v0.10) |
+| `src/engine/bank.js`, `credit.js` | Banque, crédits, assurances, immobilier locatif, succession (v0.11) |
+| `src/engine/skills.js` | Compétences, employeurs, collègues, carrières (v0.12) |
+| `src/engine/sectors.js` | Modèle économique de chaque secteur d’entreprise (v0.13) |
+| `src/engine/fame.js` | Réputations, contrats, agents, compétitions, sponsors (v0.14) |
+| `src/engine/digital.js`, `src/ui/apps.js` | Applications du téléphone et rencontres (v0.15) |
+| `src/engine/epoque.js`, `src/data/epoques.js` | Année de naissance, contenus datés, repères historiques (v0.16) |
+| `src/engine/stories.js`, `lifestyle.js` | Récits qui ressurgissent, loisirs, véhicules, aménagement (v0.17) |
+| `src/3d/` | Quartier 3D (Babylon.js, chargé à la demande) |
 
 ## Ajouter un événement
 

@@ -51,7 +51,7 @@ export const EVENTS11 = [
     ] },
 
   // ---------- 2. Le premier amour ----------
-  { id: 'premier_amour', cat: 'Amour', age: [14, 18], once: 1, cond: (s) => libre(s),
+  { id: 'recit_premier_amour', cat: 'Amour', age: [14, 18], once: 1, cond: (s) => libre(s),
     pre: (s) => personnage(s, genreAttire(s)),
     txt: 'Cet été, {nomFil} et toi êtes inséparables : longues soirées, musique, promesses. Ton premier amour.', ch: [
       { t: 'Vivre l’histoire à fond', fx: (s) => ({ bonheur: 8, graine: { id: 'retrouvailles', min: 12, max: 26, data: data(s) } }), r: 'Un été que tu n’oublieras jamais. Puis la rentrée vous sépare.' },
@@ -69,7 +69,7 @@ export const EVENTS11 = [
     ] },
 
   // ---------- 3. Le camarade harcelé ----------
-  { id: 'harcelement', cat: 'École', age: [10, 15], once: 1, cond: (s) => libre(s),
+  { id: 'recit_harcelement', cat: 'École', age: [10, 15], once: 1, cond: (s) => libre(s),
     pre: (s) => personnage(s),
     txt: 'Dans la cour, une bande s’acharne sur {nomFil} : son sac vidé par terre, les rires, les insultes.', ch: [
       { t: 'Le défendre', out: [
@@ -137,7 +137,7 @@ export const EVENTS11 = [
     ] },
 
   // ---------- 6. Le professeur qui y croyait ----------
-  { id: 'prof_croit', cat: 'École', age: [12, 17], once: 1, cond: (s) => libre(s) && s.stats.intel >= 45,
+  { id: 'recit_prof', cat: 'École', age: [12, 17], once: 1, cond: (s) => libre(s) && s.stats.intel >= 45,
     pre: (s) => personnage(s),
     txt: '{nomFil}, ton professeur de français, te retient après le cours : « Tu as quelque chose. Ne lâche rien. »', ch: [
       { t: 'L’écouter', fx: (s) => ({ intel: 4, bonheur: 3, graine: { id: 'hommage_prof', min: 18, max: 32, data: data(s) } }), r: 'Ces mots te portent longtemps.' },
@@ -157,7 +157,7 @@ export const EVENTS11 = [
       { t: 'Réparer', c: (s) => s.money >= 900, fx: { money: -900 }, r: 'Comme neuve. Ou presque.' },
       { t: 'Bricoler toi-même', out: [{ p: 0.5, fx: { bonheur: 3 }, r: 'Un tuto, deux heures, et ça repart !' }, { p: 1, fx: { money: -1400, bonheur: -3 }, r: 'Tu as aggravé la panne. Facture salée.' }] },
     ] },
-  { id: 'accident_route', cat: 'Véhicule', w: 0, cond: (s) => vehicules(s).length > 0 && libre(s),
+  { id: 'accident_vehicule', cat: 'Véhicule', w: 0, cond: (s) => vehicules(s).length > 0 && libre(s),
     pre: (s) => (s.tmp.vehicule = vehicules(s)[0].nom.toLowerCase()),
     txt: 'Un soir, sur une route mouillée, ta {vehicule} glisse dans un virage.', ch: [
       { t: 'Freiner fort', out: [{ p: 0.6, fx: { bonheur: -3 }, r: 'Gros frisson, mais rien de cassé.' }, { p: 1, fx: { sante: -15, money: -2500 }, r: 'Le choc est violent. Hôpital, franchise d’assurance.' }] },

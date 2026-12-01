@@ -1,5 +1,6 @@
 // v0.11 : achat à crédit. Le prêt et l'achat forment une seule opération : les fonds vont directement au vendeur,
 // donc le joueur ne touche jamais l'argent emprunté. Le bien acheté est la garantie de la banque.
+import { VEHICULES } from '../data/lifestyle.js';
 import { euros } from './rng.js';
 import { offre, ouvrirPret, CREDITS } from './bank.js';
 import { buyAsset, createBusiness } from './economy.js';
@@ -23,13 +24,17 @@ export function simuler(s, cible, apport, duree) {
   const C = CREDITS[c.type];
   const a = Number.isFinite(apport) ? apport : Math.min(Math.max(0, s.money), Math.ceil(c.prix * Math.max(C.apport, 0.1)));
   const d = C.durees.includes(duree) ? duree : C.durees[Math.floor(C.durees.length / 2)];
-  return { c, C, o: offre(s, c.type, c.prix, a, d) };
+  const o = offre(s, c.type, c.prix, a, d);
+  // v0.17 : pas de crédit auto sans permis (l'achat serait refusé à la signature)
+  if (o.ok === true && VEHICULES[cible.split(':')[1]]?.permis && !s.permis) o.ok = 'Il te faut le permis de conduire.';
+  return { c, C, o };
 }
 
 export function souscrire(s, cible, apport, duree) {
   const c = cibleCredit(cible);
   if (!c) return { r: '', err: true };
   const o = offre(s, c.type, c.prix, Math.trunc(Number(apport)), Math.trunc(Number(duree)));
+  if (o.ok === true && VEHICULES[cible.split(':')[1]]?.permis && !s.permis) o.ok = 'Il te faut le permis de conduire.';
   if (o.ok !== true) return { r: o.ok, err: true };
   const avant = s.money;
   s.money += o.montant; // versé au vendeur : l'achat ci-dessous le dépense aussitôt

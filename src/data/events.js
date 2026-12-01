@@ -598,4 +598,10 @@ function arrive(s, extra) {
 }
 
 EVENTS.push(...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11);
+// Un identifiant = un événement. Les anciennes versions en double étaient masquées par la dernière à l'affichage
+// mais restaient tirables avec leurs propres conditions : on ne garde que la plus récente.
+for (let i = EVENTS.length - 1, vus = new Set(); i >= 0; i--) {
+  if (vus.has(EVENTS[i].id)) EVENTS.splice(i, 1);
+  else vus.add(EVENTS[i].id);
+}
 export const EV = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

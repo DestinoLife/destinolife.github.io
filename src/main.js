@@ -146,6 +146,7 @@ const gF = (s, h, f) => (s.id.genre === 'f' ? f : h);
 const REPO = 'https://github.com/DestinoLife/destinolife.github.io';
 function bugURL() {
   const lines = [`Version : ${VERSION}`, `Écran : ${innerWidth}×${innerHeight} · ${navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome|Safari)\/[\d.]+/)?.[0] || 'navigateur inconnu'}${/Mobi/.test(navigator.userAgent) ? ' · mobile' : ''}`];
+  if (derniereErreur) lines.push(`Dernière erreur : ${derniereErreur}`);
   if (S && screen === 'game') {
     lines.push(`Perso : ${S.age} ans · ${S.id.genre === 'f' ? 'femme' : 'homme'} · ${S.id.origine} · ${S.id.ville} · génération ${S.gen}`,
       `Situation : ${jobTitle(S) || 'sans métier'} · ${euros(S.money)} · logement ${S.logement}${S.chezParents ? ' (chez les parents)' : ''}${inPrison(S) ? ` · prison ${S.justice.prison} an(s)` : ''}${S.vivant ? '' : ` · mort (${S.mort?.cause})`}`,
@@ -663,6 +664,10 @@ async function ouvrir3D() {
   }
 }
 
+let derniereErreur = '';
+window.addEventListener('error', (e) => { derniereErreur = String(e.message || e.error || '').slice(0, 200); });
+window.addEventListener('unhandledrejection', (e) => { derniereErreur = String(e.reason?.message || e.reason || '').slice(0, 200); });
+
 const PROTO = new Set(Object.getOwnPropertyNames(Object.prototype));
 function handle(a, v, el) {
   if ([a, v, el?.dataset?.x, el?.dataset?.k].some((x) => typeof x === 'string' && PROTO.has(x))) return;
@@ -671,6 +676,12 @@ function handle(a, v, el) {
   if (enJeu) begin(a);
   try {
     return handle0(a, v, el);
+  } catch (e) {
+    // Une erreur imprévue ne doit jamais bloquer la partie : on la signale et on continue
+    console.error(e);
+    derniereErreur = `${a} : ${e?.message || e}`;
+    toast('Un souci est survenu sur cette action. Ta partie continue normalement.', 'err');
+    return null;
   } finally {
     // Contrôles après l'action : solde attendu, légitimité, journal financier
     if (enJeu) {

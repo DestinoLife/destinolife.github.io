@@ -9,8 +9,8 @@ const ls = await import('../src/engine/lifestyle.js');
 const { LOISIRS } = await import('../src/data/lifestyle.js');
 const { validerEtat } = await import('../src/engine/save.js');
 
-const RECITS = { projet_ami: ['projet_ami_bilan', 'ami_a_reussi'], premier_amour: ['retrouvailles'], harcelement: ['dette_honneur', 'remords', 'passe_ressurgit'], betise_jeunesse: ['passe_judiciaire'], coup_de_main: ['gratitude'], prof_croit: ['hommage_prof'] };
-const AUTRES = ['panne', 'accident_route', 'radar', 'loisir_concours'];
+const RECITS = { projet_ami: ['projet_ami_bilan', 'ami_a_reussi'], recit_premier_amour: ['retrouvailles'], recit_harcelement: ['dette_honneur', 'remords', 'passe_ressurgit'], betise_jeunesse: ['passe_judiciaire'], coup_de_main: ['gratitude'], recit_prof: ['hommage_prof'] };
+const AUTRES = ['panne', 'accident_vehicule', 'radar', 'loisir_concours'];
 const vus = {};
 let warns = 0, permis = 0, loisirsAns = 0, amis = 0, couples = 0;
 const troncs = [];
