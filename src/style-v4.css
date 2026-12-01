@@ -300,3 +300,22 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 /* Accès au quartier 3D */
 .q3d-btn { cursor: pointer; border: 0; font: inherit; color: inherit; gap: 4px; }
 .btn-3d em { font-style: normal; font-size: 10px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; padding: 2px 6px; border-radius: 6px; background: rgba(224, 122, 79, 0.18); color: #e07a4f; margin-left: 4px; }
+
+/* v0.15 Digital Life : applications du téléphone */
+.ph-row.static { cursor: default; }
+.ph-row.static small { white-space: normal; }
+.ph-row.off { opacity: 0.5; }
+.ph-row.mail small { -webkit-line-clamp: 2; display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.ph-age { color: var(--faint); font-size: 11px; white-space: nowrap; }
+.ph-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+.ph-hint { font-size: 11.5px; color: var(--faint); padding: 10px 2px 4px; }
+.ph-av.lg { width: 52px; height: 52px; font-size: 20px; background: linear-gradient(135deg, #ff8fab, #ec4899); }
+.ph-date { margin-bottom: 12px; padding: 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); display: grid; gap: 10px; }
+.ph-date-h { display: flex; align-items: center; gap: 12px; }
+.ph-date-h b { font-size: 16px; }
+.ph-date-h small { display: block; color: var(--muted); font-size: 12px; }
+.ph-date p { font-size: 13.5px; font-style: italic; color: var(--text); margin: 0; }
+.ph-tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.ph-tags span { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: rgba(236, 72, 153, 0.16); color: #ff8fc6; }
+.ph-date .ph-btns { justify-content: stretch; }
+.ph-date .ph-btns .btn { flex: 1; }

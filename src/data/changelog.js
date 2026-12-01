@@ -1,7 +1,16 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v0.14';
+export const VERSION = 'v0.15';
 
 export const CHANGELOG = [
+  { v: 'v0.15', titre: 'Digital Life', items: [
+    'Six nouvelles applications dans le téléphone, branchées sur les vrais services du jeu (mêmes règles qu’ailleurs, aucune triche possible)',
+    'Banque : compte, épargne, crédits en cours et assurances au même endroit',
+    'Immo : louer, acheter ou acheter à crédit un logement, investir dans un bien locatif et suivre tes locataires',
+    'Emploi : ton poste actuel et les offres classées selon ton profil, avec candidature en un geste',
+    'Rencontres (18 ans et plus, célibataire) : quatre profils par an avec bio et centres d’intérêt. Un « J’aime » peut donner un match, puis un rendez-vous (60 € et 1 énergie) peut faire naître un couple. Apparence et charisme comptent',
+    'Mail : le courrier officiel de ta vie, trié par expéditeur (banque, impôts, ressources humaines, justice, notaire, agence immobilière…)',
+    'Santé : santé, forme, symptômes et dépendances, avec accès direct au médecin, au sport et aux cures',
+  ] },
   { v: 'v0.14', titre: 'Réputation & Entertainment', items: [
     'Réputations par contexte, visibles dans l’onglet Vie : image publique, réputation dans ton milieu (une par métier) et réputation de rue. Une bonne réputation dans ton milieu aide à monter en grade',
     'Contrats pour les artistes et les sportifs : label, production, galerie, agence, club ou promoteur (tous fictifs), avec durée et rémunération. À l’échéance : prolonger, négocier ou partir libre',

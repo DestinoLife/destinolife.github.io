@@ -7,6 +7,7 @@ import { SECTEURS, PRIX } from '../engine/sectors.js';
 import { lienNom } from '../engine/core.js';
 import { relActions, impot, legalIncome } from '../engine/flow.js';
 import { messagesHTML, instaHTML, actusHTML, blackjackHTML, destinLabel } from './overlays3.js';
+import { APPS_V15, banqueAppHTML, immoHTML, emploiAppHTML, rencontresHTML, mailHTML, santeHTML } from './apps.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const pct = (v) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)} %`;
@@ -33,7 +34,7 @@ export function phoneHTML(S, o) {
   let body = '';
   const back = (t, right = '') => `<div class="ph-head"><button data-a="phone" data-v="${o.conv || o.compose ? 'messages' : 'home'}">${icon('chevron', 16, 'flip')} Retour</button><b>${t}</b><span class="ph-right">${right}</span></div>`;
   if (!app || app === 'home') {
-    body = `<div class="ph-home"><div class="ph-clock">${fmtHeure(S.t)}</div>${S.phone.unread ? `<button class="ph-notif" data-a="phone" data-v="messages">${icon('mail', 16)} ${S.phone.unread} message${S.phone.unread > 1 ? 's' : ''} attend${S.phone.unread > 1 ? 'ent' : ''} ta réponse</button>` : '<p class="ph-calm">Aucun message en attente.</p>'}<div class="ph-grid">${APPS.filter(([k]) => k !== 'reseau' || S.reseau).map(([k, n, i, c]) => `<button class="ph-app" data-a="phone" data-v="${k}"><span style="background:${c}">${icon(i, 26)}${k === 'messages' && S.phone.unread ? `<em>${S.phone.unread}</em>` : ''}</span>${n}</button>`).join('')}</div></div>`;
+    body = `<div class="ph-home"><div class="ph-clock">${fmtHeure(S.t)}</div>${S.phone.unread ? `<button class="ph-notif" data-a="phone" data-v="messages">${icon('mail', 16)} ${S.phone.unread} message${S.phone.unread > 1 ? 's' : ''} attend${S.phone.unread > 1 ? 'ent' : ''} ta réponse</button>` : '<p class="ph-calm">Aucun message en attente.</p>'}<div class="ph-grid">${[...APPS, ...APPS_V15.filter((x) => S.age >= x[4])].filter(([k]) => k !== 'reseau' || S.reseau).map(([k, n, i, c]) => `<button class="ph-app" data-a="phone" data-v="${k}"><span style="background:${c}">${icon(i, 26)}${k === 'messages' && S.phone.unread ? `<em>${S.phone.unread}</em>` : ''}</span>${n}</button>`).join('')}</div></div>`;
   } else if (app === 'messages') {
     body = messagesHTML(S, o, back);
   } else if (app === 'insta') {
@@ -54,7 +55,17 @@ export function phoneHTML(S, o) {
     const p = patrimoine(S);
     body = back('Banque') + `<div class="ph-pad"><div class="ph-card"><small>${S.age < 18 ? 'Argent de poche' : 'Compte courant'}</small><b>${euros(S.money)}</b></div>
       <dl class="kv"><dt>Biens et entreprises</dt><dd>${euros(p)}</dd><dt>Patrimoine total</dt><dd>${euros(p + S.money)}</dd><dt>Argent à blanchir</dt><dd style="color:${S.sale > 0 ? 'var(--warn)' : 'inherit'}">${euros(S.sale)}</dd><dt>Casino (gagné / perdu)</dt><dd>${euros(S.casino.gagne)} / ${euros(S.casino.perdu)}</dd></dl>
-      <p class="ph-sec">Dernières opérations</p><div class="ph-ops">${S.log.filter((l) => /€/.test(l.txt)).slice(-8).reverse().map((l) => `<div><span>${esc(l.txt)}</span><small>${l.age} ans</small></div>`).join('')}</div></div>`;
+      <p class="ph-sec">Dernières opérations</p><div class="ph-ops">${S.log.filter((l) => /€/.test(l.txt)).slice(-8).reverse().map((l) => `<div><span>${esc(l.txt)}</span><small>${l.age} ans</small></div>`).join('')}</div></div>` + banqueAppHTML(S);
+  } else if (app === 'immo') {
+    body = back('Immo') + immoHTML(S);
+  } else if (app === 'emploi') {
+    body = back('Emploi') + emploiAppHTML(S);
+  } else if (app === 'rencontres') {
+    body = back('Rencontres') + rencontresHTML(S);
+  } else if (app === 'mail') {
+    body = back('Mail') + mailHTML(S);
+  } else if (app === 'sante') {
+    body = back('Santé') + santeHTML(S);
   } else if (app === 'business') {
     body = back('Business') + `<div class="ph-pad">${S.business.length ? S.business.map((b) => bizCard(b, true)).join('') : '<p class="ph-empty">Aucune entreprise. Ouvre ton premier business dans l’onglet Biens.</p>'}</div>`;
   } else if (app === 'reseau') {

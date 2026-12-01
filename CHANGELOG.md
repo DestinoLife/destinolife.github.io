@@ -1,6 +1,18 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v0.14**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v0.15**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v0.15 · Digital Life
+
+Sixième étape vers la v1.0 ([ROADMAP_V1.md](ROADMAP_V1.md)).
+
+- Six nouvelles applications dans le téléphone, branchées sur les vrais services du jeu (mêmes règles qu’ailleurs, aucune triche possible)
+- Banque : compte, épargne, crédits en cours et assurances au même endroit
+- Immo : louer, acheter ou acheter à crédit un logement, investir dans un bien locatif et suivre tes locataires
+- Emploi : ton poste actuel et les offres classées selon ton profil, avec candidature en un geste
+- Rencontres (18 ans et plus, célibataire) : quatre profils par an avec bio et centres d’intérêt. Un « J’aime » peut donner un match, puis un rendez-vous (60 € et 1 énergie) peut faire naître un couple. Apparence et charisme comptent
+- Mail : le courrier officiel de ta vie, trié par expéditeur (banque, impôts, ressources humaines, justice, notaire, agence immobilière…)
+- Santé : santé, forme, symptômes et dépendances, avec accès direct au médecin, au sport et aux cures
 
 ## v0.14 · Réputation & Entertainment
 

@@ -630,6 +630,54 @@ test('FM-3', 'sauvegarde : réputation, agent ou sponsor falsifiés refusés', (
   return true;
 });
 
+// ---------- v0.15 Digital Life : application de rencontres ----------
+const digital = await import('../src/engine/digital.js');
+const celib = () => {
+  const s = vie(25, 1000);
+  s.justice.prison = 0;
+  s.relations = s.relations.filter((r) => r.lien !== 'partenaire' && r.lien !== 'conjoint');
+  digital.digitalTick(s);
+  return s;
+};
+test('DG-1', 'rencontres : rendez-vous seulement après un match, payant, limité par l’énergie', () => {
+  const s = celib();
+  if (s.dating.profils.length !== 4) return `profils ${s.dating.profils.length}`;
+  const p = s.dating.profils[0];
+  const r0 = digital.datingAction(s, p.id, 'rdv');
+  if (!r0.err) return 'rendez-vous sans match accepté';
+  const r1 = digital.datingAction(s, 99999, 'like');
+  if (!r1.err) return 'profil inconnu accepté';
+  p.app.match = true;
+  s.energie = 0;
+  const r2 = digital.datingAction(s, p.id, 'rdv');
+  if (!r2.err) return 'rendez-vous sans énergie accepté';
+  s.energie = 2;
+  const m0 = s.money;
+  digital.datingAction(s, p.id, 'rdv');
+  return s.money === m0 - 60 && s.energie === 1 ? true : `argent ${s.money - m0}, énergie ${s.energie}`;
+});
+test('DG-2', 'rencontres : aucun argent créé, profils bornés, couple cohérent', () => {
+  for (let n = 0; n < 60; n++) {
+    const s = celib();
+    s.energie = 3;
+    const m0 = s.money;
+    for (let i = 0; i < 12; i++) {
+      const p = s.dating.profils[0];
+      if (!p) break;
+      digital.datingAction(s, p.id, p.app.match ? 'rdv' : 'like');
+    }
+    if (s.money > m0) return 'argent créé';
+    const pb = SAVE.validerEtat(s);
+    if (pb) return `état invalide : ${pb}`;
+    const couples = s.relations.filter((r) => r.vivant && (r.lien === 'partenaire' || r.lien === 'conjoint'));
+    if (couples.length > 1) return 'plusieurs partenaires';
+    if (couples.length && s.dating.profils.length) return 'profils encore proposés en couple';
+  }
+  const t = celib();
+  t.dating.profils.push(...Array.from({ length: 5 }, () => structuredClone(t.dating.profils[0])));
+  return SAVE.validerEtat(t) ? true : 'trop de profils acceptés';
+});
+
 // ---------- Faux positifs : des vies honnêtes, jouées à travers le coffre-fort, ne déclenchent jamais Hitman ----------
 test('HM-7', 'aucun faux positif sur 40 vies (héritages, ventes, casino, bourse, entreprises)', () => {
   const t0 = performance.now();

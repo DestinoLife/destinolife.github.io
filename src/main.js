@@ -42,6 +42,7 @@ import { banqueHTML, creditHTML } from './ui/bank.js';
 import { emploiHTML, competencesHTML, filieresHTML, diplomesHTML } from './ui/skills.js';
 import { entHTML } from './ui/fame.js';
 import { engagerAgent, renvoyerAgent, repMilieu } from './engine/fame.js';
+import { datingAction } from './engine/digital.js';
 import { seFormer } from './engine/skills.js';
 import { FILIERES } from './data/skills.js';
 let filiereChoix = null; // choix d'interface (pas dans l'état de la partie)
@@ -388,7 +389,7 @@ const JOURNAL_NOM = {
   age: 'Année écoulée (revenus, dépenses, impôts)', act: 'Activité', cplay: 'Casino', bjdeal: 'Blackjack', bjhit: 'Blackjack', bjstand: 'Blackjack',
   former: 'Formation continue', csigne: 'Achat à crédit', livret: 'Livret d’épargne', livretk: 'Livret d’un enfant', anticipe: 'Remboursement anticipé', travaux: 'Travaux locatifs', assur: 'Assurance',
   buyasset: 'Achat d’un bien', sellasset: 'Vente d’un bien', sell: 'Vente', buy: 'Achat du logement', openbiz: 'Création d’entreprise', biz: 'Entreprise',
-  bourse: 'Bourse', relact: 'Proche', rel3d: 'Proche', agent: 'Agent', agentoff: 'Agent', choose: 'Événement', choice: 'Événement', move: 'Logement', city: 'Déménagement', travel: 'Voyage', flee: 'Cavale',
+  bourse: 'Bourse', relact: 'Proche', rel3d: 'Proche', agent: 'Agent', agentoff: 'Agent', dating: 'Rencontres', choose: 'Événement', choice: 'Événement', move: 'Logement', city: 'Déménagement', travel: 'Voyage', flee: 'Cavale',
   net: 'Réseau', apply: 'Candidature', enroll: 'Études', sendmsg: 'Message', answer: 'Message', hitman: 'Saisie par Hitman', heir: 'Héritage',
   cont: 'Suite d’un événement', write: 'Message', post: 'Réseaux sociaux', comment: 'Réseaux sociaux', expat: 'Expatriation', guard: 'Garde du corps', train: 'Train de vie',
 };
@@ -676,7 +677,7 @@ function handle(a, v, el) {
 }
 
 function handle0(a, v, el) {
-  if (S && busy(S) && ['act', 'apply', 'enroll', 'move', 'buy', 'relact', 'rel3d', 'agent', 'agentoff', 'travel', 'flee', 'buyasset', 'openbiz', 'biz', 'net', 'city', 'cplay'].includes(a)) return toast('Réponds d’abord à l’événement en cours.', 'err');
+  if (S && busy(S) && ['act', 'apply', 'enroll', 'move', 'buy', 'relact', 'rel3d', 'agent', 'agentoff', 'dating', 'travel', 'flee', 'buyasset', 'openbiz', 'biz', 'net', 'city', 'cplay'].includes(a)) return toast('Réponds d’abord à l’événement en cours.', 'err');
   switch (a) {
     case 'new':
       C = { step: 'genre' };
@@ -898,6 +899,11 @@ function handle0(a, v, el) {
     case 'openrel':
       openRel = openRel === Number(v) ? null : Number(v);
       return updateGame();
+    case 'dating': {
+      const r = datingAction(S, Number(v), el.dataset.x);
+      toast(r.r, r.err ? 'err' : r.good ? 'good' : undefined);
+      return updateGame();
+    }
     case 'agent':
     case 'agentoff': {
       const r = a === 'agent' ? engagerAgent(S, v) : renvoyerAgent(S);

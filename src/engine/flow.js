@@ -20,6 +20,7 @@ import { goalsTick, checkGoals } from './goals.js';
 import { bankTick, succession, resteSur, solderSur, dette } from './bank.js';
 import { skillsTick, gagnerTout, bonusPromo, bonusEmbauche, revenuFreelance } from './skills.js';
 import { fameTick, bonusRep } from './fame.js';
+import { digitalTick } from './digital.js';
 import { ACT_XP, FILIERES } from '../data/skills.js';
 const DISEASE_NOM = new Proxy({}, { get: (_, k) => DISEASES[k]?.nom || 'Maladie' });
 
@@ -202,6 +203,7 @@ export function ageUp(s) {
   school(s);
   careerTick(s);
   fameTick(s);
+  digitalTick(s);
   finances(s, rep);
   bankTick(s, rep);
   life2Tick(s);

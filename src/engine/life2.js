@@ -9,6 +9,7 @@ import { fmtDate } from './time.js';
 import { npcTick, migrateNpc, familleElargie } from './npc.js';
 import { migrateSkills } from './skills.js';
 import { migrateFame } from './fame.js';
+import { migrateDigital } from './digital.js';
 
 export function migrate3(s) {
   s.addic ??= { tabac: 0, alcool: 0, cannabis: 0, coke: 0, jeu: 0 };
@@ -23,6 +24,7 @@ export function migrate3(s) {
   migrateNpc(s);
   migrateSkills(s);
   migrateFame(s);
+  migrateDigital(s);
   return s;
 }
 

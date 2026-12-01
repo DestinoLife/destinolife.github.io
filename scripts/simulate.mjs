@@ -14,6 +14,7 @@ import { seFormer, niveau } from '../src/engine/skills.js';
 import { SECTEURS, PRIX } from '../src/engine/sectors.js';
 import { FILIERES, SKILLS, CAP_AN, METIER_REQUIS } from '../src/data/skills.js';
 import { livret, livretEnfant, basculerAssurance, travaux, rembourserAnticipe, dette, patrimoineNet, CREDITS } from '../src/engine/bank.js';
+import { datingAction } from '../src/engine/digital.js';
 import { migrate, buyAsset, sellAsset, createBusiness, businessAction, networkAction, travel, flee, roulette, slots, moveCity, findContact, startNetwork, ASSETS, BUSINESS, DESTS, MISSIONS } from '../src/engine/economy.js';
 
 const N = Number(process.argv[2] || 300);
@@ -195,6 +196,7 @@ for (let i = 0; i < N; i++) {
         else if (k < 0.6) { if (!s.reseau) startNetwork(s); else networkAction(s, pick(['guetteur', 'vendeur', 'virer', ...MISSIONS.map((m) => m.id)])); }
         else if (k < 0.66) findContact(s);
         else if (k < 0.72 && s.reseau) { const f = s.relations.find((x) => x.role === 'fournisseur'); if (f) networkAction(s, 'fournisseur', f.id); }
+        else if (k < 0.76 && s.dating?.profils.length) { const p = pick(s.dating.profils); datingAction(s, p.id, p.app.match ? 'rdv' : pick(['like', 'like', 'passer'])); }
         else if (k < 0.8) travel(s, pick(DESTS).id);
         else if (k < 0.85 && s.justice.recherche) flee(s, pick(DESTS).id);
         else if (k < 0.93 && s.money > 0) (chance(0.5) ? roulette(s, Math.ceil(s.money * 0.2), pick(['rouge', 'noir', 'pair', '7'])) : slots(s, Math.ceil(s.money * 0.1)));
