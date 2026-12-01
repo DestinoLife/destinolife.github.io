@@ -10,7 +10,8 @@
     "sim": "node scripts/simulate.mjs",
     "anticheat": "node scripts/anticheat.mjs",
     "og": "node scripts/og-image.mjs",
-    "business-audit": "node scripts/business-audit.mjs"
+    "business-audit": "node scripts/business-audit.mjs",
+    "fame-audit": "node scripts/fame-audit.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

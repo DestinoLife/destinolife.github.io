@@ -1,3 +1,4 @@
+import { XP_RECONVERSION } from './fame.js';
 // v0.12 « Compétences & Carrières » : catalogue data-driven des compétences, filières, employeurs.
 // Les 11 statistiques générales restent ; les compétences expliquent pourquoi deux personnages
 // de même intelligence n'ont pas les mêmes débouchés.
@@ -56,6 +57,7 @@ export const METIER_XP = {
   artiste: { marketing: 20 }, influenceur: { marketing: 55, eloquence: 30 }, politique: { eloquence: 50, leadership: 50, negociation: 25 },
   dictateur: { leadership: 55, risque: 25 }, foot: { technique: 55, endurance: 45, mental: 35 }, basket: { technique: 55, endurance: 45, mental: 35 },
   boxe: { technique: 55, endurance: 45, mental: 40 },
+  ...XP_RECONVERSION,
 };
 // Compétences exigées à l'embauche (niveau minimum). Chaque exigence s'obtient par une filière, une formation ou l'expérience.
 export const METIER_REQUIS = {

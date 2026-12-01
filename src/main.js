@@ -40,6 +40,8 @@ import { pnjDetailHTML, arbreHTML, ambitionsHTML, bilanHTML, ligneProche } from 
 import { adopterAmbition, abandonnerAmbition } from './engine/goals.js';
 import { banqueHTML, creditHTML } from './ui/bank.js';
 import { emploiHTML, competencesHTML, filieresHTML, diplomesHTML } from './ui/skills.js';
+import { entHTML } from './ui/fame.js';
+import { engagerAgent, renvoyerAgent, repMilieu } from './engine/fame.js';
 import { seFormer } from './engine/skills.js';
 import { FILIERES } from './data/skills.js';
 let filiereChoix = null; // choix d'interface (pas dans l'état de la partie)
@@ -386,7 +388,7 @@ const JOURNAL_NOM = {
   age: 'Année écoulée (revenus, dépenses, impôts)', act: 'Activité', cplay: 'Casino', bjdeal: 'Blackjack', bjhit: 'Blackjack', bjstand: 'Blackjack',
   former: 'Formation continue', csigne: 'Achat à crédit', livret: 'Livret d’épargne', livretk: 'Livret d’un enfant', anticipe: 'Remboursement anticipé', travaux: 'Travaux locatifs', assur: 'Assurance',
   buyasset: 'Achat d’un bien', sellasset: 'Vente d’un bien', sell: 'Vente', buy: 'Achat du logement', openbiz: 'Création d’entreprise', biz: 'Entreprise',
-  bourse: 'Bourse', relact: 'Proche', rel3d: 'Proche', choose: 'Événement', choice: 'Événement', move: 'Logement', city: 'Déménagement', travel: 'Voyage', flee: 'Cavale',
+  bourse: 'Bourse', relact: 'Proche', rel3d: 'Proche', agent: 'Agent', agentoff: 'Agent', choose: 'Événement', choice: 'Événement', move: 'Logement', city: 'Déménagement', travel: 'Voyage', flee: 'Cavale',
   net: 'Réseau', apply: 'Candidature', enroll: 'Études', sendmsg: 'Message', answer: 'Message', hitman: 'Saisie par Hitman', heir: 'Héritage',
   cont: 'Suite d’un événement', write: 'Message', post: 'Réseaux sociaux', comment: 'Réseaux sociaux', expat: 'Expatriation', guard: 'Garde du corps', train: 'Train de vie',
 };
@@ -469,7 +471,7 @@ function sheetHTML() {
       <button class="bug-row" data-a="bug">${icon('alert', 15)}<span><b>Un bug, un truc bizarre ?</b><small>Signale-le en 1 clic : les infos de ta partie sont jointes automatiquement.</small></span>${icon('chevron', 14)}</button>
       <div class="sec"><h3>État</h3><div class="bars">${bar('Bonheur', st.bonheur, '#ffd36e')}${bar('Santé', st.sante, '#4fd18b')}${bar('Intelligence', st.intel, '#6fb4ff')}${bar('Apparence', st.apparence, '#c59bff')}</div></div>
       <div class="sec"><h3>Compétences</h3><div class="bars">${bar('Forme physique', st.forme, '#5ff5d0')}${bar('Talent artistique', st.art, '#ff9f5a')}${bar('Charisme', st.charisme, '#ff6fa1')}${bar('Savoir-faire criminel', st.crime, '#ff5470')}</div></div>
-      <div class="sec"><h3>Réputation</h3><div class="bars">${bar('Réputation de rue', st.reputation, '#ff6fa1')}${bar('Karma', st.karma, '#9a7bff')}${bar('Notoriété', st.notoriete, '#ffd36e')}</div></div>
+      <div class="sec"><h3>Réputation</h3><div class="bars">${bar('Image publique', S.rep?.public ?? 50, '#7fd1ff')}${S.carriere ? bar(`Réputation · ${CAREERS[S.carriere.id].nom}`, repMilieu(S), '#4fd18b') : ''}${bar('Réputation de rue', st.reputation, '#ff6fa1')}${bar('Karma', st.karma, '#9a7bff')}${bar('Notoriété', st.notoriete, '#ffd36e')}</div></div>
       ${ambitionsHTML(S)}
       ${healthHTML(S)}
       <div class="sec"><h3>Justice</h3><dl class="kv"><dt>Niveau de recherche</dt><dd>${S.justice.recherche}/5${S.justice.motif && S.justice.recherche ? ` · ${esc(S.justice.motif)}` : ''}</dd><dt>Casier judiciaire</dt><dd>${S.justice.casier.length ? '' : 'Vierge'}</dd></dl>
@@ -528,6 +530,7 @@ function proHTML() {
   if (S.carriere) {
     const k = S.carriere;
     h += `<div class="job-card"><span class="lbl" style="margin:0">${esc(c.nom)}</span><b>${esc(jobTitle(S))}</b><dl class="kv">${c.cat === 'crime' ? `<dt>Gains</dt><dd>Variables · argent sale</dd>` : `<dt>Salaire</dt><dd>${euros(salary(S))} / mois</dd>`}<dt>Ancienneté</dt><dd>${k.annees} an${k.annees > 1 ? 's' : ''}</dd><dt>Échelon</dt><dd>${k.niveau + 1} / ${c.niveaux.length}</dd></dl>${emploiHTML(S)}${c.fame ? bar('Notoriété', S.stats.notoriete, '#ffd36e') : bar('Performance', k.perf, '#6fb4ff')}</div>`;
+    h += entHTML(S);
   } else h += `<div class="note">${inPrison(S) ? 'Tu es en prison.' : S.age < 16 ? 'Trop jeune pour travailler. Concentre-toi sur l’école.' : 'Tu n’as pas de travail pour le moment.'}</div>`;
   const pro = ACTIVITIES.filter((a) => a.tab === 'pro');
   h += `<div class="sec"><h3>Actions</h3>${actsBlock(pro)}</div>`;
@@ -673,7 +676,7 @@ function handle(a, v, el) {
 }
 
 function handle0(a, v, el) {
-  if (S && busy(S) && ['act', 'apply', 'enroll', 'move', 'buy', 'relact', 'rel3d', 'travel', 'flee', 'buyasset', 'openbiz', 'biz', 'net', 'city', 'cplay'].includes(a)) return toast('Réponds d’abord à l’événement en cours.', 'err');
+  if (S && busy(S) && ['act', 'apply', 'enroll', 'move', 'buy', 'relact', 'rel3d', 'agent', 'agentoff', 'travel', 'flee', 'buyasset', 'openbiz', 'biz', 'net', 'city', 'cplay'].includes(a)) return toast('Réponds d’abord à l’événement en cours.', 'err');
   switch (a) {
     case 'new':
       C = { step: 'genre' };
@@ -895,6 +898,12 @@ function handle0(a, v, el) {
     case 'openrel':
       openRel = openRel === Number(v) ? null : Number(v);
       return updateGame();
+    case 'agent':
+    case 'agentoff': {
+      const r = a === 'agent' ? engagerAgent(S, v) : renvoyerAgent(S);
+      toast(r.r, r.err ? 'err' : r.good ? 'good' : undefined);
+      return updateGame();
+    }
     case 'quartier3d':
       ouvrir3D();
       return;

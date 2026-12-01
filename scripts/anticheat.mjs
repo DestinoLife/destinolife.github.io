@@ -572,6 +572,64 @@ test('BZ-3', 'décisions payantes refusées sans argent, transferts de joueurs l
   return r2.err && s.money - m0 <= 40000 * 4 && r3.err && pauvre.money === 100 ? true : `second transfert ${r2.r}, gain ${s.money - m0}, recrutement à crédit ${r3.r}`;
 });
 
+// ---------- v0.14 Réputation & Entertainment : agents, contrats, réputations bornées ----------
+const fame = await import('../src/engine/fame.js');
+const { setCareer } = await import('../src/engine/core.js');
+const vieEnt = (metier, age = 24) => {
+  const s = vie(age, 20000);
+  s.justice.prison = 0;
+  setCareer(s, metier);
+  fame.migrateFame(s);
+  return s;
+};
+test('FM-1', 'agent : conditions respectées, aucun argent créé, salaire borné', () => {
+  const s = vieEnt('foot');
+  const m0 = s.money;
+  const r1 = fame.engagerAgent(s, 'star');
+  if (!r1.err) return 'super-agent accepté au centre de formation';
+  const r2 = fame.engagerAgent(s, 'debutant');
+  if (r2.err || !s.ent.agent) return 'agent débutant refusé';
+  for (let i = 0; i < 20; i++) { fame.renvoyerAgent(s); fame.engagerAgent(s, 'debutant'); }
+  const pasClasse = vie(30, 100);
+  const r3 = fame.engagerAgent(pasClasse, 'debutant');
+  return s.money === m0 && s.carriere.mult >= 0.5 && s.carriere.mult <= 1.8 && r3.err ? true : `argent ${s.money - m0}, mult ${s.carriere.mult}, non-artiste ${r3.r}`;
+});
+test('FM-2', '30 ans de carrière : réputations, contrats et sponsors toujours bornés', () => {
+  for (const metier of ['foot', 'boxe', 'rappeur', 'acteur', 'influenceur']) {
+    const s = vieEnt(metier, 20);
+    fame.engagerAgent(s, 'debutant');
+    for (let y = 0; y < 30 && s.vivant; y++) {
+      s.age++;
+      s.queue = [];
+      fame.fameTick(s);
+      // décisions au hasard sur les offres en attente
+      if (s.ent.offre) apply(s, rand() < 0.5 ? { signer: 1 } : { negocier: 0.5 });
+      if (s.ent.spOffre) apply(s, { sponsor: 1 });
+      if (s.ent.trophee) apply(s, { trophee: 1 });
+      const pb = SAVE.validerEtat ? SAVE.validerEtat(s) : null;
+      if (pb) return `${metier} an ${y} : état invalide (${pb})`;
+      if (!fini(s)) return `${metier} : argent invalide`;
+      if (!s.carriere) break;
+    }
+  }
+  return true;
+});
+test('FM-3', 'sauvegarde : réputation, agent ou sponsor falsifiés refusés', () => {
+  const s = vieEnt('rappeur');
+  const ok = SAVE.validerEtat(s);
+  if (ok) return `état sain refusé : ${ok}`;
+  const cas = [
+    (x) => (x.rep.public = 140), (x) => (x.rep.milieux.inconnu = 50), (x) => (x.ent.agent = { tier: 'mafieux' }),
+    (x) => (x.ent.contrat.mult = 9), (x) => x.ent.sponsors.push({ marque: 'X', montant: 9e9, reste: 3 }),
+  ];
+  for (const [i, f] of cas.entries()) {
+    const t = structuredClone(s);
+    f(t);
+    if (!SAVE.validerEtat(t)) return `falsification ${i} acceptée`;
+  }
+  return true;
+});
+
 // ---------- Faux positifs : des vies honnêtes, jouées à travers le coffre-fort, ne déclenchent jamais Hitman ----------
 test('HM-7', 'aucun faux positif sur 40 vies (héritages, ventes, casino, bourse, entreprises)', () => {
   const t0 = performance.now();

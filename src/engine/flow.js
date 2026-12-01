@@ -19,6 +19,7 @@ import { transmettreFamille, legsGrandParent, souvenir, blesse, sen, trait, bila
 import { goalsTick, checkGoals } from './goals.js';
 import { bankTick, succession, resteSur, solderSur, dette } from './bank.js';
 import { skillsTick, gagnerTout, bonusPromo, bonusEmbauche, revenuFreelance } from './skills.js';
+import { fameTick, bonusRep } from './fame.js';
 import { ACT_XP, FILIERES } from '../data/skills.js';
 const DISEASE_NOM = new Proxy({}, { get: (_, k) => DISEASES[k]?.nom || 'Maladie' });
 
@@ -200,6 +201,7 @@ export function ageUp(s) {
   if (s.id.arrivee === s.age && s.id.statut === 'au_pays') s.queue.push('arrivee_france');
   school(s);
   careerTick(s);
+  fameTick(s);
   finances(s, rep);
   bankTick(s, rep);
   life2Tick(s);
@@ -263,7 +265,7 @@ function careerTick(s) {
     c.fame.forEach((f, i) => s.stats.notoriete >= f && (lvl = i));
     if (lvl !== k.niveau) changeLevel(s, lvl - k.niveau);
   } else if (k.niveau < c.niveaux.length - 1) {
-    const p = (c.promo || 0.15) + (k.perf - 50) / 220 + (c.stat ? s.stats[c.stat] / 450 : 0) + (s.traits.includes('ambitieux') ? 0.06 : 0) + bonusPromo(s);
+    const p = (c.promo || 0.15) + (k.perf - 50) / 220 + (c.stat ? s.stats[c.stat] / 450 : 0) + (s.traits.includes('ambitieux') ? 0.06 : 0) + bonusPromo(s) + bonusRep(s);
     // Le sport de haut niveau est une pyramide : chaque palier est beaucoup plus dur que le précédent
     const pyramide = c.cat === 'sport' ? [1, 0.3, 0.08, 0.03, 0.015][k.niveau] * (s.stats.forme >= 70 ? 1 : 0.5) : c.cat === 'business' ? [1, 0.4, 0.12, 0.04][k.niveau] : 1 - 0.18 * k.niveau;
     if (chance(p * pyramide)) changeLevel(s, 1);

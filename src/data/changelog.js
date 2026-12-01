@@ -1,7 +1,17 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v0.13.1';
+export const VERSION = 'v0.14';
 
 export const CHANGELOG = [
+  { v: 'v0.14', titre: 'Réputation & Entertainment', items: [
+    'Réputations par contexte, visibles dans l’onglet Vie : image publique, réputation dans ton milieu (une par métier) et réputation de rue. Une bonne réputation dans ton milieu aide à monter en grade',
+    'Contrats pour les artistes et les sportifs : label, production, galerie, agence, club ou promoteur (tous fictifs), avec durée et rémunération. À l’échéance : prolonger, négocier ou partir libre',
+    'Agents : débutant, reconnu ou super-agent. Ils prennent une commission, mais décrochent de meilleurs contrats et plus d’offres. À engager depuis l’onglet Carrière',
+    'Offres concurrentes et transferts : un club plus ambitieux ou une structure plus prestigieuse peut te recruter, avec prime à la signature pour les sportifs',
+    'Saisons et compétitions : trophées, primes, finales jouables et cérémonies de remise de prix ; ton palmarès s’affiche dans l’onglet Carrière',
+    'Sponsors : des marques fictives t’offrent un revenu annuel tant que ton image tient. Gare aux scandales : s’excuser, nier ou contre-attaquer n’a pas les mêmes conséquences',
+    'Reconversions : entraîneur, consultant dans les médias, producteur, réalisateur ou directeur artistique, quand la carrière s’essouffle ou que le corps dit stop',
+    'Équilibrage vérifié par un audit de 200 carrières d’artistes et de sportifs (npm run fame-audit)',
+  ] },
   { v: 'v0.13.1', titre: 'Aperçu 3D', items: [
     'Aperçu 3D : le quartier en trois dimensions, depuis l’écran titre ou le bouton « 3D » en jeu. Chargé seulement si on l’ouvre, le jeu 2D ne s’alourdit pas',
     'Une rue, une maison détaillée (cheminée, salon, cuisine, coin repas) qui s’ouvre quand on entre, un parc avec fontaine, kiosque, guirlandes et lucioles',

@@ -1,3 +1,4 @@
+import { CARRIERES_RECONVERSION } from './fame.js';
 // Carrières : niveaux [titre, salaire mensuel net]. apply:false = s'obtient via un événement ou une action spéciale.
 import { METIER_REQUIS, SEUILS, SKILLS, NIVEAUX } from './skills.js';
 export const DIPLOMES = ['aucun', 'brevet', 'cap', 'bac', 'bts', 'licence', 'master', 'doctorat'];
@@ -64,6 +65,8 @@ export const CAREERS = {
   boxe: { nom: 'Boxe', cat: 'sport', apply: false, scene: 'stade', outfit: 'boxe', promo: 0.13, stat: 'forme', retraite: [34, 39],
     niveaux: [['Boxeur amateur', 300], ['Boxeur pro', 3200], ['Champion de France', 12500], ['Champion d’Europe', 42000], ['Champion du monde', 320000]] },
 };
+
+Object.assign(CAREERS, CARRIERES_RECONVERSION);
 
 export const hasPapers = (s) => s.id.statut !== 'sans_papiers';
 export const isFrench = (s) => s.id.statut === 'ne_france' || s.id.statut === 'naturalise';

@@ -4,6 +4,7 @@ import { ASSETS, BUSINESS } from '../data/world.js';
 import { CAREERS, DIPLOMES } from '../data/careers.js';
 import { AMBITIONS } from '../data/ambitions.js';
 import { SKILLS, FILIERES } from '../data/skills.js';
+import { AGENTS } from '../data/fame.js';
 
 const KEY = 'destino.save.v1';
 const MARK = 'destino.hm'; // présent dès qu'une sauvegarde signée a été écrite sur ce navigateur
@@ -107,6 +108,20 @@ export function validerEtat(s) {
   // v0.12 : compétences connues et bornées, contrat de travail cohérent
   for (const [k, x] of Object.entries(s.comp || {})) if (!own(SKILLS, k) || !num(x, 0, 1500)) return 'compétence';
   if (s.carriere?.mult != null && !num(s.carriere.mult, 0.5, 1.8)) return 'salaire';
+  // v0.14 : réputations bornées, contrat, agent et sponsors cohérents
+  if (s.rep) {
+    if (!num(s.rep.public, 0, 100)) return 'réputation';
+    for (const [k, x] of Object.entries(s.rep.milieux || {})) if (!own(CAREERS, k) || !num(x, 0, 100)) return 'réputation';
+  }
+  if (s.ent) {
+    if (s.ent.agent && !own(AGENTS, s.ent.agent.tier)) return 'agent';
+    if (s.ent.contrat && (!num(s.ent.contrat.mult, 0.6, 1.8) || !num(s.ent.contrat.reste, 0, 10))) return 'contrat';
+    const sp = s.ent.sponsors || [];
+    if (sp.length > 2 || sp.some((x) => !num(x.montant, 0, 2e6) || !num(x.reste, 0, 3))) return 'sponsor';
+    if ((s.ent.palmares || []).length > 30) return 'palmarès';
+    if (s.ent.offre && (!num(s.ent.offre.mult, 0.6, 1.8) || !num(s.ent.offre.annuel, 0, 3e7) || !num(s.ent.offre.saut, 0, 1))) return 'contrat';
+    if (s.ent.spOffre && !num(s.ent.spOffre.somme, 0, 2e6)) return 'sponsor';
+  }
   if (s.etudes?.filiere != null && !own(FILIERES, s.etudes.filiere)) return 'filière';
   // v0.11 : banque (épargne plafonnée, crédits bornés)
   const b = s.banque;

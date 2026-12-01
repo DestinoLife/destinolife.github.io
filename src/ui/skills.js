@@ -14,7 +14,7 @@ export function emploiHTML(S) {
   const rows = [];
   if (e) rows.push(['Employeur', `${esc(e.nom)} · ${TAILLES[e.taille]?.nom || ''}`], ['Ambiance', `${CULTURES[e.culture]?.nom || ''} · santé ${e.sante < 30 ? '<span style="color:var(--bad)">fragile</span>' : e.sante < 55 ? 'moyenne' : 'bonne'}`]);
   if (k.voie) rows.push(['Voie', VOIES[k.voie].nom]);
-  if ((k.mult || 1) !== 1) rows.push(['Contrat', `${k.mult > 1 ? '+' : ''}${Math.round((k.mult - 1) * 100)} % sur la grille`]);
+  if ((k.mult || 1) !== 1 && !estEnt(S)) rows.push(['Contrat', `${k.mult > 1 ? '+' : ''}${Math.round((k.mult - 1) * 100)} % sur la grille`]);
   if (col.length) rows.push(['Collègues', col.map((r) => `${esc(r.prenom)}${r.chef ? ' (supérieur' + (r.genre === 'f' ? 'e' : '') + ')' : ''}`).join(', ')]);
   return rows.length ? `<dl class="kv job-extra">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : '';
 }

@@ -8,6 +8,7 @@ import { HOUSING } from '../data/housing.js';
 import { fmtDate } from './time.js';
 import { npcTick, migrateNpc, familleElargie } from './npc.js';
 import { migrateSkills } from './skills.js';
+import { migrateFame } from './fame.js';
 
 export function migrate3(s) {
   s.addic ??= { tabac: 0, alcool: 0, cannabis: 0, coke: 0, jeu: 0 };
@@ -21,6 +22,7 @@ export function migrate3(s) {
   s.relations.forEach((r) => (r.conf ??= rnd(40, 70)));
   migrateNpc(s);
   migrateSkills(s);
+  migrateFame(s);
   return s;
 }
 
@@ -248,13 +250,13 @@ function footTick(s) {
   const b = Math.round(m * (0.05 + s.stats.forme / 300 + lvl * 0.04) * (0.5 + rand()));
   s.foot.matchs += m;
   s.foot.buts += b;
-  s.foot.saisons.push({ age: s.age, club: CLUBS[lvl], m, b });
+  s.foot.saisons.push({ age: s.age, club: s.ent?.contrat?.nom || CLUBS[lvl], m, b });
   if (s.foot.saisons.length > 20) s.foot.saisons.shift();
   s.stats.notoriete = clamp(s.stats.notoriete + Math.round(b / 4));
-  addLog(s, `Saison : ${m} matchs, ${b} buts (${CLUBS[lvl]}).`);
+  addLog(s, `Saison : ${m} matchs, ${b} buts (${s.ent?.contrat?.nom || CLUBS[lvl]}).`);
   if (lvl >= 2 && s.stats.forme >= 70 && chance(0.4)) s.queue.push('selection_nationale');
 }
-export const footClub = (s) => CLUBS[s.carriere?.niveau ?? 0];
+export const footClub = (s) => s.ent?.contrat?.nom || CLUBS[s.carriere?.niveau ?? 0];
 
 // ---------- Blackjack ----------
 const CARDS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R'];

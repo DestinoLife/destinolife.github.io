@@ -15,6 +15,7 @@ import { EVENTS6 } from './events6.js';
 import { EVENTS7 } from './events7.js';
 import { EVENTS8 } from './events8.js';
 import { EVENTS9 } from './events9.js';
+import { EVENTS10 } from './events10.js';
 
 const P = (s) => s.justice.prison > 0;
 const job = (s, id) => s.carriere?.id === id;
@@ -546,7 +547,8 @@ export const EVENTS = [
     { t: 'Tenir jusqu’à la cloche', out: [{ p: 0.5, fx: { jobLvl: 1, notoriete: 10, money: 25000 }, r: 'Victoire aux points. Champion{|ne} !', days: 1 }, { p: 1, fx: { bonheur: -6 }, r: 'Défaite aux points. Décision contestée.', days: 1 }] },
   ] },
   { id: 'fin_carriere_sport', forced: 1, cat: 'Sport', txt: 'Ton corps ne suit plus. Il est temps d’arrêter ta carrière.', ch: [
-    { t: 'Devenir consultant{|e} télé', fx: { job: null, notoriete: 5, money: 60000 }, r: 'Tu commentes les matchs le dimanche soir.' },
+    { t: 'Devenir entraîneur{|e}', fx: { reconversion: 0, bonheur: 4 }, r: 'Tu transmets ce que tu as appris. Une nouvelle carrière commence.' },
+    { t: 'Devenir consultant{|e} télé', fx: { reconversion: 1, notoriete: 5, money: 30000 }, r: 'Tu commentes les matchs le dimanche soir.' },
     { t: 'Ouvrir une salle de sport', c: (s) => s.money >= 20000, fx: { job: 'entrepreneur', money: -20000 }, r: 'Ta salle porte ton nom.' },
     { t: 'Raccrocher et profiter', fx: { job: null, bonheur: 10 }, r: 'Une page se tourne.' },
   ] },
@@ -594,5 +596,5 @@ function arrive(s, extra) {
   return extra;
 }
 
-EVENTS.push(...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9);
+EVENTS.push(...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10);
 export const EV = Object.fromEntries(EVENTS.map((e) => [e.id, e]));

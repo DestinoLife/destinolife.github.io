@@ -1,6 +1,19 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v0.13.1**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v0.14**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v0.14 · Réputation & Entertainment
+
+Cinquième étape vers la v1.0 ([ROADMAP_V1.md](ROADMAP_V1.md)). Audit : `npm run fame-audit`.
+
+- Réputations par contexte, visibles dans l’onglet Vie : image publique, réputation dans ton milieu (une par métier) et réputation de rue. Une bonne réputation dans ton milieu aide à monter en grade
+- Contrats pour les artistes et les sportifs : label, production, galerie, agence, club ou promoteur (tous fictifs), avec durée et rémunération. À l’échéance : prolonger, négocier ou partir libre
+- Agents : débutant, reconnu ou super-agent. Ils prennent une commission, mais décrochent de meilleurs contrats et plus d’offres. À engager depuis l’onglet Carrière
+- Offres concurrentes et transferts : un club plus ambitieux ou une structure plus prestigieuse peut te recruter, avec prime à la signature pour les sportifs
+- Saisons et compétitions : trophées, primes, finales jouables et cérémonies de remise de prix ; ton palmarès s’affiche dans l’onglet Carrière
+- Sponsors : des marques fictives t’offrent un revenu annuel tant que ton image tient. Gare aux scandales : s’excuser, nier ou contre-attaquer n’a pas les mêmes conséquences
+- Reconversions : entraîneur, consultant dans les médias, producteur, réalisateur ou directeur artistique, quand la carrière s’essouffle ou que le corps dit stop
+- Équilibrage vérifié par un audit de 200 carrières d’artistes et de sportifs (npm run fame-audit)
 
 ## v0.13.1 · Aperçu 3D
 
