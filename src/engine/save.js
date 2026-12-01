@@ -122,6 +122,8 @@ export function validerEtat(s) {
     if (s.ent.offre && (!num(s.ent.offre.mult, 0.6, 1.8) || !num(s.ent.offre.annuel, 0, 3e7) || !num(s.ent.offre.saut, 0, 1))) return 'contrat';
     if (s.ent.spOffre && !num(s.ent.spOffre.somme, 0, 2e6)) return 'sponsor';
   }
+  // v0.16 : repère historique cohérent
+  if (s.histo && !num(s.histo.vu, 1900, 2300)) return 'époque';
   // v0.15 : profils de rencontre bornés
   if (s.dating) {
     const p = s.dating.profils || [];

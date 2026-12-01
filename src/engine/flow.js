@@ -21,6 +21,7 @@ import { bankTick, succession, resteSur, solderSur, dette } from './bank.js';
 import { skillsTick, gagnerTout, bonusPromo, bonusEmbauche, revenuFreelance } from './skills.js';
 import { fameTick, bonusRep } from './fame.js';
 import { digitalTick } from './digital.js';
+import { existe, histoireTick } from './epoque.js';
 import { ACT_XP, FILIERES } from '../data/skills.js';
 const DISEASE_NOM = new Proxy({}, { get: (_, k) => DISEASES[k]?.nom || 'Maladie' });
 
@@ -72,6 +73,7 @@ function eligible(s, e) {
   if (e.once && s.seen[e.id]) return false;
   if (e.where === 'prison' ? !inPrison(s) : inPrison(s) && e.where !== 'any') return false;
   if (e.age && (s.age < e.age[0] || s.age > e.age[1])) return false;
+  if (!existe(s, 'ev', e.id)) return false; // pas d'appli ni de crypto en 1975
   try {
     return !e.cond || !!e.cond(s);
   } catch (err) {
@@ -208,6 +210,7 @@ export function ageUp(s) {
   bankTick(s, rep);
   life2Tick(s);
   worldTick(s);
+  histoireTick(s);
   justiceTick(s);
   health(s);
   family(s);
@@ -488,6 +491,7 @@ function family(s) {
 // ---------- Actions ----------
 export function canDo(s, a) {
   if (!s.vivant) return 'Partie terminée.';
+  if (!existe(s, 'activite', a.id)) return 'Ça n’existe pas encore à ton époque.';
   if (a.prison ? !inPrison(s) : inPrison(s)) return inPrison(s) ? 'Impossible en prison.' : 'Seulement en prison.';
   if (a.age && (s.age < a.age[0] || s.age > a.age[1])) return a.age[0] > s.age ? `À partir de ${a.age[0]} ans.` : 'Plus de ton âge.';
   if (a.cond) {

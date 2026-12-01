@@ -22,6 +22,7 @@ export function randomConfig() {
     look: randomLook(genre, origine),
     traits: Object.keys(TRAITS).sort(() => rand() - 0.5).slice(0, 2),
     talent: pick(Object.keys(TALENTS)),
+    annee: chance(0.45) ? 2026 : pick([1950, 1960, 1970, 1980, 1990, 2000, 2010]),
   };
 }
 
@@ -30,7 +31,7 @@ export function baseConfig(genre) {
   return {
     prenom: nameFor('france', genre), nom: surnameFor('france'), genre, attirance: genre === 'f' ? 'h' : 'f',
     origine: 'france', pays: ORIGINES.france.pays[0], statut: 'ne_france', ville: 'Paris', milieu: 'moyenne',
-    look: baseLook(genre), traits: [], talent: null,
+    look: baseLook(genre), traits: [], talent: null, annee: 2026,
   };
 }
 

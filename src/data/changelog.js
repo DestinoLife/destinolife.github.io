@@ -1,7 +1,16 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v0.15';
+export const VERSION = 'v0.16';
 
 export const CHANGELOG = [
+  { v: 'v0.16', titre: 'Historical Life', items: [
+    'Choisis ton année de naissance dans le créateur : 1950, 1960, 1970, 1980, 1990, 2000, 2010 ou aujourd’hui. Les vies aléatoires naissent aussi à toutes les époques',
+    'Le calendrier suit ta vie : naître en 1950, c’est avoir 18 ans en 1968',
+    'Ce qui n’existe pas encore est indisponible : pas d’influenceurs avant 2008, de vidéos en ligne avant 2006, de rap avant 1984, de crypto avant 2013, ni d’applications avant les smartphones',
+    'Le téléphone de ton époque : téléphone fixe et courrier jusqu’en 1994, portable et SMS jusqu’en 2006, puis smartphone (réseau 3G, 4G puis 5G). Chaque application apparaît l’année de sa naissance',
+    'Grands repères historiques dans ton journal, de la Ve République aux Jeux olympiques de Paris. Les chocs pétroliers, la crise de 2008 et la pandémie de 2020 pèsent sur l’économie du jeu',
+    'Les montants restent en euros d’aujourd’hui à toutes les époques (pas d’inflation ni de francs), pour garder l’équilibrage',
+    'Les sauvegardes existantes continuent normalement, sans aucun changement',
+  ] },
   { v: 'v0.15', titre: 'Digital Life', items: [
     'Six nouvelles applications dans le téléphone, branchées sur les vrais services du jeu (mêmes règles qu’ailleurs, aucune triche possible)',
     'Banque : compte, épargne, crédits en cours et assurances au même endroit',

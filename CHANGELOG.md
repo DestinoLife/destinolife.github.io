@@ -1,6 +1,18 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v0.15**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v0.16**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v0.16 · Historical Life
+
+Septième étape vers la v1.0 ([ROADMAP_V1.md](ROADMAP_V1.md)).
+
+- Choisis ton année de naissance dans le créateur : 1950, 1960, 1970, 1980, 1990, 2000, 2010 ou aujourd’hui. Les vies aléatoires naissent aussi à toutes les époques
+- Le calendrier suit ta vie : naître en 1950, c’est avoir 18 ans en 1968
+- Ce qui n’existe pas encore est indisponible : pas d’influenceurs avant 2008, de vidéos en ligne avant 2006, de rap avant 1984, de crypto avant 2013, ni d’applications avant les smartphones
+- Le téléphone de ton époque : téléphone fixe et courrier jusqu’en 1994, portable et SMS jusqu’en 2006, puis smartphone (réseau 3G, 4G puis 5G). Chaque application apparaît l’année de sa naissance
+- Grands repères historiques dans ton journal, de la Ve République aux Jeux olympiques de Paris. Les chocs pétroliers, la crise de 2008 et la pandémie de 2020 pèsent sur l’économie du jeu
+- Les montants restent en euros d’aujourd’hui à toutes les époques (pas d’inflation ni de francs), pour garder l’équilibrage
+- Les sauvegardes existantes continuent normalement, sans aucun changement
 
 ## v0.15 · Digital Life
 

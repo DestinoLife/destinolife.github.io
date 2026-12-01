@@ -1,4 +1,5 @@
 import { CARRIERES_RECONVERSION } from './fame.js';
+import { DEPUIS } from './epoques.js';
 // Carrières : niveaux [titre, salaire mensuel net]. apply:false = s'obtient via un événement ou une action spéciale.
 import { METIER_REQUIS, SEUILS, SKILLS, NIVEAUX } from './skills.js';
 export const DIPLOMES = ['aucun', 'brevet', 'cap', 'bac', 'bts', 'licence', 'master', 'doctorat'];
@@ -77,6 +78,8 @@ export function canApply(s, id) {
   if (!c || c.apply === false) return 'Ce métier ne se trouve pas par candidature.';
   if (s.justice.prison > 0) return 'Impossible depuis la prison.';
   if (s.carriere?.id === id) return 'C’est déjà ton métier.';
+  const an = new Date(s.t).getUTCFullYear(), dep = DEPUIS.metier[id];
+  if (dep && an < dep) return `Ce métier n’existe pas encore (vers ${dep}).`;
   if (s.age < (c.age || 16)) return `Âge minimum : ${c.age} ans.`;
   if (c.ageMax && s.age > c.ageMax) return `Âge maximum : ${c.ageMax} ans.`;
   if (dipRank(s.etudes.niveau) < dipRank(c.diplome || 'aucun')) return `Diplôme requis : ${DIPLOME_NOM[c.diplome]}.`;

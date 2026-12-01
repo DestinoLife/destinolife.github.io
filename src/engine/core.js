@@ -360,7 +360,9 @@ export function apply(s, fx) {
 // ---------- Création d'une vie ----------
 export function createLife(cfg, opts = {}) {
   const startAge = opts.age || 0;
-  const now = opts.t || Date.UTC(2026, rnd(0, 11), rnd(1, 28), rnd(0, 23), rnd(0, 59));
+  // v0.16 : l'année de naissance est choisie (1950 à aujourd'hui) ; par défaut, aujourd'hui
+  const anDebut = cfg.annee ? Math.max(1950, Math.min(2026, Math.round(cfg.annee))) + startAge : 2026;
+  const now = opts.t || Date.UTC(anDebut, rnd(0, 11), rnd(1, 28), rnd(0, 23), rnd(0, 59));
   const birthT = startAge ? now - Math.round(startAge * 365.25) * 86400000 : now;
   const immigrant = cfg.statut !== 'ne_france' && !startAge;
   const trait = (t) => cfg.traits.includes(t);

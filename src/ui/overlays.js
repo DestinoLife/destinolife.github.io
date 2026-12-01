@@ -7,6 +7,8 @@ import { SECTEURS, PRIX } from '../engine/sectors.js';
 import { lienNom } from '../engine/core.js';
 import { relActions, impot, legalIncome } from '../engine/flow.js';
 import { messagesHTML, instaHTML, actusHTML, blackjackHTML, destinLabel } from './overlays3.js';
+import { ereDe, existe, anneeDe } from '../engine/epoque.js';
+import { reseauDe } from '../data/epoques.js';
 import { APPS_V15, banqueAppHTML, immoHTML, emploiAppHTML, rencontresHTML, mailHTML, santeHTML } from './apps.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -29,12 +31,13 @@ const APPS = [
   ['actus', 'Actus', 'globe', '#5856d6'],
 ];
 export function phoneHTML(S, o) {
-  const app = o.app;
-  const bar = `<div class="ph-status"><b>${fmtHeure(S.t)}</b><span>${icon('zap', 12)} 5G ▮▮▮ 87 %</span></div>`;
+  const app = o.app && existe(S, 'app', o.app) ? o.app : 'home';
+  const ere = ereDe(S);
+  const bar = `<div class="ph-status"><b>${fmtHeure(S.t)}</b><span>${ere.id === 'fixe' ? ere.nom : `${icon('zap', 12)} ${reseauDe(anneeDe(S))} ▮▮▮ 87 %`}</span></div>`;
   let body = '';
   const back = (t, right = '') => `<div class="ph-head"><button data-a="phone" data-v="${o.conv || o.compose ? 'messages' : 'home'}">${icon('chevron', 16, 'flip')} Retour</button><b>${t}</b><span class="ph-right">${right}</span></div>`;
   if (!app || app === 'home') {
-    body = `<div class="ph-home"><div class="ph-clock">${fmtHeure(S.t)}</div>${S.phone.unread ? `<button class="ph-notif" data-a="phone" data-v="messages">${icon('mail', 16)} ${S.phone.unread} message${S.phone.unread > 1 ? 's' : ''} attend${S.phone.unread > 1 ? 'ent' : ''} ta réponse</button>` : '<p class="ph-calm">Aucun message en attente.</p>'}<div class="ph-grid">${[...APPS, ...APPS_V15.filter((x) => S.age >= x[4])].filter(([k]) => k !== 'reseau' || S.reseau).map(([k, n, i, c]) => `<button class="ph-app" data-a="phone" data-v="${k}"><span style="background:${c}">${icon(i, 26)}${k === 'messages' && S.phone.unread ? `<em>${S.phone.unread}</em>` : ''}</span>${n}</button>`).join('')}</div></div>`;
+    body = `<div class="ph-home"><div class="ph-clock">${fmtHeure(S.t)}</div><div class="ph-ere">${ere.nom} · ${anneeDe(S)}</div>${S.phone.unread ? `<button class="ph-notif" data-a="phone" data-v="messages">${icon('mail', 16)} ${S.phone.unread} message${S.phone.unread > 1 ? 's' : ''} attend${S.phone.unread > 1 ? 'ent' : ''} ta réponse</button>` : '<p class="ph-calm">Aucun message en attente.</p>'}<div class="ph-grid">${[...APPS, ...APPS_V15.filter((x) => S.age >= x[4])].filter(([k]) => (k !== 'reseau' || S.reseau) && existe(S, 'app', k) && (ere.id === 'smartphone' || ['messages', 'contacts', 'actus'].includes(k) || (ere.id === 'portable' && k === 'mail'))).map(([k, n0, i, c]) => [k, ere.noms[k] || n0, i, c]).map(([k, n, i, c]) => `<button class="ph-app" data-a="phone" data-v="${k}"><span style="background:${c}">${icon(i, 26)}${k === 'messages' && S.phone.unread ? `<em>${S.phone.unread}</em>` : ''}</span>${n}</button>`).join('')}</div></div>`;
   } else if (app === 'messages') {
     body = messagesHTML(S, o, back);
   } else if (app === 'insta') {
@@ -73,7 +76,7 @@ export function phoneHTML(S, o) {
   } else if (app === 'journal') {
     body = back('Notes') + `<div class="ph-pad journal">${S.log.slice(-40).reverse().map((l) => `<div><b>${l.age} ans</b><span>${esc(l.txt)}</span></div>`).join('')}</div>`;
   }
-  return `<div class="phone-wrap" data-a="phoneclose"><div class="phone" data-stop="1"><div class="ph-notch"></div>${bar}<div class="ph-screen">${body}</div><button class="ph-home-bar" data-a="phone" data-v="home" aria-label="Accueil"></button></div></div>`;
+  return `<div class="phone-wrap" data-a="phoneclose"><div class="phone ph-era-${ere.id}" data-stop="1"><div class="ph-notch"></div>${bar}<div class="ph-screen">${body}</div><button class="ph-home-bar" data-a="phone" data-v="home" aria-label="Accueil"></button></div></div>`;
 }
 
 // ---------- Entreprises ----------

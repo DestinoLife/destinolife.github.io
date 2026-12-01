@@ -319,3 +319,13 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .ph-tags span { font-size: 11px; padding: 4px 9px; border-radius: 999px; background: rgba(236, 72, 153, 0.16); color: #ff8fc6; }
 .ph-date .ph-btns { justify-content: stretch; }
 .ph-date .ph-btns .btn { flex: 1; }
+
+/* v0.16 Historical Life : le téléphone selon l'époque */
+.ph-ere { text-align: center; font-size: 12px; color: var(--muted); margin: -22px 0 18px; letter-spacing: 0.02em; }
+.phone.ph-era-fixe { background: linear-gradient(160deg, #e9dcc3, #c9b48f); }
+.phone.ph-era-fixe .ph-screen { background: #f6efe1; color: #2b2118; }
+.phone.ph-era-fixe .ph-notch { display: none; }
+.phone.ph-era-fixe .ph-clock, .phone.ph-era-fixe .ph-row b { color: #2b2118; }
+.phone.ph-era-portable { border-radius: 34px; }
+.phone.ph-era-portable .ph-notch { display: none; }
+.phone.ph-era-portable .ph-screen { background: linear-gradient(180deg, #1b2a22, #0f1a14); }

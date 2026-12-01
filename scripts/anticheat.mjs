@@ -678,6 +678,40 @@ test('DG-2', 'rencontres : aucun argent créé, profils bornés, couple cohéren
   return SAVE.validerEtat(t) ? true : 'trop de profils acceptés';
 });
 
+// ---------- v0.16 Historical Life : époques ----------
+const epoque = await import('../src/engine/epoque.js');
+const { ACTIVITIES } = await import('../src/data/activities.js');
+test('EP-1', 'naître en 1950 : pas d’anachronisme (vidéos, crypto, applis), repères historiques et crise de 2008', () => {
+  const cfg = { ...randomConfig(), annee: 1950, statut: 'ne_france', origine: 'france' };
+  const s = life2.migrate3(eco.migrate(createLife(cfg, { age: 0 })));
+  s.queue = []; s.current = null;
+  if (epoque.anneeDe(s) !== 1950) return `année ${epoque.anneeDe(s)}`;
+  let phase2008 = null, crypto = false, video = true;
+  for (let y = 0; y < 62 && s.vivant; y++) {
+    flow.ageUp(s);
+    for (let g = 0; g < 10 && (s.current || s.result); g++) {
+      if (s.current) { if (/crypto/i.test(s.current.txt) && epoque.anneeDe(s) < 2013) crypto = true; flow.choose(s, flow.choicesView(s).find((x) => x.ok).i); }
+      else flow.continueResult(s);
+    }
+    s.queue = [];
+    if (epoque.anneeDe(s) === 2008) phase2008 = s.eco.phase;
+    if (epoque.anneeDe(s) === 1975) video = flow.canDo(s, ACTIVITIES.find((a) => a.id === 'video')) === true;
+    if (s.vivant && epoque.anneeDe(s) === 1975) s.vivant = s.vivant; // repère
+  }
+  const lune = s.log.some((l) => /📰 1969/.test(l.txt));
+  if (crypto) return 'événement crypto avant 2013';
+  if (video) return 'vidéos en ligne possibles en 1975';
+  if (!lune && s.log.length > 30) return 'repère de 1969 absent du journal';
+  return phase2008 === null || phase2008 === 'krach' ? true : `phase en 2008 : ${phase2008}`;
+});
+test('EP-2', 'sans année choisie, une vie démarre en 2026 (anciennes sauvegardes et tests inchangés)', () => {
+  const s = createLife(randomConfig(), { age: 30 });
+  const t = createLife({ ...randomConfig(), annee: undefined }, { age: 30 });
+  const y1 = new Date(t.t).getUTCFullYear();
+  const z = createLife({ ...randomConfig(), annee: 1970 }, { age: 0 });
+  return y1 === 2026 && new Date(z.t).getUTCFullYear() === 1970 && epoque.anneeNaissance(z) === 1970 ? true : `${y1}, ${new Date(z.t).getUTCFullYear()}`;
+});
+
 // ---------- Faux positifs : des vies honnêtes, jouées à travers le coffre-fort, ne déclenchent jamais Hitman ----------
 test('HM-7', 'aucun faux positif sur 40 vies (héritages, ventes, casino, bourse, entreprises)', () => {
   const t0 = performance.now();

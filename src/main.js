@@ -43,6 +43,7 @@ import { emploiHTML, competencesHTML, filieresHTML, diplomesHTML } from './ui/sk
 import { entHTML } from './ui/fame.js';
 import { engagerAgent, renvoyerAgent, repMilieu } from './engine/fame.js';
 import { datingAction } from './engine/digital.js';
+import { ANNEES_NAISSANCE } from './data/epoques.js';
 import { seFormer } from './engine/skills.js';
 import { FILIERES } from './data/skills.js';
 let filiereChoix = null; // choix d'interface (pas dans l'état de la partie)
@@ -218,7 +219,8 @@ function creatorForm() {
     <div><span class="lbl">Genre</span><div class="chips">${chip('genre', 'h', 'Homme', !f)}${chip('genre', 'f', 'Femme', f)}</div></div>
     <div><span class="lbl">Attirance</span><div class="chips">${chip('attirance', 'h', 'Hommes', C.attirance === 'h')}${chip('attirance', 'f', 'Femmes', C.attirance === 'f')}${chip('attirance', 'hf', 'Les deux', C.attirance === 'hf')}</div></div>
     <div class="field"><label>Ville</label><select data-k="ville">${VILLES.map((v) => `<option ${v === C.ville ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-    <div><span class="lbl">Milieu social</span><div class="chips">${Object.entries(MILIEUX).map(([k, m]) => chip('milieu', k, m.nom, C.milieu === k)).join('')}</div><p class="hint">Détermine ton logement de départ, l’argent de poche et l’héritage.</p></div>`;
+    <div><span class="lbl">Milieu social</span><div class="chips">${Object.entries(MILIEUX).map(([k, m]) => chip('milieu', k, m.nom, C.milieu === k)).join('')}</div><p class="hint">Détermine ton logement de départ, l’argent de poche et l’héritage.</p></div>
+    <div><span class="lbl">Année de naissance</span><div class="chips">${ANNEES_NAISSANCE.map((a) => chip('annee', a, a === 2026 ? 'Aujourd’hui' : String(a), Number(C.annee || 2026) === a)).join('')}</div><p class="hint">Naître en 1950 ou en 2026 ne donne pas la même vie : métiers, téléphone et grands événements suivent l’époque.</p></div>`;
   if (cTab === 'origines') {
     const o = ORIGINES[C.origine];
     const fr = C.origine === 'france' || o.francais;
