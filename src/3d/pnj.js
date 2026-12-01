@@ -3,6 +3,7 @@
 import { SKINS, HAIR_COLORS, EYES } from '../data/look.js';
 import { lienNom } from '../engine/core.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { repousserDecor, ecarter } from './collisions.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const PRENOMS = {
@@ -187,9 +188,46 @@ export class Cerveau {
     }
   }
 
+  // Évitement : on contourne les personnes (joueur compris) situées devant soi sur le trajet.
+  // Résultat dans this._u (pas d'objet créé à chaque image).
+  eviter(ux, uz, joueur, reste) {
+    const u = this._u || (this._u = { x: 0, z: 0 });
+    u.x = ux; u.z = uz;
+    if (this.etat === 'suit' || this.fantome > 0 || reste < 0.9) return u;
+    const L = this.ctx.persos || [];
+    let lx = 0, lz = 0;
+    for (let i = -1; i < L.length; i++) {
+      const o = i < 0 ? joueur : L[i].c;
+      if (o === this.c) continue;
+      const dx = o.pos.x - this.c.pos.x, dz = o.pos.z - this.c.pos.z, d = Math.hypot(dx, dz);
+      if (d > 1.6 || d < 1e-3) continue;
+      const devant = (dx * ux + dz * uz) / d;
+      if (devant < 0.3) continue;
+      const cote = dx * uz - dz * ux >= 0 ? 1 : -1; // l'autre est à droite → on s'écarte vers la gauche
+      const k = (1.6 - d) / 1.6 * devant;
+      lx -= uz * cote * k; lz += ux * cote * k;
+    }
+    const nx = ux + lx * 1.4, nz = uz + lz * 1.4, n = Math.hypot(nx, nz) || 1;
+    u.x = nx / n; u.z = nz / n;
+    return u;
+  }
+
+  // Après un pas : décor, puis écart avec les autres (sauf à l'arrivée, où les places sont serrées)
+  collisions(joueur, reste) {
+    const col = this.ctx.col, p = this.c.pos;
+    const arrivee = this.etat === 'marche' && this.chemin.length <= 1 && reste < 1.5;
+    if (col && !arrivee) repousserDecor(p, 0.28, col);
+    if (arrivee || this.fantome > 0) return;
+    ecarter(p, joueur.pos, this.etat === 'suit' ? 0.75 : 0.6);
+    if (this.etat === 'suit') return;
+    const L = this.ctx.persos || [];
+    for (let i = 0; i < L.length; i++) if (L[i].c !== this.c) ecarter(p, L[i].c.pos, 0.55);
+  }
+
   update(dt, t, joueur) {
     const c = this.c, d = this.def;
     this.t -= dt;
+    if (this.fantome > 0) this.fantome -= dt;
     let v = 0;
     const dj = dist(c.pos, joueur.pos);
 
@@ -205,9 +243,16 @@ export class Cerveau {
         if (!arrive) {
           const vmax = this.etat === 'suit' ? Math.min(joueur.vitesse + 0.4, 3.2) * Math.min(1, l / 1.2) + (l > 3 ? 1 : 0) : this.vitMax;
           v = Math.min(vmax, l / dt);
-          c.pos.x += (dx / l) * v * dt;
-          c.pos.z += (dz / l) * v * dt;
-          c.orienter(Math.atan2(dx, dz));
+          const { x: ux, z: uz } = this.eviter(dx / l, dz / l, joueur, l);
+          const ox = c.pos.x, oz = c.pos.z;
+          c.pos.x += ux * v * dt;
+          c.pos.z += uz * v * dt;
+          this.collisions(joueur, l);
+          // Coincé (quelqu'un d'immobile sur le chemin) : on passe à travers les gens un court instant
+          const fait = Math.hypot(c.pos.x - ox, c.pos.z - oz);
+          this.bloque = fait < v * dt * 0.35 ? (this.bloque || 0) + dt : 0;
+          if (this.bloque > 1.2) { this.fantome = 1.5; this.bloque = 0; }
+          c.orienter(Math.atan2(ux, uz));
         } else if (this.etat === 'marche') {
           this.chemin.shift();
           if (!this.chemin.length) { this.etat = 'repos'; this.fin?.(); }

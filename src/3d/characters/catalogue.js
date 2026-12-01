@@ -1,0 +1,27 @@
+// Catalogue des personnages modélisés (glTF). Vide tant que la V2.1.1 n'a pas livré de corps : tout le
+// monde reste procédural et aucun fichier n'est téléchargé. Chaque entrée doit être inscrite au registre
+// des assets (docs/v2/ASSET_REGISTRY.md) avec sa licence.
+//
+// Forme d'une entrée : { url, genres: ['f'|'h'], ages: [min, max] }
+//   url   : chemin relatif à public/ (ex. '3d/personnages/adulte_f.glb')
+//   genres, ages : à qui ce corps convient (les enfants gardent le corps procédural jusqu'à la V2.1.6)
+export const MODELES = [];
+
+// Modèles de test, choisis par l'adresse : ?perso3d=mannequin (chaîne complète) ou ?perso3d=echec (repli)
+export const TESTS = {
+  mannequin: { url: '3d/test/mannequin.glb', genres: ['f', 'h'], ages: [16, 120] },
+  echec: { url: '3d/test/introuvable.glb', genres: ['f', 'h'], ages: [16, 120] },
+};
+
+// Mode demandé par l'adresse : 'off' force le procédural, un nom de TESTS force ce modèle
+export function modeDemande() {
+  try { return new URLSearchParams(location.search).get('perso3d'); } catch { return null; }
+}
+
+export function modelePour(def, mode = modeDemande()) {
+  if (mode === 'off') return null;
+  const age = def.age ?? 30;
+  const convient = (m) => m.genres.includes(def.genre) && age >= m.ages[0] && age <= m.ages[1];
+  if (TESTS[mode]) return convient(TESTS[mode]) ? TESTS[mode] : null;
+  return MODELES.find(convient) || null;
+}

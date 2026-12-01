@@ -12,7 +12,7 @@ import { creerMateriaux } from './materiaux.js';
 import { creerAmbiance, MOMENTS, METEOS } from './ambiance.js';
 import { creerMonde } from './monde.js';
 import { creerMaison } from './maison.js';
-import { Perso } from './perso.js';
+import { creerFabrique } from './characters/fabrique.js';
 import { distribution, Cerveau } from './pnj.js';
 import { creerCamera, creerControle } from './controle.js';
 import { creerSocial } from './social.js';
@@ -106,17 +106,22 @@ export async function ouvrirQuartier(pont) {
     await frame();
     const S = etatPartie();
     const { joueur: jDef, pnjs: defs } = distribution(S, q.pnj);
-    const joueur = new Perso(scene, M.perso, { ...jDef, id: 'joueur' }, amb.ombres);
+    // Personnages : modèle glTF si le catalogue en propose un et qu'il se charge, sinon procédural
+    const fab = creerFabrique(scene, { base: import.meta.env.BASE_URL });
+    const joueur = await fab.creer(M.perso, { ...jDef, id: 'joueur' }, amb.ombres);
     joueur.placer(-6, 5.2, Math.PI);
     hud.moi(jDef, S ? `${S.age} ans · ta vie` : 'Mode découverte');
     ctx = Object.assign(ctx, { hud, pont, joueur, joueurDef: jDef, amb, cerveaux: [], enDialogue: false, temps: 0 });
-    const persos = defs.map((d) => {
-      const c = new Perso(scene, M.perso, d, amb.ombres);
+    const persos = [];
+    for (const d of defs) {
+      const c = await fab.creer(M.perso, d, amb.ombres);
       const p = { def: d, c };
       p.cerveau = new Cerveau(d, c, monde, ctx);
       ctx.cerveaux.push(p.cerveau);
-      return p;
-    });
+      persos.push(p);
+    }
+    ctx.persos = persos;
+    ctx.col = col;
     for (const p of persos) p.cerveau.installer();
 
     // Projection monde → écran (pixels CSS) pour les bulles et les clics
@@ -193,7 +198,7 @@ export async function ouvrirQuartier(pont) {
         const fps = frames / mesure;
         if (fps < 48 && echelle < 1 / 0.6) { echelle = Math.min(1 / 0.6, echelle * 1.12); engine.setHardwareScalingLevel(echelle); bons = 0; }
         else if (fps > 58 && echelle > 1 / dprBase + 0.01) { if (++bons > 3) { echelle = Math.max(1 / dprBase, echelle / 1.06); engine.setHardwareScalingLevel(echelle); bons = 0; } }
-        if (instru) hud.dev(`${fps.toFixed(0)} i/s · ${instru.drawCallsCounter.current} appels · résolution ×${(1 / echelle).toFixed(2)} · ${q.niveau}`);
+        if (instru) hud.dev(`${fps.toFixed(0)} i/s · ${instru.drawCallsCounter.current} appels · résolution ×${(1 / echelle).toFixed(2)} · ${q.niveau}${fab.bilan.gltf ? ` · ${fab.bilan.gltf} perso glTF` : ''}${fab.bilan.echecs.length ? ' · repli procédural' : ''}`);
         mesure = 0; frames = 0;
       }
     };
@@ -204,13 +209,14 @@ export async function ouvrirQuartier(pont) {
     const onVis = () => { if (document.hidden) engine.stopRenderLoop(); else engine.runRenderLoop(boucle); };
     window.addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', onVis);
-    if (pont.dev) window.destino3d = { scene, engine, amb, joueur, persos, cam };
+    if (pont.dev) window.destino3d = { scene, engine, amb, joueur, persos, cam, fab, maison, social, controle };
 
     fermer = () => {
       engine.stopRenderLoop();
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVis);
       controle.dispose();
+      fab.dispose();
       scene.dispose();
       engine.dispose();
       racine.remove();

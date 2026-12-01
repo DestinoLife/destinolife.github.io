@@ -12,16 +12,21 @@
     "og": "node scripts/og-image.mjs",
     "business-audit": "node scripts/business-audit.mjs",
     "fame-audit": "node scripts/fame-audit.mjs",
-    "stories-audit": "node scripts/stories-audit.mjs"
+    "stories-audit": "node scripts/stories-audit.mjs",
+    "captures-3d": "node scripts/captures-3d.mjs",
+    "verifier-3d": "node scripts/captures-3d.mjs --verifier",
+    "mannequin": "node scripts/mannequin-test.mjs"
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",
     "javascript-obfuscator": "^5.10.1",
+    "playwright-core": "1.65.1",
     "rollup-plugin-obfuscator": "^1.1.0",
     "vite": "^7.0.0"
   },
   "dependencies": {
     "@babylonjs/core": "9.36.0",
+    "@babylonjs/loaders": "9.36.0",
     "@babylonjs/materials": "9.36.0"
   }
 }

@@ -26,7 +26,11 @@ DESTINO CORE ENGINE (src/engine)          ← source de vérité, sauvegarde uni
          geo.js        formes, transformations exactes, fusion par matériau, instancing
          monde.js      rue, voisins, parc, végétation, collisions, graphe de promenade
          maison.js     maison détaillée, intérieur, porte, coupe « maison de poupée »
-         perso.js      personnage (squelette 25 os, géométrie, animation procédurale)
+         perso.js      Corps (état et pose procédurale) + Perso (personnage procédural, squelette 25 os)
+         characters/   personnages modélisés (V2.1) : catalogue, bibliotheque (chargement glTF, cache),
+                       correspondance (os du modèle ← pose procédurale), persoGltf, visage (morph targets),
+                       conventions (noms d'os, d'expressions, de matériaux, budgets), fabrique (repli procédural)
+         collisions.js collisions au sol, communes au joueur et aux PNJ
          pnj.js        distribution des habitants et comportements
          controle.js   clavier, clic, joystick, caméra
          social.js     discussions, réactions, liaison avec les actions Destino
@@ -109,12 +113,12 @@ Assets binaires : `public/assets/3d/{characters,clothing,hair,buildings,furnitur
 | Babylon.js 9.36 (core, materials) | Moteur 3D | **Installé** |
 | WebGL2 | Rendu | **Utilisé** |
 | WebGPU | Rendu avancé | Non activé ; à évaluer (Babylon le supporte, mais nos shaders et effets doivent être vérifiés) |
-| `@babylonjs/loaders` | Import glTF/GLB | **À installer en V2.1** |
+| `@babylonjs/loaders` 9.36 | Import glTF/GLB | **Installé** (V2.1) ; seul le chargeur glTF 2.0 est enregistré, téléchargé au premier modèle |
 | Blender 4.x | Modélisation, rig, export | **Absent de cette machine** |
 | Blender MCP | Pilotage de Blender | **Non disponible dans cette session** ; à installer et autoriser par l'équipe |
 | MPFB (MakeHuman pour Blender) | Bases humaines (sorties CC0) | Candidat V2.1, à vérifier |
-| glTF-Transform + KTX-Software | Compression (meshopt, KTX2) | À installer en V2.1 |
+| gltfpack ou glTF-Transform + KTX-Software | Compression (meshopt, KTX2) | V2.1.7 : demande d'héberger les décodeurs meshopt et KTX2 (Babylon les prend sinon sur son CDN) |
 | Mixamo | Animations de base | Candidat V2.2 ; conditions d'utilisation à vérifier pour un dépôt public |
 | Havok / physique | Physique | Pas nécessaire avant V2.3 |
 | Recast (navigation) | Navmesh | Candidat V2.3 / V2.7 |
-| Playwright | Captures et tests navigateur | À ajouter (captures faites jusqu'ici avec le navigateur intégré et un script local) |
+| `playwright-core` | Captures et tests navigateur (`scripts/captures-3d.mjs`) | **Installé** (V2.1) ; pilote l'Edge ou le Chrome déjà présent, aucun navigateur téléchargé |

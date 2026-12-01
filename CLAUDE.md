@@ -33,10 +33,12 @@ Lire la feuille de route V2 et le rapport de validation du chantier concerné av
 ## Vérifications avant livraison
 
 ```
-npm run anticheat        # 49 tests du coffre et de l'économie (CI en Node 22)
+npm run anticheat        # 58 tests du coffre et de l'économie (CI en Node 22)
 npm run sim              # 300 vies simulées, 0 avertissement attendu
 npm run business-audit   # équilibrage des entreprises
 npm run build
+npm run verifier-3d      # 3D : chargeur glTF, os, expressions, repli, collisions, caméra (serveur de dev lancé)
+node scripts/captures-3d.mjs [--perso3d=mannequin] [--nom=…]   # captures standard dans docs/v2/captures/
 ```
 
 Le coffre (`src/engine/hitman.js`) : toute action passe par `begin`/`end` ; les actions purement visuelles vont dans `UI_ONLY` ; le rendu n'écrit jamais l'état.
@@ -46,4 +48,8 @@ Le coffre (`src/engine/hitman.js`) : toute action passe par `begin`/`end` ; les 
 - Babylon est exclu du pré-bundling Vite (`optimizeDeps.exclude`) : sinon les shaders chargés à la demande s'enregistrent dans une seconde copie du ShaderStore.
 - Babylon 9 : importer explicitement les modules à effet de bord (`thinInstanceMesh`, `Culling/ray`, composants d'ombres et de particules, shaders du ciel).
 - Ordre des triangles : produit vectoriel opposé à la normale.
+- `@babylonjs/loaders` aussi exclu du pré-bundling ; seul le chargeur glTF 2.0 est enregistré (`characters/bibliotheque.js`).
+- Caméra Babylon 9 : les boutons passent par `cam.movement.input` (table des commandes), pas seulement par `pointers.buttons`.
+- Le glTF est retourné en X sous `__root__` : rotation (x, y, z, w) → (x, −y, −z, w) (`correspondance.js`).
+- Captures : ne pas modifier `src/` pendant qu'elles tournent (Vite recharge la page). Panneau du navigateur intégré masqué = requestAnimationFrame figé, la 3D ne finit pas de charger : utiliser `scripts/captures-3d.mjs`.
 - Animations CSS/JS : uniquement `transform` et `opacity` ; 60 images/s visées.

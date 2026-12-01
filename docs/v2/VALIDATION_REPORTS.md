@@ -4,6 +4,32 @@ Chaque chantier ajoute un rapport : ce qui a été testé, comment, avec quel r�
 
 ---
 
+## V2.1 Character Studio : fondations sans Blender (1er décembre 2026)
+
+Périmètre : section 6 du [plan V2.1](V2.1_CHARACTER_STUDIO.md). **Aucun personnage modélisé n'est livré** (Blender absent) : les joueurs voient toujours les personnages procéduraux. Les tests utilisent un mannequin de test généré par code.
+
+Méthode : `npm run verifier-3d` (Edge sans fenêtre, rendu logiciel SwiftShader, 22 vérifications) et `node scripts/captures-3d.mjs --perso3d=mannequin` (captures inspectées une à une).
+
+| Vérification | Résultat |
+|---|---|
+| Catalogue vide : personnages procéduraux, 0 fichier `.glb` téléchargé, aucune erreur | ✔ |
+| Modèle introuvable : repli procédural, la 3D démarre | ✔ |
+| Mannequin chargé pour tous les adultes | ✔ |
+| Correspondance des os, 8 poses : écart max entre mannequin et procédural | ✔ 0 cm (mêmes proportions ; un modèle aux proportions différentes s'en écarte d'autant) |
+| Expressions (joie, colère, parole, clignement) | ✔ |
+| Passant face au joueur immobile : distance min 0,60 m, arrive à destination | ✔ |
+| Deux passants face à face : distance min 0,59 m, arrivent tous deux | ✔ |
+| Caméra : clic gauche glissé sans rotation, clic droit et un doigt avec rotation | ✔ |
+| Captures : rue (matin, golden hour, nuit, pluie), gros plan, marche, discussion de groupe, intérieur (personnage assis), mobile | ✔ inspectées |
+
+Défauts relevés :
+1. **Appels de dessin** : un personnage glTF coûte un appel par matériau (7 pour le mannequin), contre 1 pour le procédural. Mesuré en qualité moyenne : 169 à 244 appels avec 11 mannequins selon la vue (budget : 130). À traiter en V2.1.7 (atlas de matériaux, fusion corps et vêtements, LOD, personnages lointains en procédural). En attendant, aucun modèle n'est activé.
+2. Images par seconde **non mesurées** : le rendu logiciel des tests (≈ 20 i/s) ne dit rien d'un vrai GPU. Mesure à faire sur PC, portable et téléphone dès le premier vrai modèle.
+3. Les scripts Blender n'ont jamais tourné.
+4. Le mannequin est une boîte articulée : il valide la technique, pas la direction artistique.
+
+---
+
 ## V2.0 Foundations : audit de la v0.13.1 (1er décembre 2026)
 
 **Verdict : fondations partiellement validées.** Le pont avec le moteur, la sécurité, le chargement à la demande et l'ambiance sont solides. Il manque l'import d'assets, la navigation par navmesh, plusieurs modes de caméra, les touches configurables et un registre de lieux. Les personnages sont le principal écart artistique.

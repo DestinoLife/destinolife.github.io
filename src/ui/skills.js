@@ -3,6 +3,7 @@ import { euros } from '../engine/rng.js';
 import { niveau, xpDe } from '../engine/skills.js';
 import { DOMAINES, SKILLS, SEUILS, NIVEAUX, FILIERES, TAILLES, CULTURES, VOIES, FORMATION, METIER_REQUIS } from '../data/skills.js';
 import { CAREERS, DIPLOME_NOM } from '../data/careers.js';
+import { estEnt } from '../engine/fame.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 

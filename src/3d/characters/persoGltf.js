@@ -1,0 +1,118 @@
+// Personnage glTF : même interface que Perso (placer, orienter, vitesse, assis, regard, emotion, geste,
+// parle, teteMonde, update, dispose), donc pnj.js, social.js et controle.js n'ont rien à changer.
+// La pose vient de Corps.poser() (animations procédurales actuelles), transposée sur le squelette du
+// modèle par la correspondance ; le visage passe par les morph targets.
+import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
+import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
+import { Color3 } from '@babylonjs/core/Maths/math.color';
+import { Corps, echelleAge, OS } from '../perso.js';
+import { OUTFITS } from '../../data/look.js';
+import { PARENT_PROC, versGltfQ, versGltfV } from './correspondance.js';
+import { Visage } from './visage.js';
+import { TEINTES_MATERIAUX } from './conventions.js';
+
+// Matériaux reconnus par leur nom (conventions.js)
+const TEINTES = TEINTES_MATERIAUX;
+const teinteDe = (nom) => {
+  const n = (nom || '').toLowerCase();
+  return Object.keys(TEINTES).find((k) => TEINTES[k].some((a) => n.startsWith(a)));
+};
+const lin = (h) => Color3.FromHexString(h).toLinearSpace();
+
+const NB = OS.length;
+const _qp = new Quaternion(), _qi = new Quaternion(), _v = new Vector3(), _v2 = new Vector3();
+
+export class PersoGltf extends Corps {
+  constructor(scene, modele, def, ombres) {
+    const g = modele.gabarit;
+    const ech = echelleAge(def.age, def.genre);
+    super(def, { ech, kh: 1.07, age: def.age ?? 30 });
+    this.gabarit = g;
+    this.source = 'gltf';
+    this.root = new TransformNode('pg_' + def.id, scene);
+    this.root.scaling.setAll(ech * g.sNorm);
+
+    const prefixe = def.id + '|';
+    const inst = modele.container.instantiateModelsToScene((n) => prefixe + n, true, { doNotInstantiate: true });
+    this.inst = inst;
+    for (const ag of inst.animationGroups) ag.stop();
+    const racine = inst.rootNodes[0];
+    racine.parent = this.root;
+    const parNom = new Map();
+    for (const n of racine.getDescendants(false)) parNom.set(n.name.slice(prefixe.length), n);
+    this.noeuds = g.entrees.map((e) => {
+      const n = parNom.get(e.nom);
+      if (!n) throw new Error('os perdu à la copie : ' + e.nom);
+      n.rotationQuaternion ||= Quaternion.Identity();
+      return n;
+    });
+
+    this.meshes = racine.getChildMeshes(false);
+    const look = def.look || {};
+    const O = { ...(OUTFITS[def.outfit] || OUTFITS[look.style] || OUTFITS.casual), ...(def.tenue || {}) };
+    const gris = (def.age ?? 30) > 55 ? Math.min(1, ((def.age ?? 30) - 55) / 22) : 0;
+    const chev = Color3.Lerp(Color3.FromHexString(look.cheveuxC || '#2b1b11'), Color3.FromHexString('#cfcfd4'), gris).toLinearSpace();
+    const COUL = { peau: lin(look.peau || '#d9a782'), cheveux: chev, haut: lin(O.top || '#c0603f'), bas: lin(O.basC || '#34497d'), chaussures: lin(O.shoes || '#eeeeee') };
+    const vus = new Set();
+    for (const m of this.meshes) {
+      m.isPickable = false;
+      m.receiveShadows = true;
+      if (ombres) ombres.addShadowCaster(m, false);
+      const mats = m.material?.subMaterials || [m.material];
+      for (const mat of mats) {
+        if (!mat || vus.has(mat)) continue;
+        vus.add(mat);
+        const c = COUL[teinteDe(mat.name.slice(mat.name.startsWith(prefixe) ? prefixe.length : 0))];
+        if (!c) continue;
+        if ('albedoColor' in mat) mat.albedoColor = c;
+        else if ('baseColor' in mat) mat.baseColor = c;
+        else if ('diffuseColor' in mat) mat.diffuseColor = c;
+      }
+    }
+    this.visage = new Visage(this.meshes);
+
+    // Tampons réutilisés à chaque image
+    this.G = Array.from({ length: NB }, () => new Quaternion());
+    this.Wg = g.entrees.map(() => new Quaternion());
+  }
+
+  hauteurYeux() { return this.root.position.y + (this.gabarit.yeux - this.assis * 0.46) * this.B.ech; }
+
+  update(dt, t) {
+    this.poser(dt, t);
+    const E = this.E, P = this.P, G = this.G, g = this.gabarit;
+    // Rotations cumulées du squelette procédural (espace Babylon du personnage)
+    G[0].set(0, 0, 0, 1);
+    for (let i = 1; i < NB; i++) {
+      const j = i * 3;
+      Quaternion.FromEulerAnglesToRef(E[j], E[j + 1], E[j + 2], _qi);
+      G[PARENT_PROC[i]].multiplyToRef(_qi, G[i]);
+    }
+    // Transposition sur les os du modèle, du haut vers le bas de la hiérarchie
+    const ents = g.entrees, W = this.Wg;
+    for (let k = 0; k < ents.length; k++) {
+      const e = ents[k], n = this.noeuds[k];
+      const parentW = e.parent >= 0 ? W[e.parent] : null;
+      if (e.proc < 0) {
+        if (parentW) parentW.multiplyToRef(e.restLocal, W[k]); else W[k].copyFrom(e.restLocal);
+        continue;
+      }
+      versGltfQ(G[e.proc], _qp).multiplyToRef(e.RwC, W[k]);
+      if (parentW) { Quaternion.InverseToRef(parentW, _qi); _qi.multiplyToRef(W[k], n.rotationQuaternion); }
+      else n.rotationQuaternion.copyFrom(W[k]);
+    }
+    // Bassin : balancement de la marche et position assise
+    const b = ents[g.bassin], nb = this.noeuds[g.bassin], j = OS.findIndex(([nom]) => nom === 'bassin') * 3;
+    versGltfV(_v2.set(P[j], P[j + 1], P[j + 2]), _v).scaleInPlace(1 / g.sNorm);
+    if (b.invParent) Vector3.TransformNormalToRef(_v, b.invParent, _v);
+    nb.position.copyFrom(b.restPos).addInPlace(_v);
+    this.visage.appliquer(this.emoW, this._cl > 0, dt);
+  }
+
+  dispose() {
+    for (const n of this.inst.rootNodes) n.dispose(false, true);
+    for (const s of this.inst.skeletons) s.dispose();
+    for (const a of this.inst.animationGroups) a.dispose();
+    this.root.dispose();
+  }
+}

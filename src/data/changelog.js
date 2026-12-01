@@ -1,7 +1,14 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.0';
+export const VERSION = 'v1.1';
 
 export const CHANGELOG = [
+  { v: 'v1.1', titre: 'Fondations des personnages 3D', items: [
+    'Correctif : l’onglet Carrière pouvait planter avec un contrat négocié (salaire au-dessus ou au-dessous de la grille) ; il s’affiche de nouveau',
+    'Quartier 3D : les passants contournent ton personnage et se croisent au lieu de se traverser',
+    'Quartier 3D : la caméra tourne au clic droit (ou molette enfoncée) ; le clic gauche sert à se déplacer. Sur écran tactile, un doigt fait toujours tourner la caméra',
+    'Coulisses du chantier V2.1 « Character Studio » : le quartier sait désormais charger des personnages modélisés, avec leurs expressions et les couleurs de ton personnage, et garde automatiquement les personnages actuels si un modèle manque. Aucun modèle n’est encore activé : rien ne change à l’écran',
+    'Vérifié avant publication : 58 tests anti-triche, 300 vies simulées, 22 vérifications automatiques du quartier 3D et captures inspectées (jour, nuit, pluie, intérieur, discussion, mobile)',
+  ] },
   { v: 'v1.0', titre: 'Version complète', items: [
     'Destino passe en version 1.0 : la feuille de route V1 est terminée (relations et dynasties, banque et immobilier, compétences et carrières, entreprises, réputation et divertissement, applications du téléphone, époques, récits et mode de vie)',
     'Correctif : onze événements partageaient le même identifiant. Un ancien événement pouvait afficher le texte d’un autre (par exemple un accident de voiture sans voiture) ; chaque événement est désormais unique',

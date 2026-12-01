@@ -1,6 +1,16 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.0**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.1**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.1 · Fondations des personnages 3D
+
+Premier pas du chantier V2.1 ([plan](docs/v2/V2.1_CHARACTER_STUDIO.md), [rapport](docs/v2/VALIDATION_REPORTS.md)).
+
+- Correctif : l’onglet Carrière pouvait planter avec un contrat négocié (salaire au-dessus ou au-dessous de la grille) ; il s’affiche de nouveau
+- Quartier 3D : les passants contournent ton personnage et se croisent au lieu de se traverser
+- Quartier 3D : la caméra tourne au clic droit (ou molette enfoncée) ; le clic gauche sert à se déplacer. Sur écran tactile, un doigt fait toujours tourner la caméra
+- Coulisses du chantier V2.1 « Character Studio » : le quartier sait désormais charger des personnages modélisés, avec leurs expressions et les couleurs de ton personnage, et garde automatiquement les personnages actuels si un modèle manque. Aucun modèle n’est encore activé : rien ne change à l’écran
+- Vérifié avant publication : 58 tests anti-triche, 300 vies simulées, 22 vérifications automatiques du quartier 3D et captures inspectées (jour, nuit, pluie, intérieur, discussion, mobile)
 
 ## v1.0 · Version complète
 

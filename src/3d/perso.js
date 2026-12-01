@@ -12,7 +12,7 @@ import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { F, transformer, matrice, fusionner } from './geo.js';
 import { OUTFITS } from '../data/look.js';
 
-const OS = [
+export const OS = [
   ['racine', null], ['bassin', 'racine'], ['ventre', 'bassin'], ['torse', 'ventre'], ['cou', 'torse'], ['tete', 'cou'],
   ['oeilD', 'tete'], ['oeilG', 'tete'], ['sourcilD', 'tete'], ['sourcilG', 'tete'], ['sourire', 'tete'], ['moue', 'tete'], ['boucheO', 'tete'],
   ['epauleD', 'torse'], ['coudeD', 'epauleD'], ['mainD', 'coudeD'],
@@ -20,7 +20,7 @@ const OS = [
   ['hancheD', 'bassin'], ['genouD', 'hancheD'], ['piedD', 'genouD'],
   ['hancheG', 'bassin'], ['genouG', 'hancheG'], ['piedG', 'genouG'],
 ];
-const I = Object.fromEntries(OS.map(([n], i) => [n, i]));
+export const I = Object.fromEntries(OS.map(([n], i) => [n, i]));
 const NB = OS.length;
 
 const col = (h) => Color3.FromHexString(h).toLinearSpace();
@@ -348,7 +348,7 @@ const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const env = (u, ent = 0.18, sor = 0.25) => (u < ent ? Math.sin((u / ent) * Math.PI / 2) : u > 1 - sor ? Math.sin(((1 - u) / sor) * Math.PI / 2) : 1);
 
 // Poids des émotions : sourire, moue, sourcils (hauteur, inclinaison), tête
-const EMOTIONS = {
+export const EMOTIONS = {
   neutre: { sou: 0.45, moue: 0, sy: 0, sr: 0, tete: 0 },
   joie: { sou: 1.15, moue: 0, sy: 0.006, sr: 0.08, tete: -0.04 },
   rire: { sou: 1.25, moue: 0, sy: 0.01, sr: 0.1, tete: -0.08, o: 0.6 },
@@ -359,31 +359,13 @@ const EMOTIONS = {
   tendre: { sou: 0.85, moue: 0, sy: 0.004, sr: -0.12, tete: 0.03 },
 };
 
-export class Perso {
-  constructor(scene, mat, def, ombres) {
+// État et pose communs à tous les corps : le personnage procédural ci-dessous et les modèles glTF
+// (src/3d/characters/persoGltf.js). poser() remplit, pour chaque os de OS, une rotation (E, angles
+// d'Euler dans un repère aligné sur le personnage au repos), un décalage (P) et une échelle (Sc).
+export class Corps {
+  constructor(def, B) {
     this.def = def;
-    const B = construire(def);
     this.B = B;
-    this.root = new TransformNode('p_' + def.id, scene);
-    this.root.scaling.setAll(B.ech);
-    const sk = new Skeleton('sk_' + def.id, 'sk_' + def.id, scene);
-    this.os = [];
-    for (const [n, p] of OS) {
-      const r = B.REPOS[n];
-      this.os.push(new Bone(n, sk, p ? this.os[I[p]] : null, Matrix.Translation(r[0], r[1], r[2])));
-    }
-    this.sk = sk;
-    const m = new Mesh('corps_' + def.id, scene);
-    B.vd.applyToMesh(m);
-    m.skeleton = sk;
-    m.numBoneInfluencers = 2;
-    m.material = mat;
-    m.parent = this.root;
-    m.receiveShadows = true;
-    m.isPickable = false;
-    this.mesh = m;
-    if (ombres) ombres.addShadowCaster(m);
-
     this.E = new Float32Array(NB * 3);
     this.P = new Float32Array(NB * 3);
     this.Sc = new Float32Array(NB * 3);
@@ -413,7 +395,7 @@ export class Perso {
   hauteurYeux() { return this.root.position.y + (1.64 + 0.12 * (this.B.kh - 1)) * this.B.ech - this.assis * 0.46 * this.B.ech; }
   teteMonde(out) { return out.set(this.pos.x, this.hauteurYeux() + 0.22 * this.B.ech, this.pos.z); }
 
-  update(dt, t) {
+  poser(dt, t) {
     const E = this.E, P = this.P, Sc = this.Sc;
     E.fill(0); P.fill(0); Sc.fill(1);
     const e = (n, x, y, z) => { const i = I[n] * 3; E[i] += x; E[i + 1] += y; E[i + 2] += z; };
@@ -519,7 +501,36 @@ export class Perso {
       GESTES[g.nom]?.(e, p, sc, k, g.t, u, this);
     }
     this.gestes = this.gestes.filter((g) => g.t < g.d);
+  }
+}
 
+export class Perso extends Corps {
+  constructor(scene, mat, def, ombres) {
+    super(def, construire(def));
+    const B = this.B;
+    this.root = new TransformNode('p_' + def.id, scene);
+    this.root.scaling.setAll(B.ech);
+    const sk = new Skeleton('sk_' + def.id, 'sk_' + def.id, scene);
+    this.os = [];
+    for (const [n, p] of OS) {
+      const r = B.REPOS[n];
+      this.os.push(new Bone(n, sk, p ? this.os[I[p]] : null, Matrix.Translation(r[0], r[1], r[2])));
+    }
+    this.sk = sk;
+    const m = new Mesh('corps_' + def.id, scene);
+    B.vd.applyToMesh(m);
+    m.skeleton = sk;
+    m.numBoneInfluencers = 2;
+    m.material = mat;
+    m.parent = this.root;
+    m.receiveShadows = true;
+    m.isPickable = false;
+    this.mesh = m;
+    if (ombres) ombres.addShadowCaster(m);
+  }
+  update(dt, t) {
+    this.poser(dt, t);
+    const E = this.E, P = this.P, Sc = this.Sc;
     // Application aux os
     for (let i = 1; i < NB; i++) {
       const b = this.os[i], rp = this.B.REPOS[OS[i][0]], j = i * 3;

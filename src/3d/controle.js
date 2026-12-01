@@ -3,6 +3,7 @@
 import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Culling/ray';
+import { repousserDecor } from './collisions.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -24,6 +25,18 @@ export function creerCamera(scene, canvas) {
   cam.fov = 0.72;
   cam.inputs.removeByType('ArcRotateCameraKeyboardMoveInput');
   cam.attachControl(canvas, true);
+  // Souris : le clic gauche sert à se déplacer, la caméra tourne au clic droit (ou molette enfoncée).
+  // Écran tactile : un doigt fait toujours tourner la caméra. Choix fait à chaque appui, avant Babylon.
+  const ptr = cam.inputs.attached.pointers;
+  // Babylon 9 : table des commandes (par défaut clic gauche = rotation, clic droit = panoramique).
+  // Ici tous les boutons font tourner ; le filtre ci-dessous écarte le clic gauche de la souris.
+  const im = cam.movement?.input;
+  if (im?.setInteraction) for (const button of [0, 1, 2]) im.setInteraction('pointer', { button }, 'rotate');
+  if (ptr) {
+    const choisir = (e) => { ptr.buttons = e.pointerType === 'mouse' ? [1, 2] : [0, 1, 2]; };
+    canvas.parentElement?.addEventListener('pointerdown', choisir, true);
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
   return cam;
 }
 
@@ -81,20 +94,7 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
   canvas.addEventListener('pointerup', pu);
 
   function resoudre(p, r) {
-    for (const b of col.boites) {
-      const cx = clamp(p.x, b.x0, b.x1), cz = clamp(p.z, b.z0, b.z1);
-      const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
-      if (d2 >= r * r) continue;
-      if (d2 > 1e-8) { const d = Math.sqrt(d2); p.x += (dx / d) * (r - d); p.z += (dz / d) * (r - d); }
-      else {
-        const l = p.x - b.x0, rr = b.x1 - p.x, u = p.z - b.z0, dd = b.z1 - p.z, m = Math.min(l, rr, u, dd);
-        if (m === l) p.x = b.x0 - r; else if (m === rr) p.x = b.x1 + r; else if (m === u) p.z = b.z0 - r; else p.z = b.z1 + r;
-      }
-    }
-    for (const c of col.cercles) {
-      const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = c.r + r;
-      if (d < m && d > 1e-6) { p.x += (dx / d) * (m - d); p.z += (dz / d) * (m - d); }
-    }
+    repousserDecor(p, r, col);
     for (const o of persos) {
       if (o.cerveau.etat === 'suit') continue;
       const dx = p.x - o.c.pos.x, dz = p.z - o.c.pos.z, d = Math.hypot(dx, dz), m = 0.62;

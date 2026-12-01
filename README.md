@@ -2,7 +2,7 @@
 
 Jeu de simulation de vie en 2D (PEGI 18), avec un aperçu 3D du quartier. Chaque choix fait évoluer le personnage, son décor et son destin.
 
-Version actuelle : **v1.0**, la première version complète. Voir [CHANGELOG.md](CHANGELOG.md). Chaque mise à jour a son tag Git et ses notes dans `src/data/changelog.js` ; les suivantes suivront le format v1.x. Feuilles de route : [ROADMAP_V1.md](ROADMAP_V1.md) (jeu 2D) et [docs/v2/ROADMAP.md](docs/v2/ROADMAP.md) (monde 3D).
+Version actuelle : **v1.1** (v1.0 : la première version complète). Voir [CHANGELOG.md](CHANGELOG.md). Chaque mise à jour a son tag Git et ses notes dans `src/data/changelog.js` ; les suivantes suivront le format v1.x. Feuilles de route : [ROADMAP_V1.md](ROADMAP_V1.md) (jeu 2D) et [docs/v2/ROADMAP.md](docs/v2/ROADMAP.md) (monde 3D).
 
 ## Jouer
 
@@ -27,6 +27,9 @@ npm run business-audit   # rentabilité des stratégies par secteur d’entrepri
 npm run fame-audit       # 200 carrières d’artistes et de sportifs
 npm run stories-audit    # 300 vies complètes : récits qui ressurgissent, loisirs, véhicules
 node scripts/tax-check.mjs   # montants d’impôts sur des profils types
+npm run verifier-3d      # quartier 3D dans Edge sans fenêtre : personnages glTF, repli, collisions, caméra (npm run dev lancé)
+npm run captures-3d      # captures standard du quartier dans docs/v2/captures/
+node scripts/verifier-glb.mjs modele.glb   # un modèle de personnage respecte-t-il les conventions ?
 ```
 
 ## Structure
@@ -60,6 +63,8 @@ node scripts/tax-check.mjs   # montants d’impôts sur des profils types
 | `src/engine/epoque.js`, `src/data/epoques.js` | Année de naissance, contenus datés, repères historiques (v0.16) |
 | `src/engine/stories.js`, `lifestyle.js` | Récits qui ressurgissent, loisirs, véhicules, aménagement (v0.17) |
 | `src/3d/` | Quartier 3D (Babylon.js, chargé à la demande) |
+| `src/3d/characters/` | Personnages modélisés (glTF) : chargement, correspondance des os, expressions, repli (V2.1) |
+| `tools/blender/` | Scripts Blender : vérification et export des personnages |
 
 ## Ajouter un événement
 
