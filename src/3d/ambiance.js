@@ -1,12 +1,9 @@
-// Ambiance : soleil et ciel physiques pilotés par l'heure, météo douce, ombres, reflets, étalonnage cinéma.
+// Ambiance : soleil piloté par l'heure, ciel stylisé (ciel.js), météo douce, ombres, reflets, étalonnage cinéma.
 import { DirectionalLight } from '@babylonjs/core/Lights/directionalLight';
 import { HemisphericLight } from '@babylonjs/core/Lights/hemisphericLight';
 import { ShadowGenerator } from '@babylonjs/core/Lights/Shadows/shadowGenerator';
 import '@babylonjs/core/Lights/Shadows/shadowGeneratorSceneComponent';
-import { SkyMaterial } from '@babylonjs/materials/sky/skyMaterial';
-// Shaders du ciel importés tout de suite (le chargement paresseux échoue avec le pré-bundling de Vite)
-import '@babylonjs/materials/sky/sky.vertex';
-import '@babylonjs/materials/sky/sky.fragment';
+import { creerCiel } from './ciel.js';
 import { MeshBuilder } from '@babylonjs/core/Meshes/meshBuilder';
 import '@babylonjs/core/Meshes/thinInstanceMesh';
 import { ReflectionProbe } from '@babylonjs/core/Probes/reflectionProbe';
@@ -30,16 +27,16 @@ import { lin } from './materiaux.js';
 // Clés d'ambiance : heure → couleur et force du soleil, ciel ambiant, sol ambiant, brouillard, exposition, lampes (0..1)
 const C = (h) => lin(h);
 const CLES = [
-  { h: 0, sol: C('#9fb0ff'), si: 0.6, ciel: C('#3d4c86'), terre: C('#1a1622'), ai: 0.85, brume: C('#1c2340'), expo: 1.4, lampes: 1, lune: 1 },
+  { h: 0, sol: C('#aab4e6'), si: 0.6, ciel: C('#4a5088'), terre: C('#2c2230'), ai: 0.85, brume: C('#1c2340'), expo: 1.4, lampes: 1, lune: 1 },
   { h: 5.2, sol: C('#a3a9e0'), si: 0.45, ciel: C('#4a4f80'), terre: C('#211b28'), ai: 0.8, brume: C('#2f3050'), expo: 1.35, lampes: 1, lune: 1 },
   { h: 6.4, sol: C('#ffb08a'), si: 0.9, ciel: C('#a99bc0'), terre: C('#3b2c2a'), ai: 0.6, brume: C('#e6b7a2'), expo: 1.1, lampes: 0.5, lune: 0 },
-  { h: 8, sol: C('#ffe0bd'), si: 2.4, ciel: C('#b9cde6'), terre: C('#5b4a3a'), ai: 0.75, brume: C('#d9e1e6'), expo: 1, lampes: 0, lune: 0 },
-  { h: 12.5, sol: C('#fff4e4'), si: 3.1, ciel: C('#bcd3ef'), terre: C('#5f5040'), ai: 0.8, brume: C('#d6e2ec'), expo: 0.95, lampes: 0, lune: 0 },
-  { h: 16.5, sol: C('#ffdcae'), si: 3.0, ciel: C('#b4c6e4'), terre: C('#62503c'), ai: 0.62, brume: C('#e3dccf'), expo: 1, lampes: 0, lune: 0 },
-  { h: 18.6, sol: C('#ffb067'), si: 3.4, ciel: C('#93a8d2'), terre: C('#5c4535'), ai: 0.5, brume: C('#efc9a6'), expo: 1.02, lampes: 0.35, lune: 0 },
-  { h: 19.6, sol: C('#ff8752'), si: 2.0, ciel: C('#8a8cbc'), terre: C('#4a3030'), ai: 0.5, brume: C('#dba08a'), expo: 1.1, lampes: 0.85, lune: 0 },
+  { h: 8, sol: C('#ffe0bd'), si: 2.4, ciel: C('#b9cde6'), terre: C('#6b5640'), ai: 0.88, brume: C('#d9e1e6'), expo: 1, lampes: 0, lune: 0 },
+  { h: 12.5, sol: C('#fff4e4'), si: 3.1, ciel: C('#bcd3ef'), terre: C('#6f5a44'), ai: 0.9, brume: C('#d6e2ec'), expo: 0.95, lampes: 0, lune: 0 },
+  { h: 16.5, sol: C('#ffdcae'), si: 3.0, ciel: C('#b4c6e4'), terre: C('#765a40'), ai: 0.8, brume: C('#e3dccf'), expo: 1.05, lampes: 0, lune: 0 },
+  { h: 18.6, sol: C('#ffb067'), si: 3.4, ciel: C('#a3b2d8'), terre: C('#7d5a3e'), ai: 0.78, brume: C('#efc9a6'), expo: 1.12, lampes: 0.35, lune: 0 },
+  { h: 19.6, sol: C('#ff8752'), si: 2.0, ciel: C('#9a92c4'), terre: C('#5e3a34'), ai: 0.72, brume: C('#dba08a'), expo: 1.1, lampes: 0.85, lune: 0 },
   { h: 20.4, sol: C('#c77a8c'), si: 0.5, ciel: C('#5d6196'), terre: C('#2a2028'), ai: 0.75, brume: C('#6f6488'), expo: 1.28, lampes: 1, lune: 0 },
-  { h: 21.4, sol: C('#9fb0ff'), si: 0.6, ciel: C('#3d4c86'), terre: C('#1a1622'), ai: 0.85, brume: C('#1c2340'), expo: 1.4, lampes: 1, lune: 1 },
+  { h: 21.4, sol: C('#aab4e6'), si: 0.6, ciel: C('#4a5088'), terre: C('#2c2230'), ai: 0.85, brume: C('#1c2340'), expo: 1.4, lampes: 1, lune: 1 },
 ];
 
 export const MOMENTS = [
@@ -82,15 +79,9 @@ export function creerAmbiance(scene, camera, q) {
   ombres.transparencyShadow = false;
 
   // Ciel physique (diffusion de Rayleigh et de Mie)
-  const ciMat = new SkyMaterial('cielMat', scene);
-  ciMat.backFaceCulling = false;
-  ciMat.useSunPosition = true;
-  ciMat.luminance = 1;
-  ciMat.turbidity = 6;
-  ciMat.rayleigh = 1.6;
-  ciMat.mieCoefficient = 0.006;
-  ciMat.mieDirectionalG = 0.86;
-  ciMat.disableDepthWrite = true;
+  // Ciel stylisé (dégradé par heure, halo du soleil) : voir ciel.js
+  const cielStylise = creerCiel(scene);
+  const ciMat = cielStylise.mat;
   const voute = MeshBuilder.CreateBox('voute', { size: 900 }, scene);
   voute.material = ciMat;
   voute.infiniteDistance = true;
@@ -175,27 +166,27 @@ export function creerAmbiance(scene, camera, q) {
   pp.bloomEnabled = true;
   pp.bloomThreshold = 0.78;
   pp.bloomWeight = 0.32;
-  pp.bloomKernel = q.niveau === 'bas' ? 32 : 64;
+  pp.bloomKernel = q.niveau === 'haut' ? 64 : 32;
   pp.bloomScale = 0.5;
   pp.imageProcessingEnabled = true;
   const ip = pp.imageProcessing;
   ip.toneMappingEnabled = true;
   ip.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
   ip.exposure = 1.05;
-  ip.contrast = 1.12;
+  ip.contrast = 1.06;
   ip.vignetteEnabled = true;
-  ip.vignetteWeight = 1.4;
+  ip.vignetteWeight = 0.85;
   ip.vignetteStretch = 0.2;
   ip.vignetteColor = new Color4(0.16, 0.07, 0.04, 0);
   ip.vignetteCameraFov = 0.55;
   ip.colorCurvesEnabled = true;
   const cc = new ColorCurves();
-  cc.globalSaturation = 8;
+  cc.globalSaturation = 14;
   cc.highlightsHue = 38; cc.highlightsDensity = 26; cc.highlightsSaturation = 18;
-  cc.shadowsHue = 220; cc.shadowsDensity = 22; cc.shadowsSaturation = 18;
-  cc.midtonesHue = 28; cc.midtonesDensity = 6;
+  cc.shadowsHue = 225; cc.shadowsDensity = 12; cc.shadowsSaturation = 14;
+  cc.midtonesHue = 30; cc.midtonesDensity = 10;
   ip.colorCurves = cc;
-  pp.grainEnabled = q.niveau !== 'bas';
+  pp.grainEnabled = q.niveau === 'haut';
   pp.grain.intensity = 5;
   pp.grain.animated = true;
   pp.sharpenEnabled = q.niveau === 'haut';
@@ -234,7 +225,6 @@ export function creerAmbiance(scene, camera, q) {
     const th = ((h - 6.3) / 14.2) * Math.PI;
     const el = Math.sin(th);
     sunDir.set(Math.cos(th) * 0.9, el * 0.95, -0.55).normalize();
-    ciMat.sunPosition.copyFrom(sunDir).scaleInPlace(100);
     const E = cle(h);
 
     // Météo : transitions douces
@@ -258,11 +248,8 @@ export function creerAmbiance(scene, camera, q) {
     ciel.groundColor.copyFrom(E.terre);
     ciel.intensity = E.ai * (1 + N * 0.25);
 
-    ciMat.turbidity = 6 + N * 14;
-    ciMat.rayleigh = 1.6 - N * 0.9;
-    ciMat.luminance = 1 - N * 0.35;
-    ciMat.mieCoefficient = 0.006 + N * 0.01;
     const nuit = Math.max(0, Math.min(1, E.lune));
+    cielStylise.update(h, Math.min(1, N + A.pluie * 0.3), nuit, sunDir, E.sol);
     A.nuit = nuit;
     etoiles.material.emissiveIntensity = nuit * (1 - N) * 1.6;
     etoiles.setEnabled(nuit > 0.02 && N < 0.9);

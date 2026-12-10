@@ -1,7 +1,16 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.2';
+export const VERSION = 'v1.3';
 
 export const CHANGELOG = [
+  { v: 'v1.3', titre: 'Le quartier 3D, fondations terminées', items: [
+    'Quartier 3D, chantier V2.0 terminé : ton personnage et les passants trouvent leur chemin (portes, meubles, arbres, fontaine) ; un clic au sol suit un vrai chemin',
+    'Nouvelles commandes : vue isométrique (C), recentrer la caméra (F), tourner la caméra (Q et R, ou A et R en AZERTY), carte du quartier où un clic t’emmène (M), téléphone par-dessus le quartier (P), personne suivante (Tab), pause (Échap)',
+    'Réglages du quartier : touches configurables (AZERTY ou QWERTY), sensibilité et inversion de la caméra, réduire les mouvements, taille du texte, qualité graphique',
+    'Plus chaleureux : ciel peint qui change avec l’heure (pastel le matin, doré au coucher, violet et rosé au crépuscule), nuages, jardinières fleuries aux fenêtres, suspensions aux réverbères, fanions au-dessus de la rue, lumière plus chaude',
+    'Plus fluide sur les ordinateurs à carte graphique intégrée : la qualité automatique tient compte de la carte graphique et vise 60 images par seconde',
+    'Correctif : si le quartier 3D ne peut pas se charger depuis l’écran titre (réseau coupé), un message l’indique maintenant',
+    'Vérifié avant publication : 36 vérifications automatiques du quartier 3D, mesures sur une vraie carte graphique, 58 tests anti-triche, 300 vies simulées',
+  ] },
   { v: 'v1.2', titre: 'Premiers corps 3D', items: [
     'Quartier 3D : correctif d’un bref écran noir qui pouvait apparaître quand le jeu ajustait automatiquement la résolution pour rester fluide',
     'Coulisses du chantier V2.1 : premiers corps humains modélisés (femme et homme), créés avec Blender et MPFB, avec squelette complet et expressions du visage. Ils ne sont pas encore visibles : il leur manque cheveux, vêtements et passe artistique',

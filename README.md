@@ -2,7 +2,7 @@
 
 Jeu de simulation de vie en 2D (PEGI 18), avec un aperçu 3D du quartier. Chaque choix fait évoluer le personnage, son décor et son destin.
 
-Version actuelle : **v1.2** (v1.0 : la première version complète). Voir [CHANGELOG.md](CHANGELOG.md). Chaque mise à jour a son tag Git et ses notes dans `src/data/changelog.js` ; les suivantes suivront le format v1.x. Feuilles de route : [ROADMAP_V1.md](ROADMAP_V1.md) (jeu 2D) et [docs/v2/ROADMAP.md](docs/v2/ROADMAP.md) (monde 3D).
+Version actuelle : **v1.3** (v1.0 : la première version complète). Voir [CHANGELOG.md](CHANGELOG.md). Chaque mise à jour a son tag Git et ses notes dans `src/data/changelog.js` ; les suivantes suivront le format v1.x. Feuilles de route : [ROADMAP_V1.md](ROADMAP_V1.md) (jeu 2D) et [docs/v2/ROADMAP.md](docs/v2/ROADMAP.md) (monde 3D).
 
 ## Jouer
 
@@ -29,6 +29,7 @@ npm run stories-audit    # 300 vies complètes : récits qui ressurgissent, lois
 node scripts/tax-check.mjs   # montants d’impôts sur des profils types
 npm run verifier-3d      # quartier 3D dans Edge sans fenêtre : personnages glTF, repli, collisions, caméra (npm run dev lancé)
 npm run captures-3d      # captures standard du quartier dans docs/v2/captures/
+node scripts/mesure-gpu.mjs   # images par seconde du quartier sur la vraie carte graphique
 node scripts/verifier-glb.mjs modele.glb   # un modèle de personnage respecte-t-il les conventions ?
 ```
 

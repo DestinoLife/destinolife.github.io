@@ -13,22 +13,35 @@ import { creerAmbiance, MOMENTS, METEOS } from './ambiance.js';
 import { creerMonde } from './monde.js';
 import { creerMaison } from './maison.js';
 import { creerFabrique } from './characters/fabrique.js';
+import { creerNavigation } from './navigation.js';
+import { creerNuages } from './nuages.js';
 import { distribution, Cerveau } from './pnj.js';
 import { creerCamera, creerControle } from './controle.js';
 import { creerSocial } from './social.js';
 import { creerHud } from './hud.js';
+import { creerPanneaux } from './panneaux.js';
+import { lireReglages, libelle } from './reglages.js';
 
 function qualite() {
   let forcee = null;
   try { forcee = new URLSearchParams(location.search).get('q3d') || localStorage.getItem('destino.q3d'); } catch { /* stockage indisponible */ }
   const mobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent);
-  const niveau = ['haut', 'moyen', 'bas'].includes(forcee) ? forcee : mobile ? 'bas' : (navigator.hardwareConcurrency || 4) >= 8 ? 'haut' : 'moyen';
+  // Carte graphique intégrée ou logicielle : jamais « haut » d'office (mesuré : Intel intégré, 1080p, haut ≈ 36 i/s)
+  let gpuModeste = false;
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+    const ext = gl?.getExtension('WEBGL_debug_renderer_info');
+    const carte = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl?.getParameter(gl.RENDERER) || '';
+    gpuModeste = /Intel|UHD|Iris|Mali|Adreno|PowerVR|Apple GPU|Microsoft Basic|SwiftShader|llvmpipe|Radeon\(TM\) Graphics|Vega \d+ Graphics/i.test(carte);
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  } catch { /* pas de WebGL : la 3D échouera proprement plus loin */ }
+  const niveau = ['haut', 'moyen', 'bas'].includes(forcee) ? forcee : mobile ? 'bas' : gpuModeste ? 'moyen' : (navigator.hardwareConcurrency || 4) >= 8 ? 'haut' : 'moyen';
   return {
     niveau,
-    ombre: niveau === 'bas' ? 1024 : 2048,
+    ombre: niveau === 'haut' ? 2048 : 1024,
     ssao: niveau === 'haut',
     dof: niveau === 'haut',
-    msaa: niveau === 'haut' ? 4 : niveau === 'moyen' ? 2 : 1,
+    msaa: niveau === 'haut' ? 4 : 1, // moyen : FXAA (le MSAA du post-traitement coûte cher sur carte intégrée)
     lumieres: niveau === 'haut' ? 3 : niveau === 'moyen' ? 2 : 1,
     relief: niveau !== 'bas',
     sonde: niveau === 'haut' ? 128 : 64,
@@ -53,6 +66,7 @@ export async function ouvrirQuartier(pont) {
   let ctx = {};
   const hud = creerHud(racine, {
     onQuitter: () => fermer(),
+    onPause: () => ctx.panneaux?.ouvrir('pause'),
     onMoment: () => {
       const A = ctx.amb.A;
       const i = MOMENTS.findIndex((m) => m.h > A.heure + 0.3);
@@ -101,6 +115,8 @@ export async function ouvrirQuartier(pont) {
     hud.chargement(0.6, 'La maison…');
     await frame();
     const maison = creerMaison(scene, M, amb, q, col);
+    const nav = creerNavigation(col);
+    const nuages = creerNuages(scene, q);
 
     hud.chargement(0.72, 'Les habitants…');
     await frame();
@@ -122,6 +138,7 @@ export async function ouvrirQuartier(pont) {
     }
     ctx.persos = persos;
     ctx.col = col;
+    ctx.nav = nav;
     for (const p of persos) p.cerveau.installer();
 
     // Projection monde → écran (pixels CSS) pour les bulles et les clics
@@ -143,10 +160,29 @@ export async function ouvrirQuartier(pont) {
     marq.setEnabled(false);
     ctx.marqueur = (p) => { marq.setEnabled(!!p); if (p) marq.position.set(p.x, 0.04, p.z); };
 
-    const controle = creerControle({ scene, canvas, cam, joueur, col, persos, monde, maison, hud, ecran });
+    const controle = creerControle({ scene, canvas, cam, joueur, col, persos, monde, maison, hud, ecran, nav, reglages: lireReglages(), dev: pont.dev });
     ctx.controle = controle;
     const social = creerSocial(ctx);
     ctx.social = social;
+
+    // Panneaux (pause, commandes, réglages, carte) et téléphone de Destino par-dessus le quartier
+    const tactile = matchMedia('(pointer: coarse)').matches;
+    const telDispo = () => !!pont.telDispo?.();
+    const telephone = () => { if (telDispo()) pont.telephone(); else hud.toast('Pas de téléphone pour le moment.'); };
+    const panneaux = creerPanneaux(racine, {
+      tactile, dev: pont.dev, controle, monde, col, persos, joueur, maison, telDispo,
+      onQuitter: () => fermer(), onTelephone: telephone,
+      appliquer: (r, profil) => {
+        controle.appliquerReglages(r);
+        racine.style.setProperty('--q-texte', r.texte);
+        racine.classList.toggle('q-calme', r.calme);
+        hud.aide(r.touches, (t) => libelle(t, profil));
+      },
+    });
+    ctx.panneaux = panneaux;
+    controle.etat.bloque = () => !!panneaux.ouvert || panneaux.ecoute || !!pont.telOuvert?.();
+    const NOMS_VUES = { suivi: 'Vue de suivi', iso: 'Vue isométrique', libre: 'Caméra libre (développement)' };
+    let selection = null; // personne choisie avec Tab
 
     hud.chargement(0.86, 'Préparation des shaders…');
     await frame();
@@ -169,7 +205,28 @@ export async function ouvrirQuartier(pont) {
       t += dt;
       ctx.temps = t;
       const dCam = controle.update(dt);
-      if (controle.etat.echap) { controle.etat.echap = false; if (social.cible) social.fermer(); }
+      const E = controle.etat;
+      if (E.echap) {
+        E.echap = false;
+        if (pont.telOuvert?.()) pont.fermerTelephone();
+        else if (social.cible) social.fermer();
+        else if (panneaux.ouvert) panneaux.fermer();
+        else if (selection) selection = null;
+        else panneaux.ouvrir('pause');
+      }
+      if (E.carte) { E.carte = false; if (!social.cible) panneaux.basculer('carte'); }
+      if (E.telephone) { E.telephone = false; telephone(); }
+      if (E.camera) { E.camera = false; hud.toast(NOMS_VUES[controle.changerMode()]); }
+      if (E.recentrer) { E.recentrer = false; controle.recentrer(); }
+      if (E.suivant) {
+        // Tab : personne suivante, de la plus proche à la plus lointaine (dans un rayon de 18 m)
+        E.suivant = false;
+        const liste = persos.filter((p) => Math.hypot(p.c.pos.x - joueur.pos.x, p.c.pos.z - joueur.pos.z) < 18)
+          .sort((a, b) => Math.hypot(a.c.pos.x - joueur.pos.x, a.c.pos.z - joueur.pos.z) - Math.hypot(b.c.pos.x - joueur.pos.x, b.c.pos.z - joueur.pos.z));
+        selection = liste.length ? liste[(liste.indexOf(selection) + 1) % liste.length] : null;
+        if (!selection) hud.toast('Personne autour de toi.');
+      }
+      panneaux.update(dt);
       if (controle.etat.ouvrirPnj) { social.ouvrir(controle.etat.ouvrirPnj); controle.etat.ouvrirPnj = null; }
       // Personne à proximité : invite « Parler à … »
       let proche = null, bd = 2.3;
@@ -178,14 +235,22 @@ export async function ouvrirQuartier(pont) {
         if (d < bd) { bd = d; proche = p; }
       }
       ctx.proche = proche;
-      hud.invite(proche ? `Parler à ${proche.def.prenom}` : null);
-      if (controle.etat.interagir) { controle.etat.interagir = false; if (proche) social.ouvrir(proche); }
+      if (social.cible) selection = null;
+      hud.invite(selection && selection !== proche ? `Aller voir ${selection.def.prenom}` : proche ? `Parler à ${proche.def.prenom}` : null);
+      hud.cible(selection?.c || null);
+      if (E.interagir) {
+        E.interagir = false;
+        if (selection && selection !== proche) controle.allerVers(selection);
+        else if (proche) social.ouvrir(proche);
+        selection = null;
+      }
       for (const p of persos) p.cerveau.update(dt, t, joueur);
       joueur.update(dt, t);
       for (const p of persos) p.c.update(dt, t);
       social.update(dt);
       maison.update(dt, joueur.pos, cam.position, t);
       amb.update(dt, tmpJ.set(joueur.pos.x, 0, joueur.pos.z));
+      nuages.update(amb.A, dt);
       amb.focus(dCam);
       monde.lucioles.emitRate = amb.A.nuit > 0.3 && amb.A.pluie < 0.3 ? 14 : 0;
       monde.jet.emitRate = amb.A.pluie > 0.8 ? 120 : q.niveau === 'bas' ? 220 : 480;
@@ -195,12 +260,12 @@ export async function ouvrirQuartier(pont) {
       scene.render();
       hud.update(dt, ecran);
 
-      // Qualité adaptative : on baisse la résolution si l'on passe sous 50 i/s, on la remonte si tout va bien
+      // Qualité adaptative : objectif 60 i/s. On baisse la résolution sous 56 i/s, on la remonte quand on tient 60
       mesure += dt; frames++;
       if (mesure > 1.2) {
         const fps = frames / mesure;
-        if (fps < 48 && echelle < 1 / 0.6) { echelle = Math.min(1 / 0.6, echelle * 1.12); bons = 0; }
-        else if (fps > 58 && echelle > 1 / dprBase + 0.01) { if (++bons > 3) { echelle = Math.max(1 / dprBase, echelle / 1.06); bons = 0; } }
+        if (fps < 56 && echelle < 1 / 0.6) { echelle = Math.min(1 / 0.6, echelle * 1.12); bons = 0; }
+        else if (fps > 59.3 && echelle > 1 / dprBase + 0.01) { if (++bons > 3) { echelle = Math.max(1 / dprBase, echelle / 1.06); bons = 0; } }
         if (instru) hud.dev(`${fps.toFixed(0)} i/s · ${instru.drawCallsCounter.current} appels · résolution ×${(1 / echelle).toFixed(2)} · ${q.niveau}${fab.bilan.gltf ? ` · ${fab.bilan.gltf} perso glTF` : ''}${fab.bilan.echecs.length ? ' · repli procédural' : ''}`);
         mesure = 0; frames = 0;
       }
@@ -212,13 +277,15 @@ export async function ouvrirQuartier(pont) {
     const onVis = () => { if (document.hidden) engine.stopRenderLoop(); else engine.runRenderLoop(boucle); };
     window.addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', onVis);
-    if (pont.dev) window.destino3d = { scene, engine, amb, joueur, persos, cam, fab, maison, social, controle };
+    if (pont.dev) window.destino3d = { scene, engine, amb, joueur, persos, cam, fab, maison, social, controle, nav, panneaux };
 
     fermer = () => {
       engine.stopRenderLoop();
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVis);
       controle.dispose();
+      panneaux.dispose();
+      if (pont.telOuvert?.()) pont.fermerTelephone();
       fab.dispose();
       scene.dispose();
       engine.dispose();

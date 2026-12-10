@@ -114,6 +114,17 @@ export class Cerveau {
 
   // Chemin dans le graphe : du nœud le plus proche jusqu'au nœud cible, puis le point final
   allerVers(x, z, fin) {
+    // Chemin calculé sur la grille de navigation (contourne murs, meubles, arbres) ; le point final exact
+    // est ajouté même s'il est dans un meuble (place sur un banc, au canapé…)
+    const trace = this.ctx.nav?.chemin(this.c.pos.x, this.c.pos.z, x, z);
+    if (trace) {
+      const der = trace[trace.length - 1];
+      if (!der || Math.hypot(der.x - x, der.z - z) > 0.05) trace.push({ x, z });
+      this.chemin = trace;
+      this.fin = fin;
+      this.etat = 'marche';
+      return;
+    }
     const N = this.m.nav;
     const proche = (px, pz) => N.reduce((b, n, i) => (Math.hypot(n.x - px, n.z - pz) < Math.hypot(N[b].x - px, N[b].z - pz) ? i : b), 0);
     const a = proche(this.c.pos.x, this.c.pos.z), b = proche(x, z);

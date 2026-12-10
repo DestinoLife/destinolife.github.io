@@ -4,6 +4,7 @@ import { ArcRotateCamera } from '@babylonjs/core/Cameras/arcRotateCamera';
 import { Vector3, Matrix } from '@babylonjs/core/Maths/math.vector';
 import '@babylonjs/core/Culling/ray';
 import { repousserDecor } from './collisions.js';
+import { actionsDe } from './reglages.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -40,28 +41,43 @@ export function creerCamera(scene, canvas) {
   return cam;
 }
 
-export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, maison, hud, ecran }) {
-  const touches = new Set();
+export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, maison, hud, ecran, nav, reglages, dev }) {
+  const actifs = new Set(); // actions maintenues (déplacements, course, rotation)
+  let R = reglages;
   const vf = new Vector3(), vr = new Vector3(), tmp = new Vector3(), cibleCam = new Vector3();
   let destination = null, versPnj = null, dialogue = null;
+  // Étapes du chemin vers la destination ou la personne visée (recalculé régulièrement pour une personne)
+  let etapes = [], recalcul = 0;
+  const tracer = (x, z) => { etapes = nav?.chemin(joueur.pos.x, joueur.pos.z, x, z) || [{ x, z }]; };
   let rVoulu = cam.radius, rPose = cam.radius;
   const etat = { course: false, ouvrirPnj: null };
+  // Modes de caméra : suivi (orbitale derrière le joueur), isométrique (vue de haut, rotation par quarts de
+  // tour), libre (développement : la caméra ne suit plus le joueur, les touches la déplacent)
+  const MODES = dev ? ['suivi', 'iso', 'libre'] : ['suivi', 'iso'];
+  let mode = 'suivi', alphaCible = null, recentrage = 0;
+  const MAINTENUES = new Set(['avancer', 'reculer', 'gauche', 'droite', 'courir', 'tournerG', 'tournerD']);
+  const UNIQUES = { interagir: 'interagir', pause: 'echap', recentrer: 'recentrer', camera: 'camera', carte: 'carte', telephone: 'telephone', suivant: 'suivant' };
 
   const onKey = (e) => {
-    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     const down = e.type === 'keydown';
-    if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
-      if (down) touches.add(e.code);
-      else touches.delete(e.code);
-      if (down && !dialogue) { destination = null; versPnj = null; }
-      e.preventDefault();
+    const acts = actionsDe(R, e);
+    if (!acts.length) return;
+    // Panneau ou téléphone ouvert : seule la touche Pause (Échap) passe, pour les refermer
+    if (etat.bloque?.() && !(down && acts.includes('pause'))) { if (!down) for (const a of acts) actifs.delete(a); return; }
+    for (const act of acts) {
+      if (MAINTENUES.has(act)) {
+        if (down) actifs.add(act); else actifs.delete(act);
+        if (down && !dialogue && ['avancer', 'reculer', 'gauche', 'droite'].includes(act)) { destination = null; versPnj = null; }
+        // Vue isométrique : quart de tour à chaque appui
+        if (down && !e.repeat && mode === 'iso' && (act === 'tournerG' || act === 'tournerD')) alphaCible = (alphaCible ?? cam.alpha) + (act === 'tournerG' ? -1 : 1) * Math.PI / 2;
+      } else if (down && !e.repeat && UNIQUES[act]) etat[UNIQUES[act]] = true;
     }
-    if (down && e.code === 'KeyE') etat.interagir = true;
-    if (down && e.code === 'Escape') etat.echap = true;
+    e.preventDefault();
   };
   window.addEventListener('keydown', onKey);
   window.addEventListener('keyup', onKey);
-  const onBlur = () => touches.clear();
+  const onBlur = () => actifs.clear();
   window.addEventListener('blur', onBlur);
 
   // Clic court = aller à cet endroit (ou vers la personne cliquée)
@@ -81,12 +97,13 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
       const d = Math.hypot(s.x - x, s.y - y);
       if (d < bd) { bd = d; best = p; }
     }
-    if (best) { versPnj = best; destination = null; return; }
+    if (best) { versPnj = best; destination = null; recalcul = 0; return; }
     const ray = scene.createPickingRay(x, y, Matrix.Identity(), cam);
     if (ray.direction.y < -0.01) {
       const t = -ray.origin.y / ray.direction.y;
       destination = { x: ray.origin.x + ray.direction.x * t, z: ray.origin.z + ray.direction.z * t };
       versPnj = null;
+      tracer(destination.x, destination.z);
       hud.marqueur(destination);
     }
   };
@@ -148,12 +165,38 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
       dialogue = p;
       destination = null;
       versPnj = null;
-      touches.clear();
+      actifs.clear();
       if (p) cam.detachControl();
       else { cam.attachControl(canvas, true); rVoulu = clamp(rVoulu, 4, 12); }
     },
     rapprocher(p, d) { rapproche = { p, d }; },
-    allerVers(p) { versPnj = p; },
+    allerVers(p) { versPnj = p; recalcul = 0; },
+    get mode() { return mode; },
+    changerMode(m) {
+      mode = m || MODES[(MODES.indexOf(mode) + 1) % MODES.length];
+      cam.upperRadiusLimit = mode === 'iso' ? 26 : 15;
+      if (mode === 'iso') { alphaCible = Math.round((cam.alpha - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2) + Math.PI / 4; rVoulu = 17; }
+      else if (mode === 'suivi') rVoulu = Math.min(rVoulu, 12);
+      recentrage = 0.8;
+      return mode;
+    },
+    // Caméra derrière le joueur (ou vue isométrique la plus proche), hauteur et distance par défaut
+    recentrer() {
+      const y = joueur.yaw;
+      const derriere = Math.atan2(-Math.cos(y), -Math.sin(y));
+      alphaCible = mode === 'iso' ? Math.round((derriere - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2) + Math.PI / 4 : derriere;
+      recentrage = 0.8;
+      if (mode === 'libre') mode = 'suivi';
+    },
+    appliquerReglages(r) {
+      R = r;
+      const s = 1500 / r.sensibilite;
+      cam.angularSensibilityX = s;
+      cam.angularSensibilityY = r.inverserY ? -s : s;
+      cam.inertia = r.calme ? 0.55 : 0.86;
+    },
+    // Aller à un point du quartier par un chemin calculé (clic au sol, carte)
+    aller(x, z) { destination = { x, z }; versPnj = null; tracer(x, z); hud.marqueur(destination); },
     update(dt) {
       const J = joueur;
       let mx = 0, mz = 0, vit = 0;
@@ -164,14 +207,21 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
         vf.normalize();
         vr.set(vf.z, 0, -vf.x);
         let ix = 0, iz = 0;
-        if (touches.has('KeyW') || touches.has('ArrowUp')) iz += 1;
-        if (touches.has('KeyS') || touches.has('ArrowDown')) iz -= 1;
-        if (touches.has('KeyD') || touches.has('ArrowRight')) ix += 1;
-        if (touches.has('KeyA') || touches.has('ArrowLeft')) ix -= 1;
+        if (actifs.has('avancer')) iz += 1;
+        if (actifs.has('reculer')) iz -= 1;
+        if (actifs.has('droite')) ix += 1;
+        if (actifs.has('gauche')) ix -= 1;
         const joy = hud.joy;
         if (joy.actif) { ix += joy.x; iz += joy.y; }
-        const n = Math.hypot(ix, iz);
-        etat.course = touches.has('ShiftLeft') || touches.has('ShiftRight') || (joy.actif && Math.hypot(joy.x, joy.y) > 0.92);
+        let n;
+        etat.course = actifs.has('courir') || (joy.actif && Math.hypot(joy.x, joy.y) > 0.92);
+        // Caméra libre (développement) : les touches déplacent la caméra, pas le joueur
+        if (mode === 'libre') {
+          const v = (etat.course ? 12 : 5) * dt;
+          cam.target.x += (vf.x * iz + vr.x * ix) * v; cam.target.z += (vf.z * iz + vr.z * ix) * v;
+          ix = 0; iz = 0;
+        }
+        n = Math.hypot(ix, iz);
         if (n > 0.05) {
           const k = Math.min(1, n);
           mx = (vf.x * iz + vr.x * ix) / n * k;
@@ -179,9 +229,13 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
           vit = etat.course ? 3.6 : 1.65;
         } else if (versPnj || destination) {
           const c = versPnj ? versPnj.c.pos : destination;
-          const dx = c.x - J.pos.x, dz = c.z - J.pos.z, l = Math.hypot(dx, dz);
+          if (versPnj && (recalcul -= dt) <= 0) { tracer(c.x, c.z); recalcul = 0.6; }
+          while (etapes.length > 1 && Math.hypot(etapes[0].x - J.pos.x, etapes[0].z - J.pos.z) < 0.3) etapes.shift();
+          const e = etapes.length > 1 ? etapes[0] : c; // étape intermédiaire, puis la cible elle-même
+          const dx = e.x - J.pos.x, dz = e.z - J.pos.z, le = Math.hypot(dx, dz) || 1;
+          const l = Math.hypot(c.x - J.pos.x, c.z - J.pos.z);
           const stop = versPnj ? 1.35 : 0.2;
-          if (l > stop) { mx = dx / l; mz = dz / l; vit = l > 6 ? 3.0 : 1.65; }
+          if (l > stop) { mx = dx / le; mz = dz / le; vit = l > 6 ? 3.0 : 1.65; }
           else {
             if (versPnj) etat.ouvrirPnj = versPnj;
             destination = null;
@@ -213,7 +267,23 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
         dialogue.c.regard = J.teteMonde(dialogue._rg || (dialogue._rg = new Vector3()));
         return d;
       }
-      cam.fov += (0.72 - cam.fov) * Math.min(1, dt * 3);
+      const iso = mode === 'iso';
+      cam.fov += ((iso ? 0.5 : 0.72) - cam.fov) * Math.min(1, dt * 3);
+      const rot = (actifs.has('tournerD') ? 1 : 0) - (actifs.has('tournerG') ? 1 : 0);
+      if (rot && !iso) cam.alpha += rot * dt * 1.7;
+      if (alphaCible != null) {
+        const d = angle(alphaCible - cam.alpha);
+        cam.alpha += d * Math.min(1, dt * (R.calme ? 12 : 6));
+        if (Math.abs(d) < 0.002) alphaCible = null;
+      }
+      if (recentrage > 0) {
+        recentrage -= dt;
+        const k = Math.min(1, dt * (R.calme ? 14 : 5));
+        cam.beta += ((iso ? 0.86 : 1.18) - cam.beta) * k;
+        rVoulu += ((iso ? 17 : 9) - rVoulu) * k;
+      }
+      if (iso) { cam.beta += (0.86 - cam.beta) * Math.min(1, dt * 4); }
+      if (mode === 'libre') { cam.upperBetaLimit = 1.5; return null; }
       const dedans = maison.etat.dedans;
       cibleCam.set(J.pos.x, 1.15 + dedans * 0.1, J.pos.z);
       const k = Math.min(1, dt * 7);
@@ -224,7 +294,7 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
       if (cam.beta > cam.upperBetaLimit) cam.beta += (cam.upperBetaLimit - cam.beta) * k;
       // Zoom voulu par le joueur, raccourci si un mur s'interpose
       if (Math.abs(cam.radius - rPose) > 0.001) rVoulu = cam.radius;
-      const maxR = dedans > 0.5 ? Math.min(rVoulu, 7.5) : rVoulu;
+      const maxR = dedans > 0.5 ? Math.min(rVoulu, iso ? 14 : 7.5) : rVoulu;
       tmp.copyFrom(cam.position).subtractInPlace(cam.target).normalize();
       const libre = distanceLibre(cam.target, tmp, maxR);
       const r = cam.radius + (Math.min(maxR, libre) - cam.radius) * Math.min(1, dt * (libre < cam.radius ? 12 : 3));

@@ -156,3 +156,41 @@
 @media (prefers-reduced-motion: reduce) {
   .q3d *, .q3d *::before, .q3d *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* V2.0 : panneaux (pause, commandes, réglages, carte), bouton pause, personne choisie, accessibilité */
+.q3d { --q-texte: 1; }
+.q-ui, .q-panneau, .q-bulles { font-size: calc(14px * var(--q-texte)); }
+.q-pause { position: absolute; left: 20px; bottom: 20px; pointer-events: auto; }
+.q-cible { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -18px 0 0 -9px; border-radius: 50%; transform: translate3d(-99px, -99px, 0); background: #8b5cf6; box-shadow: 0 0 0 3px #fff8ef, 0 6px 14px rgba(58, 32, 16, 0.3); opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
+.q-cible.q-on { opacity: 1; }
+.q-voile { position: absolute; inset: 0; z-index: 20; background: rgba(36, 22, 14, 0.32); opacity: 0; transition: opacity 0.25s ease; }
+.q-voile.q-on { opacity: 1; }
+.q-panneau { position: absolute; z-index: 21; left: 50%; top: 50%; width: min(440px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow: auto; padding: 20px 22px 22px; border-radius: 26px; background: var(--q-panneau); border: 1px solid rgba(255, 255, 255, 0.75); box-shadow: 0 28px 70px rgba(58, 32, 16, 0.32); opacity: 0; transform: translate3d(-50%, calc(-50% + 16px), 0); transition: opacity 0.25s ease, transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.q-panneau.q-on { opacity: 1; transform: translate3d(-50%, -50%, 0); }
+.q-panneau[data-vue="carte"] { width: min(760px, calc(100% - 32px)); }
+.q-p-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.q-p-tete h2 { flex: 1; margin: 0; font: 700 1.45em/1.2 'Sora', 'Inter', sans-serif; letter-spacing: -0.01em; }
+.q-p-x, .q-p-retour { width: 36px; height: 36px; border-radius: 50%; background: var(--q-creme-2) !important; font-size: 1.3em !important; line-height: 1; }
+.q-p-menu { display: grid; gap: 8px; }
+.q-p-menu button { padding: 13px 16px; border-radius: 16px; background: var(--q-creme) !important; border: 1px solid var(--q-ligne) !important; text-align: left; font-weight: 600 !important; transition: transform 0.15s ease; }
+.q-p-menu button:hover { transform: translateX(3px); }
+.q-p-menu .q-p-gros { background: linear-gradient(135deg, #f2b661, #e07a4f) !important; color: #fff !important; border: 0 !important; }
+.q-p-menu .q-p-sortie { color: var(--q-terra-2) !important; }
+.q-p-ligne { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 11px 2px; border-bottom: 1px solid var(--q-ligne); }
+.q-p-ligne select, .q-p-ligne input[type="range"] { max-width: 52%; font: inherit; accent-color: var(--q-terra); }
+.q-p-ligne select { padding: 6px 10px; border-radius: 10px; border: 1px solid var(--q-ligne); background: var(--q-creme); color: var(--q-encre); }
+.q-p-ligne input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--q-terra); }
+.q-p-note { margin: 12px 0 4px; color: var(--q-doux); font-size: 0.9em; }
+.q-p-touches { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.q-p-touches li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 2px; border-bottom: 1px solid var(--q-ligne); }
+.q-p-touches button { min-width: 92px; padding: 6px 8px; border-radius: 10px; background: var(--q-creme) !important; border: 1px solid var(--q-ligne) !important; }
+.q-p-touches button.q-ecoute { background: #8b5cf6 !important; color: #fff !important; }
+.q-p-lien { margin-top: 12px; color: var(--q-terra-2) !important; text-decoration: underline; }
+.q-p-carte { border-radius: 18px; overflow: hidden; background: #b9cf9f; cursor: crosshair; }
+.q-p-carte svg { display: block; width: 100%; height: auto; }
+/* Téléphone de Destino affiché par-dessus le quartier (touche P) */
+body.q3d-ouvert .phone-wrap { position: fixed; z-index: 9500; }
+/* Réduire les mouvements : transitions courtes */
+.q3d.q-calme *, .q3d.q-calme *::before, .q3d.q-calme *::after { transition-duration: 0.01s !important; animation-duration: 0.01s !important; }
+@media (pointer: coarse) { .q-pause { left: auto; right: 12px; bottom: auto; top: 64px; } }
+@media (pointer: fine) { .q-aide { left: 76px; } }

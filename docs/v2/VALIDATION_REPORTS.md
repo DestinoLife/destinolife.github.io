@@ -4,6 +4,81 @@ Chaque chantier ajoute un rapport : ce qui a été testé, comment, avec quel r�
 
 ---
 
+## V2.0 Foundations : validation finale (10 décembre 2026)
+
+**Verdict : fondations validées.** Les manques de l'audit du 1er décembre sont comblés. Le principal écart restant est artistique (personnages procéduraux, chantier V2.1).
+
+Méthode : `npm run verifier-3d` (Edge sans fenêtre, 36 vérifications), `node scripts/mesure-gpu.mjs` (vraie carte graphique), captures standard inspectées (`captures/2026-12-01-v2.0-avant/` et `captures/2026-12-10-v2.0-apres/`).
+
+### Critères fonctionnels
+
+| Critère | Résultat | Preuve |
+|---|---|---|
+| Collisions : bâtiments, meubles, personnes | **Validé** | Joueur et PNJ ; un passant contourne le joueur (0,60 m), deux passants se croisent (0,59 m) |
+| Navigation | **Validé** | Grille construite depuis les collisions, A* et lissage (`navigation.js`) ; de la rue au salon par la porte en 5 étapes ; clic au sol et carte suivent le chemin |
+| Caméra : suivi, isométrique, libre (dév.), rapprochée en discussion | **Validé** | Touche C ; F recentre ; Q et R (A et R en AZERTY) tournent, par quarts de tour en isométrique |
+| Clic droit = rotation, clic gauche = déplacement, un doigt = rotation | **Validé** | Testé souris et tactile |
+| Touches M (carte), P (téléphone), Tab (personne suivante), Échap (pause) | **Validé** | Carte cliquable ; le téléphone de Destino s'ouvre au premier plan, mêmes actions contrôlées |
+| Touches configurables, AZERTY et QWERTY | **Validé** | Panneau Commandes ; touche « Avancer » déplacée sur I et enregistrée ; libellés selon le clavier détecté |
+| Accessibilité | **Validé (base)** | Taille du texte, réduire les mouvements (suit `prefers-reduced-motion`), sensibilité et inversion de la caméra |
+| Import d'assets glTF | **Validé** | Chargeur, repli procédural (V2.1) |
+| Une interaction 3D a une conséquence réelle ; sauvegarde unique | **Validé** (audit du 1er déc.) | Inchangé |
+
+### Scénarios
+
+| Scénario | Résultat |
+|---|---|
+| Réseau coupé pendant le chargement de la 3D | Message, retour au jeu. **Bug trouvé et corrigé** : l'écran titre n'avait pas de zone de messages, l'échec passait inaperçu |
+| Cinq ouvertures et fermetures | 0 canevas restant, mémoire JS entre 63 et 113 Mo sans croissance |
+| Vie de 25 ans, téléphone depuis la 3D | Téléphone au premier plan, Échap le referme |
+| Écran mobile 390 × 844 | Capture inspectée |
+| Non testés | Vrai téléphone ; achat ou déménagement depuis la 3D (chantier V2.6) |
+
+### Mesures sur vraie carte graphique
+
+PC portable du développement, **Intel intégré** (Direct3D 11), 1920 × 1080, `node scripts/mesure-gpu.mjs` :
+
+| Qualité | Rue, golden hour | Parc, nuit | Intérieur, soir | Résolution interne |
+|---|---|---|---|---|
+| Haute (avant correctifs) | 36 i/s | 52 i/s | 39 i/s | ×0,6 |
+| Moyenne (après correctifs) | 58 i/s | 63 i/s | 65 i/s | ×0,64 à 0,71 |
+| Basse | 55 à 61 i/s | | | ×0,8 à 0,85 |
+
+Correctifs : la qualité automatique choisissait « haute » d'après le nombre de cœurs (12 ici) ; elle tient maintenant compte de la carte graphique (intégrée ou logicielle = moyenne au plus). Qualité moyenne : FXAA au lieu du MSAA, pas de grain, ombres 1024, flou de bloom plus court. Qualité adaptative visant 60 i/s (baisse sous 56, remonte au-dessus de 59). Profil mesuré : le post-traitement coûtait le plus, puis les ombres, puis l'herbe et les fleurs.
+
+Autre défaut corrigé : **image noire** lors des changements de résolution (présent depuis la v0.13.1).
+
+### Passe visuelle
+
+Comparaison avant / après aux mêmes heures et cadrages :
+- **Ciel stylisé** (`ciel.js`) à la place du ciel physique, bleu nuit à la golden hour et presque noir au crépuscule : pastel le matin, doré à la golden hour, violet et rosé au crépuscule, nuit bleue lisible.
+- **Nuages moelleux** (`nuages.js`) bas sur l'horizon, au-dessus des toits, teintés par l'heure ; un seul appel de dessin.
+- **Jardinières fleuries** sous les fenêtres sur rue, **suspensions** aux réverbères, **fanions** colorés au-dessus de la rue.
+- Lumière d'ambiance plus chaude, contraste et vignette adoucis, couleurs plus riches ; nuit moins bleue.
+
+### Grille visuelle
+
+| Critère | Poids | Avant | Après | Justification |
+|---|---:|---:|---:|---|
+| Cohérence artistique | 15 % | 6 | 7 | Ciel et palette cohérents avec la bible à toutes les heures |
+| Personnages | 15 % | 3 | 3 | Toujours procéduraux pour les joueurs (V2.1 en cours) |
+| Naturel des animations | 15 % | 4 | 4 | Inchangé (V2.2) |
+| Éclairage et matériaux | 15 % | 7 | 8 | Golden hour, crépuscule et nuit chauds et lisibles |
+| Environnements | 10 % | 5 | 6 | Fleurs partout, fanions, nuages ; architecture encore simple |
+| Interface | 10 % | 6 | 7 | Pause, réglages, commandes, carte ; accents violet et rose de la marque sur la carte |
+| Immersion et interactions | 10 % | 5 | 6 | Carte, téléphone, Tab ; interactions toujours limitées (V2.5) |
+| Performances | 10 % | 7 | 7 | 58 à 65 i/s mesurés sur carte intégrée en qualité moyenne ; aucun téléphone mesuré |
+| **Total pondéré** | | **5,3** | **5,9** | Fondations solides ; l'écart principal est celui des personnages |
+
+### Limites restantes
+
+1. Personnages procéduraux pour les joueurs (V2.1).
+2. Aucun vrai téléphone mesuré : à faire par l'équipe (ouvrir le site avec `?dev` : le compteur d'images s'affiche).
+3. Le recalcul de chemin peut coûter jusqu'à ≈ 20 ms en rendu logiciel ; rare (destinations des PNJ), non mesuré comme gênant sur la carte intégrée.
+4. Pas d'audio (V2.8).
+
+---
+
 ## V2.1.1 Base humaine : premiers corps MPFB (1er décembre 2026)
 
 Outils : Blender 5.3, MPFB 2.0.18 (installés par l'équipe), `tools/blender/creer_base_mpfb.py`.

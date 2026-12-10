@@ -39,6 +39,7 @@ npm run business-audit   # équilibrage des entreprises
 npm run build
 npm run verifier-3d      # 3D : chargeur glTF, os, expressions, repli, collisions, caméra (serveur de dev lancé)
 node scripts/captures-3d.mjs [--perso3d=mannequin] [--nom=…]   # captures standard dans docs/v2/captures/
+node scripts/mesure-gpu.mjs [--qualite=moyen]                  # images/s sur la vraie carte graphique
 ```
 
 Le coffre (`src/engine/hitman.js`) : toute action passe par `begin`/`end` ; les actions purement visuelles vont dans `UI_ONLY` ; le rendu n'écrit jamais l'état.
@@ -46,7 +47,8 @@ Le coffre (`src/engine/hitman.js`) : toute action passe par `begin`/`end` ; les 
 ## Pièges connus (3D)
 
 - Babylon est exclu du pré-bundling Vite (`optimizeDeps.exclude`) : sinon les shaders chargés à la demande s'enregistrent dans une seconde copie du ShaderStore.
-- Babylon 9 : importer explicitement les modules à effet de bord (`thinInstanceMesh`, `Culling/ray`, composants d'ombres et de particules, shaders du ciel).
+- Babylon 9 : importer explicitement les modules à effet de bord (`thinInstanceMesh`, `Culling/ray`, composants d'ombres et de particules).
+- Ciel : `ciel.js` (ShaderMaterial maison, sommets en `xyww`). La caméra de suivi ne regarde guère au-dessus de 12° : ce qui doit se voir dans le ciel (nuages) reste bas sur l'horizon.
 - Ordre des triangles : produit vectoriel opposé à la normale.
 - `@babylonjs/loaders` aussi exclu du pré-bundling ; seul le chargeur glTF 2.0 est enregistré (`characters/bibliotheque.js`).
 - Caméra Babylon 9 : les boutons passent par `cam.movement.input` (table des commandes), pas seulement par `pointers.buttons`.

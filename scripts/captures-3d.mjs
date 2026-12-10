@@ -47,7 +47,7 @@ async function ouvrir({ perso = PERSO, qualite = QUALITE, mobile = false } = {})
 
 const attendre = (page, ms) => page.waitForTimeout(ms);
 // Appels de dessin lus dans le compteur du mode dev (mis à jour toutes les 1,2 s)
-const appels = async (page) => { await attendre(page, 1500); return page.evaluate(() => +((document.querySelector('.q-dev')?.textContent.match(/(\d+) appels/) || [])[1] ?? NaN)); };
+const appels = async (page) => { await attendre(page, 6000); return page.evaluate(() => +((document.querySelector('.q-dev')?.textContent.match(/(\d+) appels/) || [])[1] ?? NaN)); };
 async function heure(page, h, meteo = 'clair') {
   await page.evaluate(([h, m]) => { const A = window.destino3d.amb.A; A.heure = h; A.meteo = m; }, [h, meteo]);
   await attendre(page, 2500); // transitions de lumière et de pluie
@@ -64,6 +64,11 @@ async function captures() {
   console.log(`Captures (${PERSO || 'personnages du catalogue'}, qualité ${QUALITE}) :`);
   const { ctx, page, erreurs } = await ouvrir();
   await heure(page, 18.75); await capture(page, 'rue-golden-hour');
+  // Panorama le long de la rue : ciel, nuages, fanions, façades
+  const panorama = () => page.evaluate(() => { const d = window.destino3d; d.cam.alpha = -Math.PI / 2 - 0.9; d.cam.beta = 1.42; d.cam.radius = 11; });
+  await panorama(); await attendre(page, 2000); await capture(page, 'rue-panorama-golden');
+  await heure(page, 20.05); await panorama(); await attendre(page, 1500); await capture(page, 'rue-panorama-crepuscule');
+  await heure(page, 18.75); await page.evaluate(() => { const d = window.destino3d; d.cam.beta = 1.18; d.cam.radius = 9; });
   await heure(page, 8.6); await capture(page, 'rue-matin');
   await heure(page, 22.5); await capture(page, 'rue-nuit');
   await heure(page, 18.75);
@@ -246,6 +251,24 @@ async function verifications() {
   verif('Collisions : un passant contourne le joueur', coll.minJ >= 0.55 && coll.arriveJ, `trajet ${coll.l} m, distance min ${coll.minJ} m, arrivé : ${coll.arriveJ}`);
   verif('Collisions : deux passants se croisent sans se traverser', coll.minP >= 0.5 && coll.arrives, `distance min ${coll.minP} m, arrivés : ${coll.arrives}`);
 
+  // Navigation : de la rue à l'intérieur de la maison, par la porte, en contournant les meubles
+  const navi = await page.evaluate(async () => {
+    const d = window.destino3d;
+    const { MAISON } = await import('/src/3d/maison.js');
+    const t0 = performance.now();
+    const pts = d.nav.chemin(-14, 2, -9.5, 19.5);
+    const ms = performance.now() - t0;
+    const porte = !!pts && pts.some((p, i) => { const a = i ? pts[i - 1] : { x: -14, z: 2 }; return (a.z - MAISON.z0) * (p.z - MAISON.z0) <= 0 && Math.abs(a.x + (p.x - a.x) * (MAISON.z0 - a.z) / ((p.z - a.z) || 1e-6) - (MAISON.porte[0] + MAISON.porte[1]) / 2) < 0.6; });
+    // Le joueur suit le chemin jusqu'au salon (pas de 1/30 s, sans dépendre du rendu)
+    d.joueur.placer(-14, 2, 0);
+    d.controle.aller(-9.5, 19.5);
+    let t = 0;
+    for (; t < 30 && Math.hypot(d.joueur.pos.x + 9.5, d.joueur.pos.z - 19.5) > 0.35; t += 1 / 30) d.controle.update(1 / 30);
+    return { etapes: pts?.length, ms: +ms.toFixed(1), porte, arrive: t < 30, s: +t.toFixed(1), libres: d.nav.cellulesLibres() };
+  });
+  verif('Navigation : chemin de la rue au salon par la porte', navi.porte, `${navi.etapes} étapes, ${navi.ms} ms`);
+  verif('Navigation : le joueur suit le chemin jusqu’au salon', navi.arrive, `arrivé en ${navi.s} s`);
+
   // Caméra : le clic gauche glissé ne la fait pas tourner, le clic droit si
   const box = await page.locator('canvas').first().boundingBox();
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
@@ -275,13 +298,161 @@ async function verifications() {
   verif('Caméra tactile : un doigt glissé tourne', Math.abs(t1 - t0) > 0.2, `Δ ${(t1 - t0).toFixed(3)} rad`);
   await m.ctx.close();
 
+  await verifierCommandes();
+  await verifierScenarios();
+
   const ko = resultats.filter((r) => !r.ok);
   console.log(`\n${resultats.length - ko.length}/${resultats.length} vérifications réussies`);
   if (ko.length) process.exitCode = 1;
 }
 
+// Scénarios V2.0 : perte du réseau pendant le chargement, ouvertures et fermetures répétées
+async function verifierScenarios() {
+  {
+    const ctx = await nav.newContext({ viewport: { width: 1100, height: 720 } });
+    const page = await ctx.newPage();
+    await page.goto(`${URL0}?dev&q3d=bas`);
+    await page.route(/\/src\/3d\/monde\.js/, (r) => r.abort('internetdisconnected'));
+    await page.getByRole('button', { name: /quartier en 3D/ }).click();
+    const message = await page.waitForFunction(() => /n’a pas pu/.test(document.body.innerText), null, { timeout: 30000 }).then(() => true, () => false);
+    await attendre(page, 4500);
+    const etat = await page.evaluate(() => ({ q3d: !!document.querySelector('.q3d'), titre: !!document.querySelector('button') && /Vie aléatoire/.test(document.body.innerText) }));
+    verif('Réseau coupé pendant le chargement : message, puis retour au jeu', message && !etat.q3d && etat.titre, JSON.stringify(etat));
+    await ctx.close();
+  }
+  {
+    const ctx = await nav.newContext({ viewport: { width: 1000, height: 650 } });
+    const page = await ctx.newPage();
+    const erreurs = [];
+    page.on('pageerror', (e) => erreurs.push(e.message));
+    await page.goto(`${URL0}?dev&q3d=bas`);
+    const memoire = [];
+    for (let i = 0; i < 5; i++) {
+      await page.getByRole('button', { name: /quartier en 3D/ }).click();
+      await page.waitForFunction(() => window.destino3d && !document.querySelector('.q-chargement'), null, { timeout: 240000 });
+      await attendre(page, 1500);
+      await page.locator('[data-q="quitter"]').click();
+      await page.waitForFunction(() => !document.querySelector('.q3d'), null, { timeout: 20000 });
+      await attendre(page, 800);
+      memoire.push(await page.evaluate(() => (performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0)));
+    }
+    const canevas = await page.evaluate(() => document.querySelectorAll('canvas').length);
+    const croissance = memoire.at(-1) - memoire[1];
+    verif('Cinq ouvertures et fermetures : aucun canevas restant, mémoire stable', canevas === 0 && croissance < 40 && !erreurs.length, `mémoire ${memoire.join(' → ')} Mo, ${canevas} canevas${erreurs.length ? ', erreurs : ' + erreurs[0] : ''}`);
+    await ctx.close();
+  }
+}
+
+// Commandes et panneaux (V2.0) : pause, carte, vues, recentrage, Tab, touches reconfigurées, téléphone
+async function verifierCommandes() {
+  // Une vraie vie de 25 ans, créée et signée par le moteur du jeu, pour avoir le téléphone
+  const ctx = await nav.newContext({ viewport: { width: 1100, height: 720 } });
+  const page = await ctx.newPage();
+  const erreurs = [];
+  page.on('pageerror', (e) => erreurs.push(e.message));
+  await page.goto(`${URL0}?dev&q3d=bas`);
+  await page.evaluate(async () => {
+    const { createLife } = await import('/src/engine/core.js');
+    const { randomConfig } = await import('/src/engine/random.js');
+    const { save } = await import('/src/engine/save.js');
+    const eco = await import('/src/engine/economy.js');
+    const life2 = await import('/src/engine/life2.js');
+    save(life2.migrate3(eco.migrate(createLife(randomConfig(), { age: 25 }))));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: /Continuer la vie/ }).click();
+  await page.locator('.q3d-btn').first().click();
+  await page.waitForFunction(() => window.destino3d && !document.querySelector('.q-chargement'), null, { timeout: 240000 });
+  const d3 = (fn, arg) => page.evaluate(fn, arg);
+  const ouvert = () => d3(() => window.destino3d.panneaux.ouvert);
+  const pause = async () => attendre(page, 1500);
+  // Attend qu'un état soit atteint (le rendu logiciel peut prendre plus d'une seconde par image)
+  const quand = (fn, ms = 15000) => page.waitForFunction(fn, null, { timeout: ms }).then(() => true, () => false);
+  // Fait avancer le contrôle de n pas de 1/30 s, indépendamment de la vitesse du rendu
+  const pas = (n) => d3((n) => { for (let i = 0; i < n; i++) window.destino3d.controle.update(1 / 30); }, n);
+
+  await page.keyboard.press('Escape');
+  const p1 = await quand(() => window.destino3d.panneaux.ouvert === 'pause');
+  await page.keyboard.press('Escape');
+  const p2 = await quand(() => window.destino3d.panneaux.ouvert === null);
+  verif('Échap ouvre la pause puis la ferme', p1 && p2);
+
+  await page.keyboard.press('m');
+  const carte = (await quand(() => window.destino3d.panneaux.ouvert === 'carte')) && 'carte';
+  await pause();
+  const avant = await d3(() => ({ x: window.destino3d.joueur.pos.x, z: window.destino3d.joueur.pos.z }));
+  const svg = await page.locator('.q-p-carte svg').boundingBox();
+  await page.mouse.click(svg.x + svg.width * 0.62, svg.y + svg.height * 0.5);
+  await quand(() => window.destino3d.panneaux.ouvert === null);
+  await pas(120);
+  const apres = await d3(() => ({ x: window.destino3d.joueur.pos.x, z: window.destino3d.joueur.pos.z, ouvert: window.destino3d.panneaux.ouvert }));
+  const bouge = Math.hypot(apres.x - avant.x, apres.z - avant.z);
+  verif('Carte (M) : un clic envoie le joueur à cet endroit', carte === 'carte' && apres.ouvert === null && bouge > 1, `déplacement ${bouge.toFixed(1)} m`);
+
+  await page.keyboard.press('c');
+  await quand(() => window.destino3d.controle.mode === 'iso');
+  await pas(90);
+  const iso = await d3(() => ({ mode: window.destino3d.controle.mode, beta: window.destino3d.cam.beta }));
+  // Mode développeur (?dev) : suivi → isométrique → libre → suivi
+  await page.keyboard.press('c');
+  const libre = await quand(() => window.destino3d.controle.mode === 'libre');
+  await page.keyboard.press('c');
+  await quand(() => window.destino3d.controle.mode === 'suivi');
+  verif('Caméra libre (développement) dans le cycle des vues', libre);
+  verif('Vue isométrique (C) puis retour au suivi', iso.mode === 'iso' && iso.beta < 1 && (await d3(() => window.destino3d.controle.mode)) === 'suivi', `hauteur ${iso.beta.toFixed(2)} rad`);
+
+  await d3(() => { window.destino3d.cam.alpha += 2; });
+  await page.keyboard.press('f');
+  await quand(() => !window.destino3d.controle.etat.recentrer);
+  await pas(90);
+  const rec = await d3(() => { const d = window.destino3d, y = d.joueur.yaw; const ideal = Math.atan2(-Math.cos(y), -Math.sin(y)); return Math.abs(Math.atan2(Math.sin(d.cam.alpha - ideal), Math.cos(d.cam.alpha - ideal))); });
+  verif('Recentrer (F) : caméra derrière le joueur', rec < 0.1, `écart ${rec.toFixed(3)} rad`);
+
+  await d3(() => { const d = window.destino3d; const p = d.persos[0]; d.joueur.placer(p.c.pos.x + 4, p.c.pos.z + 4, 0); });
+  await page.keyboard.press('Tab');
+  const cible = await quand(() => document.querySelector('.q-cible')?.classList.contains('q-on'));
+  verif('Tab choisit une personne (repère au-dessus de sa tête)', !!cible);
+  await page.keyboard.press('Escape'); await pause();
+
+  // Touche reconfigurée : « Avancer » sur I
+  await page.keyboard.press('Escape'); await pause();
+  await page.locator('[data-p="commandes"]').click(); await pause();
+  await page.locator('[data-t="avancer"]').click();
+  await page.keyboard.press('KeyI'); await pause();
+  await page.keyboard.press('Escape'); await pause();
+  const a0 = await d3(() => ({ x: window.destino3d.joueur.pos.x, z: window.destino3d.joueur.pos.z }));
+  await page.keyboard.down('KeyI'); await pas(45); await page.keyboard.up('KeyI');
+  const a1 = await d3(() => ({ x: window.destino3d.joueur.pos.x, z: window.destino3d.joueur.pos.z }));
+  const sauve = await d3(() => JSON.parse(localStorage.getItem('destino.reglages3d') || '{}').touches?.avancer);
+  verif('Touche reconfigurée (Avancer → I) et enregistrée', Math.hypot(a1.x - a0.x, a1.z - a0.z) > 0.5 && sauve?.[0] === 'KeyI', `déplacement ${Math.hypot(a1.x - a0.x, a1.z - a0.z).toFixed(1)} m`);
+  await d3(() => localStorage.removeItem('destino.reglages3d'));
+
+  // Taille du texte
+  await page.keyboard.press('Escape'); await pause();
+  await page.locator('[data-p="reglages"]').click(); await pause();
+  await page.locator('select[data-r="texte"]').selectOption('1.3'); await pause();
+  const texte = await d3(() => getComputedStyle(document.querySelector('.q3d')).getPropertyValue('--q-texte').trim());
+  verif('Réglage : taille du texte appliquée', texte === '1.3', `--q-texte = ${texte}`);
+  await d3(() => localStorage.removeItem('destino.reglages3d'));
+  await page.keyboard.press('Escape'); await pause();
+
+  // Téléphone (P) par-dessus le quartier, Échap le referme
+  await page.keyboard.press('p');
+  await quand(() => !!document.querySelector('.phone-wrap'));
+  await pause();
+  const tel = await d3(() => { const w = document.querySelector('.phone-wrap'); if (!w) return null; const r = w.getBoundingClientRect(); const el = document.elementFromPoint(r.right - 120, r.top + r.height / 2); return { visible: !!el?.closest('.phone-wrap') }; });
+  if (tel?.visible) await capture(page, 'telephone-sur-3d');
+  await page.keyboard.press('Escape');
+  const telFerme = await quand(() => !document.querySelector('.phone-wrap'));
+  verif('Téléphone (P) au premier plan, Échap le referme', !!tel?.visible && telFerme, JSON.stringify(tel));
+  verif('Commandes : aucune erreur dans la page', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
+  await ctx.close();
+}
+
 try {
-  if (arg('verifier')) await verifications();
+  if (arg('commandes')) await verifierCommandes();
+  else if (arg('scenarios')) await verifierScenarios();
+  else if (arg('verifier')) await verifications();
   else await captures();
 } finally {
   await nav.close();

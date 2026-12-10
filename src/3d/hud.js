@@ -47,7 +47,9 @@ export function creerHud(racine, cb) {
           <button class="q-rond q-quitter" data-q="quitter" title="Revenir à Destino" aria-label="Revenir à Destino">${ICONES.x}</button>
         </div>
       </header>
-      <div class="q-aide">${tactile ? '<span>Joystick pour marcher</span><span>Touche un endroit pour y aller</span><span>Touche quelqu’un pour lui parler</span>' : '<span><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> ou flèches</span><span><kbd>Maj</kbd> courir</span><span>Clic : aller</span><span><kbd>E</kbd> parler</span>'}</div>
+      <div class="q-aide">${tactile ? '<span>Joystick pour marcher</span><span>Touche un endroit pour y aller</span><span>Touche quelqu’un pour lui parler</span>' : ''}</div>
+      <button class="q-rond q-pause" data-q="pause" title="Pause et réglages" aria-label="Pause et réglages"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6v12M15 6v12"/></svg></button>
+      <div class="q-cible" aria-hidden="true"></div>
       <button class="q-invite" data-q="invite" aria-hidden="true" tabindex="-1"><kbd>${tactile ? '' : 'E'}</kbd><span></span></button>
       <div class="q-toasts" aria-live="polite"></div>
       <section class="q-dlg" aria-hidden="true">
@@ -61,6 +63,8 @@ export function creerHud(racine, cb) {
     </div>
     <div class="q-bulles"></div>`);
   const $ = (s) => racine.querySelector(s);
+  const cibleEl = racine.querySelector('.q-cible');
+  let ciblePerso = null;
   const ui = $('.q-ui'), bullesEl = $('.q-bulles'), toasts = $('.q-toasts'), dlg = $('.q-dlg'), invite = $('.q-invite');
 
   racine.addEventListener('click', (e) => {
@@ -184,9 +188,22 @@ export function creerHud(racine, cb) {
       while (toasts.children.length > 3) toasts.firstChild.remove();
     },
     marqueur(p) { cb.onMarqueur?.(p); },
+    // Aide en bas de l'écran, avec les touches réellement configurées (clavier seulement)
+    aide(touches, lib) {
+      if (tactile) return;
+      const k = (id) => (touches[id] || []).slice(0, 1).map((t) => `<kbd>${esc(lib(t))}</kbd>`).join('');
+      $('.q-aide').innerHTML = `<span>${k('avancer')}${k('gauche')}${k('reculer')}${k('droite')} marcher</span><span>Clic : aller</span><span>${k('interagir')} parler</span><span>${k('tournerG')}${k('tournerD')} tourner</span><span>${k('carte')} carte</span><span>${k('pause')} pause</span>`;
+    },
+    cible(perso) { ciblePerso = perso; cibleEl.classList.toggle('q-on', !!perso); },
     dev(txt) { const d = $('.q-dev'); d.hidden = false; d.textContent = txt; },
     update(dt, ecran) {
       temps += dt;
+      if (ciblePerso) {
+        ciblePerso.teteMonde(tete);
+        tete.y += 0.15;
+        const s = ecran(tete);
+        cibleEl.style.transform = s ? `translate3d(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px,0)` : 'translate3d(-99px,-99px,0)';
+      }
       for (let i = bulles.length - 1; i >= 0; i--) {
         const b = bulles[i];
         if (temps > b.fin) {

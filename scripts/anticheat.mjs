@@ -378,7 +378,8 @@ test('HM-6', 'perpétuité : saisie, ni évasion, ni aménagement, ni sortie', (
   apply(s, { evade: true });
   apply(s, { prisonAdd: -998 });
   for (let i = 0; i < 20 && s.vivant; i++) flow.ageUp(s);
-  return s.money === 0 && (!s.vivant || s.justice.prison > 900) && !anomalie(s) ? true : `prison ${s.justice.prison}, argent ${s.money}`;
+  // Saisie : aucun argent ne réapparaît (des dettes peuvent légitimement courir pendant la détention)
+  return s.money <= 0 && (!s.vivant || s.justice.prison > 900) && !anomalie(s) ? true : `prison ${s.justice.prison}, argent ${s.money}`;
 });
 test('UI-4', 'succès retouchés ignorés, vie condamnée sans succès', () => {
   store.set('destino.ach.v1', '{"millionnaire":{"at":1},"_h":"faux"}');
@@ -407,6 +408,7 @@ const salarie = (money = 20000, job = 'commercial') => {
 };
 test('BK-1', 'salarié ordinaire : crédit auto accordé avec une offre claire', () => {
   const s = salarie(20000);
+  s.permis = true; // v0.17 : une voiture exige le permis (la vie tirée au hasard ne l'a pas toujours)
   const sm = credit.simuler(s, 'bien:citadine', 0, 4);
   const o = sm.o;
   return o.ok === true && o.mensualite > 0 && o.cout > 0 && o.endettement < 0.35 ? true : `refus : ${o.ok} (endettement ${o.endettement})`;

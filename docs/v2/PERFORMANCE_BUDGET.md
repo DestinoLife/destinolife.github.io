@@ -57,8 +57,15 @@ Règles :
 - Aucune allocation dans la boucle de rendu ; pause quand l'onglet est caché.
 - Chaque nouvel effet est mesuré avant/après et peut être désactivé séparément.
 
-## 4. Mesures à faire avant V2.1
+## 4. Mesures
 
-- Un vrai téléphone Android récent et un iPhone (profil bas).
-- Un PC portable à carte graphique intégrée (profil moyen).
-- Test de 30 minutes en jeu pour la mémoire (pas de fuite au fil des ouvertures et fermetures de la 3D).
+Outil : `node scripts/mesure-gpu.mjs [--qualite=…]` (Edge sans fenêtre avec accélération matérielle ; affiche la carte graphique utilisée).
+
+| Appareil | Date | Qualité | Images/s | Remarque |
+|---|---|---|---|---|
+| PC portable, Intel intégré, 1080p | 10 déc. 2026 | Moyenne | 58 à 65 | Résolution interne ×0,64 à 0,71 |
+| PC portable, Intel intégré, 1080p | 10 déc. 2026 | Haute | 36 à 52 | Trop lourd : la qualité automatique ne la choisit plus sur carte intégrée |
+
+Mémoire : cinq ouvertures et fermetures de la 3D, 63 à 113 Mo de mémoire JS sans croissance (`npm run verifier-3d`).
+
+Reste à mesurer : un vrai téléphone Android récent et un iPhone (profil bas), et 30 minutes de jeu continu.

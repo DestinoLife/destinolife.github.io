@@ -39,6 +39,8 @@ function houppier(r, seed, n = 7) {
   return fusionner(parts);
 }
 
+const LANTERNES_RUE = [[-17, 6.15, 3.8], [3.5, 6.15, 3.8], [21, 6.15, 3.8], [-12, -6.15, 3.8], [12, -6.15, 3.8], [-30, -6.15, 3.8], [30, -6.15, 3.8]];
+
 export function creerMonde(scene, M, amb, q, col) {
   let monde_halos = null;
   const S = new Lot(scene, 'decor');
@@ -81,10 +83,12 @@ export function creerMonde(scene, M, amb, q, col) {
   col.boites.push({ x0: -28.2, z0: 6.4, x1: -12.2, z1: 7.3 }, { x0: 0.4, z0: 6.4, x1: 17.2, z1: 7.3 }, { x0: 18.8, z0: 6.4, x1: 34.2, z1: 7.3 });
 
   // ---------- Maisons voisines ----------
+  const jardinieres = [];
   const voisin = ({ x0, x1, z0, z1, H, ext, toit, fen, porteX, volets, plat }) => {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const t = 0.2;
     mur(S, M, { axe: 'x', fixe: z0, de: x0, a: x1, H, t, ext, int: 1, ouv: fen.map((f) => ({ ...f, verre: 'verreVoisin', volets })) });
+    for (const f of fen) if (!f.porte && f.bas > 0.3) jardinieres.push({ x: (f.a + f.b) / 2, w: f.b - f.a, y: f.bas, z: z0 - t / 2 });
     S.add(ext, F.boite(t, H, z1 - z0), [x0, H / 2, cz], null, null, { uv: 0.5 });
     S.add(ext, F.boite(t, H, z1 - z0), [x1, H / 2, cz], null, null, { uv: 0.5 });
     S.add(ext, F.boite(x1 - x0, H, t), [cx, H / 2, z1], null, null, { uv: 0.5 });
@@ -128,6 +132,7 @@ export function creerMonde(scene, M, amb, q, col) {
       fen: [{ a: 26, b: 27.6, bas: 0.9, haut: 2.3 }, { a: 28.6, b: 30.1, bas: 0.9, haut: 2.3 }] }),
   ];
   batiments.push({ x0: MAISON.x0, x1: MAISON.x1, z0: MAISON.z0, z1: MAISON.z1, H: 5.3, joueur: true });
+  jardinieres.push({ x: -9.3, w: 1.6, y: 0.85, z: MAISON.z0 - 0.1 }, { x: -2.9, w: 1.6, y: 0.85, z: MAISON.z0 - 0.1 });
 
   // Silhouettes lointaines et collines (brouillard = profondeur)
   for (let i = 0; i < 14; i++) {
@@ -222,7 +227,7 @@ export function creerMonde(scene, M, amb, q, col) {
     col.cercles.push({ x, z, r: 0.25 });
   };
   for (const d of [0, 60, 120, 180, 250, 290]) lanterne(cx + Math.cos((d * Math.PI) / 180) * 10.5, cz + Math.sin((d * Math.PI) / 180) * 10.5);
-  for (const [x, z] of [[-17, 6.15], [3.5, 6.15], [21, 6.15], [-12, -6.15], [12, -6.15], [-30, -6.15], [30, -6.15]]) lanterne(x, z, 3.8);
+  for (const [x, z, h] of LANTERNES_RUE) lanterne(x, z, h);
 
   // Halos de lumière au sol (faux éclairage, quasi gratuit) sous chaque lanterne
   {
@@ -358,7 +363,51 @@ export function creerMonde(scene, M, amb, q, col) {
   }
   massif(-20, 10, 5, 0.6, 40);
   massif(9, 10.2, 7, 0.5, 45);
+  // Jardinières fleuries sous les fenêtres (les planches : « des pots de fleurs partout »)
+  const vives = ['#e8735a', '#d65d8a', '#f2c14e', '#f5d6e0', '#ff9f6b', '#c2185b', '#fff3e0'].map(lin);
+  const fleurir = (x, y, z, w, d, n) => {
+    for (let i = 0; i < n; i++) {
+      const s = 0.7 + rnd() * 0.5;
+      fleurs.push({ p: [x + (rnd() - 0.5) * w, y + rnd() * 0.1, z + (rnd() - 0.5) * d], s: [s, s, s] });
+      const k = vives[Math.floor(rnd() * vives.length)];
+      fc.push(k.r, k.g, k.b, 1);
+    }
+  };
+  for (const j of jardinieres) {
+    const z = j.z - 0.16;
+    S.add(M.pot, F.arrondie(j.w + 0.12, 0.2, 0.26, 0.04), [j.x, j.y - 0.1, z]);
+    S.add(M.pierre, F.boite(j.w + 0.2, 0.05, 0.3), [j.x, j.y - 0.22, z + 0.02]);
+    for (let k = -1; k <= 1; k++) S.add(M.feuille2, F.ellipsoide(j.w * 0.42, 0.22, 0.3, 8), [j.x + k * j.w * 0.3, j.y + 0.04, z]);
+    fleurir(j.x, j.y + 0.1, z, j.w * 0.95, 0.22, Math.round(j.w * 13));
+    // quelques fleurs qui retombent devant le bac
+    fleurir(j.x, j.y - 0.1, z - 0.12, j.w * 0.9, 0.05, Math.round(j.w * 4));
+  }
+  // Suspensions fleuries aux réverbères de la rue
+  for (const [x, z, h] of LANTERNES_RUE) {
+    const s = z > 0 ? -1 : 1; // côté rue
+    S.add(M.fer, F.boite(0.04, 0.04, 0.62), [x, h - 0.42, z + s * 0.31]);
+    S.add(M.fer, F.cylindre(0.34, 0.018, 0.018, 4), [x, h - 0.6, z + s * 0.58]);
+    S.add(M.pot, F.ellipsoide(0.46, 0.26, 0.46, 10), [x, h - 0.86, z + s * 0.58]);
+    S.add(M.feuille2, F.ellipsoide(0.6, 0.32, 0.6, 10), [x, h - 0.74, z + s * 0.58]);
+    fleurir(x, h - 0.72, z + s * 0.58, 0.55, 0.55, 16);
+    fleurir(x, h - 0.98, z + s * 0.58, 0.5, 0.5, 8);
+  }
   instancier(scene, 'fleurs', F.sphere(0.09, 6), M.fleur, fleurs, { couleurs: new Float32Array(fc) });
+
+  // Fanions colorés au-dessus de la rue, d'un réverbère à l'autre (fête de quartier)
+  const tonsFanions = ['#cd826c', '#dda6b5', '#a5bd9a', '#f4e6d4', '#a394cf', '#f2c14e', '#e7b590'].map(lin);
+  for (const [[ax, az], [bx, bz]] of [[[-12, -6.15], [-17, 6.15]], [[12, -6.15], [3.5, 6.15]], [[30, -6.15], [21, 6.15]]]) {
+    const L = Math.hypot(bx - ax, bz - az), n = Math.round(L / 0.42), yaw = Math.atan2(bx - ax, bz - az);
+    const hA = 4.75, fleche = 0.45; // accrochés au sommet des réverbères, au-dessus de la caméra de suivi
+    let px = ax, py = hA, pz = az;
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u, y = hA - fleche * 4 * u * (1 - u);
+      const dx = x - px, dy = y - py, dz = z - pz, l = Math.hypot(dx, dy, dz);
+      S.add(M.noir, F.cylindre(l, 0.012, 0.012, 3), [(x + px) / 2, (y + py) / 2, (z + pz) / 2], [Math.PI / 2 - Math.atan2(dy, Math.hypot(dx, dz)), yaw, 0]);
+      if (i < n) S.add(M.deco, F.prisme(0.3, 0.36, 0.01), [x, y - 0.19, z], [0, yaw + Math.PI / 2, Math.PI], null, { c: tonsFanions[i % tonsFanions.length] });
+      px = x; py = y; pz = z;
+    }
+  }
   // Touffes d'herbe
   const touffes = [];
   const nT = q.niveau === 'bas' ? 260 : 900;

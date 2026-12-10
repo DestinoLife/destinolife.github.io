@@ -128,8 +128,16 @@ const miniAv = (look, genre, id) =>
 
 // ---------- Utilitaires UI ----------
 function toast(txt, kind = '') {
-  const box = document.getElementById('toasts');
-  if (!box || !txt) return;
+  if (!txt) return;
+  // L'écran titre n'a pas de zone de messages : on en crée une flottante (sinon l'erreur passait inaperçue)
+  let box = document.getElementById('toasts') || document.getElementById('toasts-flottants');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'toasts-flottants';
+    box.className = 'toasts';
+    box.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;';
+    document.body.appendChild(box);
+  }
   const el = document.createElement('div');
   el.className = `toast glass ${kind}`;
   el.textContent = txt;
@@ -641,6 +649,7 @@ let q3d = null;
 async function ouvrir3D() {
   if (q3d) return;
   q3d = { chargement: true };
+  document.body.classList.add('q3d-ouvert');
   try {
     const m = await import('./3d/index.js');
     q3d = await m.ouvrirQuartier({
@@ -651,8 +660,14 @@ async function ouvrir3D() {
       },
       agir: (a, v, x) => handle(a, String(v), { dataset: { x } }),
       occupe: () => !!(S && screen === 'game' && busy(S)),
+      // Téléphone de Destino par-dessus le quartier (touche P) : même téléphone, mêmes actions contrôlées
+      telDispo: () => !!(S && screen === 'game' && S.vivant && S.age >= TAB_AGE.phone),
+      telephone: () => handle('phone', 'home'),
+      telOuvert: () => OV?.t === 'phone',
+      fermerTelephone: () => { if (OV?.t === 'phone') { OV = null; updateGame(); } },
       fermer: () => {
         q3d = null;
+        document.body.classList.remove('q3d-ouvert');
         if (S && screen === 'game') updateGame();
       },
       dev,
@@ -660,6 +675,7 @@ async function ouvrir3D() {
   } catch (e) {
     console.error(e);
     q3d = null;
+    document.body.classList.remove('q3d-ouvert');
     toast('La 3D n’a pas pu se charger.', 'err');
   }
 }

@@ -49,8 +49,8 @@ Les chantiers portent les noms V2.0 à V2.10 et peuvent être subdivisés (V2.1.
 
 | Chantier | Nom | Objet | État au 1er déc. 2026 |
 |---|---|---|---|
-| V2.0 | Foundations | Fondations hybrides 2D/3D | **Partiel** : tranche verticale publiée (v0.13.1), voir rapport |
-| V2.1 | Character Studio | Personnages premium | **Plan prêt**, prérequis à installer |
+| V2.0 | Foundations | Fondations hybrides 2D/3D | **Validé** le 10 déc. 2026 (v1.3), voir rapport |
+| V2.1 | Character Studio | Personnages premium | **En cours** : chargeur glTF, premiers corps MPFB (non publiés) |
 | V2.2 | Living Motion | Animations naturelles | Base procédurale existante |
 | V2.3 | Living City | Ville et quartiers | 1 petit quartier procédural |
 | V2.4 | Atmosphere | Éclairage et ambiance | Base solide (ciel, jour/nuit, météo) |

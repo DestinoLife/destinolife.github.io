@@ -31,6 +31,11 @@ DESTINO CORE ENGINE (src/engine)          ← source de vérité, sauvegarde uni
                        correspondance (os du modèle ← pose procédurale), persoGltf, visage (morph targets),
                        conventions (noms d'os, d'expressions, de matériaux, budgets), fabrique (repli procédural)
          collisions.js collisions au sol, communes au joueur et aux PNJ
+         navigation.js grille de passage, chemins A* lissés (PNJ, clic au sol, carte)
+         ciel.js       ciel stylisé (dégradé par heure, halo du soleil)
+         nuages.js     nuages moelleux instanciés, teintés par l'heure
+         reglages.js   touches configurables, accessibilité, qualité (préférences de l'appareil)
+         panneaux.js   pause, commandes, réglages, carte du quartier
          pnj.js        distribution des habitants et comportements
          controle.js   clavier, clic, joystick, caméra
          social.js     discussions, réactions, liaison avec les actions Destino
@@ -110,7 +115,7 @@ Assets binaires : `public/assets/3d/{characters,clothing,hair,buildings,furnitur
 
 | Outil | Rôle | État |
 |---|---|---|
-| Babylon.js 9.36 (core, materials) | Moteur 3D | **Installé** |
+| Babylon.js 9.36 (core) | Moteur 3D | **Installé** (le paquet `materials` n'est plus utilisé depuis le ciel stylisé) |
 | WebGL2 | Rendu | **Utilisé** |
 | WebGPU | Rendu avancé | Non activé ; à évaluer (Babylon le supporte, mais nos shaders et effets doivent être vérifiés) |
 | `@babylonjs/loaders` 9.36 | Import glTF/GLB | **Installé** (V2.1) ; seul le chargeur glTF 2.0 est enregistré, téléchargé au premier modèle |
