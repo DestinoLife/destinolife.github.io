@@ -369,7 +369,7 @@ async function verifierCommandes() {
   // Attend qu'un état soit atteint (le rendu logiciel peut prendre plus d'une seconde par image)
   const quand = (fn, ms = 15000) => page.waitForFunction(fn, null, { timeout: ms }).then(() => true, () => false);
   // Fait avancer le contrôle de n pas de 1/30 s, indépendamment de la vitesse du rendu
-  const pas = (n) => d3((n) => { for (let i = 0; i < n; i++) window.destino3d.controle.update(1 / 30); }, n);
+  const pas = (n) => d3((n) => { const d = window.destino3d; d.__t = d.__t || 1000; for (let i = 0; i < n; i++) { d.__t += 1 / 30; d.controle.update(1 / 30); d.joueur.update(1 / 30, d.__t); } }, n);
 
   await page.keyboard.press('Escape');
   const p1 = await quand(() => window.destino3d.panneaux.ouvert === 'pause');
@@ -407,6 +407,25 @@ async function verifierCommandes() {
   await pas(90);
   const rec = await d3(() => { const d = window.destino3d, y = d.joueur.yaw; const ideal = Math.atan2(-Math.cos(y), -Math.sin(y)); return Math.abs(Math.atan2(Math.sin(d.cam.alpha - ideal), Math.cos(d.cam.alpha - ideal))); });
   verif('Recentrer (F) : caméra derrière le joueur', rec < 0.1, `écart ${rec.toFixed(3)} rad`);
+
+  // Pas de zoom : la molette ne change pas la distance de la caméra
+  const box0 = await page.locator('canvas').first().boundingBox();
+  await page.mouse.move(box0.x + box0.width / 2, box0.y + box0.height / 2);
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -400);
+  await pas(30);
+  const rayon = await d3(() => window.destino3d.cam.radius);
+  verif('Pas de zoom à la molette', Math.abs(rayon - 9) < 0.6, `distance ${rayon.toFixed(2)} m (attendu 9)`);
+
+  // Suivi : en marchant vers la droite, la caméra pivote d'elle-même derrière le joueur, qui garde sa direction
+  await d3(() => { const d = window.destino3d; d.joueur.placer(-14, 2, 0); });
+  await page.keyboard.down('KeyD');
+  await pas(15); // le joueur se tourne vers sa direction de marche
+  const yaw0 = await d3(() => window.destino3d.joueur.yaw);
+  await pas(120);
+  const suivi = await d3(() => { const d = window.destino3d, y = d.joueur.yaw; const ideal = Math.atan2(-Math.cos(y), -Math.sin(y)); return { ecart: Math.abs(Math.atan2(Math.sin(d.cam.alpha - ideal), Math.cos(d.cam.alpha - ideal))), yaw: y }; });
+  await page.keyboard.up('KeyD');
+  const derive = Math.abs(Math.atan2(Math.sin(suivi.yaw - yaw0), Math.cos(suivi.yaw - yaw0)));
+  verif('Suivi : la caméra revient derrière le joueur quand il marche (D)', suivi.ecart < 0.35 && derive < 0.35, `écart caméra ${suivi.ecart.toFixed(2)} rad, dérive de la marche ${derive.toFixed(2)} rad`);
 
   await d3(() => { const d = window.destino3d; const p = d.persos[0]; d.joueur.placer(p.c.pos.x + 4, p.c.pos.z + 4, 0); });
   await page.keyboard.press('Tab');

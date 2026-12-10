@@ -15,8 +15,6 @@ export function creerCamera(scene, canvas) {
   cam.upperRadiusLimit = 15;
   cam.lowerBetaLimit = 0.4;
   cam.upperBetaLimit = 1.5;
-  cam.wheelDeltaPercentage = 0.012;
-  cam.pinchDeltaPercentage = 0.004;
   cam.panningSensibility = 0;
   cam.angularSensibilityX = 1500;
   cam.angularSensibilityY = 1500;
@@ -25,6 +23,11 @@ export function creerCamera(scene, canvas) {
   cam.maxZ = 1200;
   cam.fov = 0.72;
   cam.inputs.removeByType('ArcRotateCameraKeyboardMoveInput');
+  // Pas de zoom (retour des joueurs : le zoom faisait des cadrages bizarres) : molette retirée, pincement
+  // neutralisé ; la distance de la caméra est entièrement pilotée par le jeu (controle.update)
+  cam.inputs.removeByType('ArcRotateCameraMouseWheelInput');
+  cam.pinchDeltaPercentage = 0;
+  cam.pinchPrecision = 1e9;
   cam.attachControl(canvas, true);
   // Souris : le clic gauche sert à se déplacer, la caméra tourne au clic droit (ou molette enfoncée).
   // Écran tactile : un doigt fait toujours tourner la caméra. Choix fait à chaque appui, avant Babylon.
@@ -46,6 +49,9 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
   let R = reglages;
   const vf = new Vector3(), vr = new Vector3(), tmp = new Vector3(), cibleCam = new Vector3();
   let destination = null, versPnj = null, dialogue = null;
+  // Repère de marche figé au début d'un appui (sinon la caméra qui pivote ferait tourner le joueur en rond)
+  const refF = new Vector3(), refR = new Vector3();
+  let refCle = '', glisse = false;
   // Étapes du chemin vers la destination ou la personne visée (recalculé régulièrement pour une personne)
   let etapes = [], recalcul = 0;
   const tracer = (x, z) => { etapes = nav?.chemin(joueur.pos.x, joueur.pos.z, x, z) || [{ x, z }]; };
@@ -82,8 +88,9 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
 
   // Clic court = aller à cet endroit (ou vers la personne cliquée)
   let down = null;
-  const pd = (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; };
+  const pd = (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; glisse = e.pointerType !== 'mouse' || e.button !== 0; };
   const pu = (e) => {
+    glisse = false;
     if (!down || dialogue) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y;
     if (Math.hypot(dx, dy) > 8 || performance.now() - down.t > 380) return;
@@ -167,7 +174,7 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
       versPnj = null;
       actifs.clear();
       if (p) cam.detachControl();
-      else { cam.attachControl(canvas, true); rVoulu = clamp(rVoulu, 4, 12); }
+      else { cam.attachControl(canvas, true); rVoulu = 9; }
     },
     rapprocher(p, d) { rapproche = { p, d }; },
     allerVers(p) { versPnj = p; recalcul = 0; },
@@ -222,7 +229,12 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
           ix = 0; iz = 0;
         }
         n = Math.hypot(ix, iz);
+        // Joystick : direction arrondie au huitième de tour pour décider s'il faut reprendre le repère
+        const cle = n > 0.05 ? `${Math.round(Math.atan2(ix, iz) / (Math.PI / 4))}` : '';
+        if (cle && cle !== refCle) { refF.copyFrom(vf); refR.copyFrom(vr); }
+        refCle = cle;
         if (n > 0.05) {
+          vf.copyFrom(refF); vr.copyFrom(refR);
           const k = Math.min(1, n);
           mx = (vf.x * iz + vr.x * ix) / n * k;
           mz = (vf.z * iz + vr.z * ix) / n * k;
@@ -271,6 +283,12 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
       cam.fov += ((iso ? 0.5 : 0.72) - cam.fov) * Math.min(1, dt * 3);
       const rot = (actifs.has('tournerD') ? 1 : 0) - (actifs.has('tournerG') ? 1 : 0);
       if (rot && !iso) cam.alpha += rot * dt * 1.7;
+      // Suivi : quand le joueur avance (clavier, joystick ou clic), la caméra revient doucement derrière lui,
+      // sauf pendant que le joueur la fait tourner lui-même (clic droit, doigt)
+      if (mode === 'suivi' && !glisse && !rot && alphaCible == null && J.vitesse > 0.4) {
+        const derriere = Math.atan2(-Math.cos(J.yaw), -Math.sin(J.yaw));
+        cam.alpha += angle(derriere - cam.alpha) * Math.min(1, dt * (R.calme ? 1.2 : 1.8) * Math.min(1, J.vitesse / 1.6));
+      }
       if (alphaCible != null) {
         const d = angle(alphaCible - cam.alpha);
         cam.alpha += d * Math.min(1, dt * (R.calme ? 12 : 6));
@@ -293,7 +311,7 @@ export function creerControle({ scene, canvas, cam, joueur, col, persos, monde, 
       cam.upperBetaLimit = 1.5 - dedans * 0.42;
       if (cam.beta > cam.upperBetaLimit) cam.beta += (cam.upperBetaLimit - cam.beta) * k;
       // Zoom voulu par le joueur, raccourci si un mur s'interpose
-      if (Math.abs(cam.radius - rPose) > 0.001) rVoulu = cam.radius;
+      rVoulu = iso ? 17 : 9; // distance fixe (pas de zoom)
       const maxR = dedans > 0.5 ? Math.min(rVoulu, iso ? 14 : 7.5) : rVoulu;
       tmp.copyFrom(cam.position).subtractInPlace(cam.target).normalize();
       const libre = distanceLibre(cam.target, tmp, maxR);
