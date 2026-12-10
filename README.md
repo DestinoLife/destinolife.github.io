@@ -2,7 +2,7 @@
 
 Jeu de simulation de vie en 2D (PEGI 18), avec un aperçu 3D du quartier. Chaque choix fait évoluer le personnage, son décor et son destin.
 
-Version actuelle : **v1.3** (v1.0 : la première version complète). Voir [CHANGELOG.md](CHANGELOG.md). Chaque mise à jour a son tag Git et ses notes dans `src/data/changelog.js` ; les suivantes suivront le format v1.x. Feuilles de route : [ROADMAP_V1.md](ROADMAP_V1.md) (jeu 2D) et [docs/v2/ROADMAP.md](docs/v2/ROADMAP.md) (monde 3D).
+Version actuelle : **v1.4** (v1.0 : la première version complète). Voir [CHANGELOG.md](CHANGELOG.md). Chaque mise à jour a son tag Git et ses notes dans `src/data/changelog.js` ; les suivantes suivront le format v1.x. Feuilles de route : [ROADMAP_V1.md](ROADMAP_V1.md) (jeu 2D) et [docs/v2/ROADMAP.md](docs/v2/ROADMAP.md) (monde 3D).
 
 ## Jouer
 

@@ -1,7 +1,11 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.3';
+export const VERSION = 'v1.4';
 
 export const CHANGELOG = [
+  { v: 'v1.4', titre: 'Caméra qui suit et visages retravaillés', items: [
+    'Quartier 3D : la caméra suit ton personnage quand tu marches (plus besoin du clic droit), et le zoom est supprimé pour éviter les cadrages bizarres',
+    'Coulisses du chantier V2.1 : visages des personnages 3D retravaillés dans Blender (yeux expressifs avec reflets, lèvres, sourcils marqués, peau détaillée) et huit tenues et coiffures selon le style ; pas encore visibles dans le jeu, en attendant l’optimisation',
+  ] },
   { v: 'v1.3', titre: 'Le quartier 3D, fondations terminées', items: [
     'Quartier 3D, chantier V2.0 terminé : ton personnage et les passants trouvent leur chemin (portes, meubles, arbres, fontaine) ; un clic au sol suit un vrai chemin',
     'Nouvelles commandes : vue isométrique (C), recentrer la caméra (F), tourner la caméra (Q et R, ou A et R en AZERTY), carte du quartier où un clic t’emmène (M), téléphone par-dessus le quartier (P), personne suivante (Tab), pause (Échap)',

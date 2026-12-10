@@ -1,6 +1,11 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.3**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.4**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.4 · Caméra qui suit et visages retravaillés
+
+- Quartier 3D : la caméra suit ton personnage quand tu marches (plus besoin du clic droit), et le zoom est supprimé pour éviter les cadrages bizarres
+- Coulisses du chantier V2.1 : visages des personnages 3D retravaillés dans Blender (yeux expressifs avec reflets, lèvres, sourcils marqués, peau détaillée) et huit tenues et coiffures selon le style ; pas encore visibles dans le jeu, en attendant l’optimisation
 
 ## v1.3 · Le quartier 3D, fondations terminées
 
