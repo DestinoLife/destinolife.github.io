@@ -427,9 +427,9 @@ async function verifierCommandes() {
   // Pas de zoom : la molette ne change pas la distance de la caméra
   const box0 = await page.locator('canvas').first().boundingBox();
   await page.mouse.move(box0.x + box0.width / 2, box0.y + box0.height / 2);
-  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -400);
-  await pas(30);
-  const rayon = await d3(() => window.destino3d.cam.radius);
+  // Mesure juste après la molette (avant que le jeu ne ramène la caméra) : sinon un zoom temporaire passerait inaperçu
+  let rayon = 9;
+  for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, -400); rayon = Math.min(rayon, await d3(() => window.destino3d.cam.radius)); }
   verif('Pas de zoom à la molette', Math.abs(rayon - 9) < 0.6, `distance ${rayon.toFixed(2)} m (attendu 9)`);
 
   // Suivi : en marchant vers la droite, la caméra pivote d'elle-même derrière le joueur, qui garde sa direction
