@@ -70,11 +70,12 @@ export class PersoGltf extends Corps {
           mat.transparencyMode = meches ? 1 : 0; // 1 = ALPHATEST, 0 = OPAQUE
           if (meches) { mat.alphaCutOff = 0.4; mat.useAlphaFromAlbedoTexture = true; mat.backFaceCulling = false; }
           else mat.alpha = 1;
-          if (mat.clearCoat) mat.clearCoat.isEnabled = false;
+          // Vernis gardé seulement sur les yeux (cornée brillante, reflets) : ailleurs il fait « plastique »
+          if (mat.clearCoat) mat.clearCoat.isEnabled = /^(yeux|eyes)/.test(nom);
         }
         // Lisibilité des visages (bible : jamais un visage illisible, même à la nuit ou sur peau foncée) :
         // très léger éclairage propre de la peau, yeux brillants pour le reflet
-        if (/^(yeux|eyes)/.test(nom) && 'roughness' in mat) { mat.roughness = 0.12; mat.metallic = 0; }
+        if (/^(yeux|eyes)/.test(nom) && 'roughness' in mat) { mat.roughness = 0.05; mat.metallic = 0; }
         const teinte = teinteDe(nom);
         if (teinte === 'peau' && 'emissiveColor' in mat) mat.emissiveColor = COUL.peau.scale(0.1);
         const c = COUL[teinte];

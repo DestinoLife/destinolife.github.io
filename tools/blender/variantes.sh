@@ -8,10 +8,10 @@ gen() { # genre style tenue chaussures cheveux sourcils
     --genre "$1" --tenue "$3" --chaussures "$4" --cheveux "$5" --sourcils "$6" \
     --sortie "public/3d/personnages/adulte_$1_$2.glb" 2>&1 | grep -E "Habillage|Exporté|✘|Traceback|Error" || true
 }
-gen f casual female_casualsuit01 shoes01 ponytail01 eyebrow001
-gen f chic   female_elegantsuit01 shoes05 long01 eyebrow003
-gen f sport  female_sportsuit01 shoes03 bob01 eyebrow001
-gen f street female_casualsuit02 shoes04 braid01 eyebrow005
+gen f casual female_casualsuit01 shoes01 ponytail01 eyebrow004
+gen f chic   female_elegantsuit01 shoes05 long01 eyebrow004
+gen f sport  female_sportsuit01 shoes03 bob01 eyebrow004
+gen f street female_casualsuit02 shoes04 braid01 eyebrow004
 gen h casual male_casualsuit03 shoes02 short02 eyebrow002
 gen h chic   male_elegantsuit01 shoes06 short04 eyebrow004
 gen h sport  male_casualsuit05 shoes03 short01 eyebrow002

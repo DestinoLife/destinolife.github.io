@@ -59,20 +59,26 @@ bpy.context.view_layer.objects.active = corps
 # hauteur), yeux plus grands et plus ouverts, lèvres dessinées et sourire au repos, nez plus fin, joues
 # douces. Cibles MakeHuman (CC0) appliquées avant de figer la morphologie. --sans-stylisation pour comparer.
 STYLISATION = {
-    "commun": {"head/head-scale-vert-incr": 0.6, "head/head-scale-horiz-incr": 0.5, "head/head-scale-depth-incr": 0.4,
-               "eyes/l-eye-scale-incr": 0.9, "eyes/r-eye-scale-incr": 0.9, "eyes/l-eye-height2-incr": 0.6, "eyes/r-eye-height2-incr": 0.6,
-               "eyes/l-eye-corner1-up": 0.15, "eyes/r-eye-corner1-up": 0.15,
-               "mouth/mouth-cupidsbow-incr": 0.35, "mouth/mouth-upperlip-volume-incr": 0.3, "mouth/mouth-lowerlip-volume-incr": 0.3,
-               "mouth/mouth-angles-up": 0.25, "nose/nose-scale-horiz-decr": 0.2, "nose/nose-point-width-decr": 0.25,
-               "nose/nose-volume-decr": 0.2, "l-cheek-volume-incr": 0.25, "r-cheek-volume-incr": 0.25},
-    "f": {"head/head-round": 0.3, "chin/chin-width-decr": 0.2, "eyes/l-eye-scale-incr": 1.0, "eyes/r-eye-scale-incr": 1.0},
-    "h": {"head/head-round": 0.12, "nose/nose-scale-horiz-decr": 0.1},
+    # Réglée en direct dans Blender (MCP, atelier « Atelier visages », 2026-12-10) : yeux plus grands mais en amande
+    # (une version plus poussée donnait un regard fixe et enfantin, exclu par la bible), lèvres pleines, nez affiné.
+    "commun": {"head/head-scale-vert-incr": 0.5, "head/head-scale-horiz-incr": 0.4, "head/head-scale-depth-incr": 0.35,
+               "eyes/l-eye-corner1-up": 0.35, "eyes/r-eye-corner1-up": 0.35, "eyes/l-eye-trans-up": 0.1, "eyes/r-eye-trans-up": 0.1,
+               "mouth/mouth-cupidsbow-incr": 0.6, "mouth/mouth-angles-up": 0.35, "eyebrows/eyebrows-trans-up": 0.1},
+    "f": {"head/head-round": 0.25, "eyes/l-eye-scale-incr": 1.1, "eyes/r-eye-scale-incr": 1.1, "eyes/l-eye-height2-incr": 0.45,
+          "eyes/r-eye-height2-incr": 0.45, "mouth/mouth-upperlip-volume-incr": 0.55, "mouth/mouth-lowerlip-volume-incr": 0.65,
+          "mouth/mouth-scale-horiz-decr": 0.1, "nose/nose-scale-horiz-decr": 0.35, "nose/nose-scale-vert-decr": 0.15,
+          "nose/nose-point-width-decr": 0.4, "nose/nose-volume-decr": 0.35, "nose/nose-point-up": 0.1,
+          "cheek/l-cheek-volume-incr": 0.3, "cheek/r-cheek-volume-incr": 0.3, "chin/chin-width-decr": 0.35, "chin/chin-height-decr": 0.05},
+    "h": {"head/head-round": 0.1, "eyes/l-eye-scale-incr": 0.8, "eyes/r-eye-scale-incr": 0.8, "eyes/l-eye-height2-incr": 0.3,
+          "eyes/r-eye-height2-incr": 0.3, "mouth/mouth-upperlip-volume-incr": 0.3, "mouth/mouth-lowerlip-volume-incr": 0.4,
+          "nose/nose-scale-horiz-decr": 0.2, "nose/nose-point-width-decr": 0.25, "nose/nose-volume-decr": 0.2,
+          "cheek/l-cheek-volume-incr": 0.15, "cheek/r-cheek-volume-incr": 0.15},
 }
 if "--sans-stylisation" not in args:
     cibles = dict(STYLISATION["commun"], **STYLISATION[GENRE])
     racine_cibles = os.path.join(DONNEES, "targets")
     for nom, poids in cibles.items():
-        dossier, fichier = (nom.split("/") if "/" in nom else ("cheek", nom))
+        dossier, fichier = nom.split("/")
         TargetService.load_target(corps, os.path.join(racine_cibles, dossier, fichier + ".target.gz"), weight=poids, name="style_" + fichier)
     print("Stylisation : %d cibles" % len(cibles))
 TargetService.bake_targets(corps)  # la morphologie (et la stylisation) devient la forme de base
@@ -374,6 +380,13 @@ for conv, o in ajouts.items():
                     img["logo_efface"] = True
                 if max(img.size) > 1024:
                     img.scale(*(max(1, int(s * 1024 / max(img.size))) for s in img.size))
+                pass
+            if conv == "yeux" and n.type == "BSDF_PRINCIPLED":
+                n.inputs["Roughness"].default_value = 0.04  # cornée brillante : reflets
+                n.inputs["Coat Weight"].default_value = 1.0
+                n.inputs["Coat Roughness"].default_value = 0.02
+            if n.type == "TEX_IMAGE" and n.image:
+                img = n.image
                 if conv == "yeux" and "--yeux-defaut" not in args:
                     from bl_ext.blender_org.mpfb.services.locationservice import LocationService  # noqa: E402
                     iris = os.path.join(LocationService.get_user_data(), "eyes", "materials", option("--yeux", "brownlight") + "_eye.png")

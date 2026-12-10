@@ -21,6 +21,12 @@ Méthode : studio portrait Blender (`tools/blender/studio_portrait.py`, rendus E
 | Expressions branchées sur `emotion()` et la parole | Déjà fait en V2.1.1 ; sourcils et cils suivent | ✔ |
 | Logos et marques interdits | Logo MakeHuman effacé de 4 tenues ; une tenue écartée | ✔ |
 
+**Passe poussée en direct dans Blender (MCP, même jour)** : atelier « Atelier visages » avec chaque réglage en curseur et rendus portrait à chaque essai.
+- Version A (yeux très grands et ronds, nez retroussé) : regard fixe et enfantin → **rejetée** (bible : « yeux grands mais crédibles », pas de regard fixe ; préférence de Samy : visages adultes).
+- Version B retenue : yeux plus grands en amande, lèvres pleines, nez affiné, joues douces ; version masculine plus anguleuse.
+- Sourcils : trois essais comparés, **eyebrow004** retenu (arcade marquée, porte l'émotion).
+- Yeux : iris brun clair, **cornée brillante (vernis) avec reflets**, gardée dans le jeu.
+
 Défauts restants (signalés, non masqués) :
 1. **On reste sur une base MakeHuman semi-réaliste, stylisée modérément** : on n'atteint pas encore la lisibilité « film d'animation » des planches (yeux encore petits de loin, peu de traits caractéristiques). Une passe plus poussée demanderait de la sculpture à la main dans Blender ou des têtes créées par l'équipe.
 2. Sourcils peu marqués de loin.
