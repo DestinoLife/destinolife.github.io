@@ -13,7 +13,8 @@ export function creerFabrique(scene, { base = '/' } = {}) {
     async creer(mat, def, ombres) {
       const m = modelePour(def);
       if (m) {
-        const modele = await biblio.charger(base + m.url.replace('{genre}', def.genre));
+        const style = ['casual', 'chic', 'sport', 'street'].includes(def.look?.style) ? def.look.style : 'casual';
+        const modele = await biblio.charger(base + m.url.replace('{genre}', def.genre).replace('{style}', style));
         if (modele) {
           try {
             const p = new PersoGltf(scene, modele, def, ombres);

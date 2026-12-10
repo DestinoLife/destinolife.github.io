@@ -62,7 +62,22 @@ export class PersoGltf extends Corps {
       for (const mat of mats) {
         if (!mat || vus.has(mat)) continue;
         vus.add(mat);
-        const c = COUL[teinteDe(mat.name.slice(mat.name.startsWith(prefixe) ? prefixe.length : 0))];
+        const nom = mat.name.slice(mat.name.startsWith(prefixe) ? prefixe.length : 0).toLowerCase();
+        // Transparence : mèches, sourcils et cils découpés (alpha test, sans tri coûteux) ; le reste opaque
+        // (l'export depuis MPFB marque à tort les vêtements comme transparents)
+        if ('transparencyMode' in mat) {
+          const meches = /^(cheveux|hair|sourcils|brows|cils|lashes)/.test(nom);
+          mat.transparencyMode = meches ? 1 : 0; // 1 = ALPHATEST, 0 = OPAQUE
+          if (meches) { mat.alphaCutOff = 0.4; mat.useAlphaFromAlbedoTexture = true; mat.backFaceCulling = false; }
+          else mat.alpha = 1;
+          if (mat.clearCoat) mat.clearCoat.isEnabled = false;
+        }
+        // Lisibilité des visages (bible : jamais un visage illisible, même à la nuit ou sur peau foncée) :
+        // très léger éclairage propre de la peau, yeux brillants pour le reflet
+        if (/^(yeux|eyes)/.test(nom) && 'roughness' in mat) { mat.roughness = 0.12; mat.metallic = 0; }
+        const teinte = teinteDe(nom);
+        if (teinte === 'peau' && 'emissiveColor' in mat) mat.emissiveColor = COUL.peau.scale(0.1);
+        const c = COUL[teinte];
         if (!c) continue;
         if ('albedoColor' in mat) mat.albedoColor = c;
         else if ('baseColor' in mat) mat.baseColor = c;

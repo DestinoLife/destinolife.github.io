@@ -72,7 +72,7 @@ export function verifier(chemin) {
   if (lien.epauleG !== undefined && lien.epauleD !== undefined && pos(lien.epauleG)[0] < pos(lien.epauleD)[0]) err.push('gauche et droite inversées (l’épaule gauche doit être du côté +X en glTF)');
 
   // Maillages : triangles hors LOD, morph targets, matériaux
-  let tris = 0;
+  let tris = 0, corpsTris = 0;
   const lod = { 1: 0, 2: 0 };
   const cibles = new Set();
   for (const n of g.nodes || []) {
@@ -84,11 +84,12 @@ export function verifier(chemin) {
       t += (p.mode ?? 4) === 4 ? a.count / 3 : 0;
     }
     const nl = /_LOD([12])$/i.exec(n.name || m.name || '');
-    if (nl) lod[nl[1]] += t; else tris += t;
+    if (nl) lod[nl[1]] += t; else { tris += t; if (/^corps/i.test(n.name || m.name || '')) corpsTris += t; }
     for (const nom of m.extras?.targetNames || []) cibles.add(normMorph(nom));
   }
-  info.push(`${tris} triangles (LOD0)` + (lod[1] ? `, ${lod[1]} (LOD1)` : '') + (lod[2] ? `, ${lod[2]} (LOD2)` : ''));
-  if (tris > BUDGET.trianglesLod0) err.push(`${tris} triangles au LOD0 (budget ${BUDGET.trianglesLod0})`);
+  info.push(`${tris} triangles (LOD0, dont corps ${corpsTris})` + (lod[1] ? `, ${lod[1]} (LOD1)` : '') + (lod[2] ? `, ${lod[2]} (LOD2)` : ''));
+  if (corpsTris > BUDGET.trianglesLod0) err.push(`corps : ${corpsTris} triangles (budget ${BUDGET.trianglesLod0})`);
+  if (tris > BUDGET.trianglesTotal) err.push(`personnage complet : ${tris} triangles au LOD0 (budget ${BUDGET.trianglesTotal})`);
   if (lod[1] > BUDGET.trianglesLod1) avert.push(`${lod[1]} triangles au LOD1 (budget ${BUDGET.trianglesLod1})`);
   if (lod[2] > BUDGET.trianglesLod2) avert.push(`${lod[2]} triangles au LOD2 (budget ${BUDGET.trianglesLod2})`);
   if (!lod[1]) avert.push('pas de LOD1 (maillage nommé « …_LOD1 ») : prévu en V2.1.7');

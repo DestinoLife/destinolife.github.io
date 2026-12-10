@@ -82,6 +82,19 @@ async function captures() {
     j.emotion('joie');
   });
   await attendre(page, 2500); await capture(page, 'joueur-gros-plan');
+  // V2.1.2 : le visage sous les quatre lumières de la bible (matin, golden hour, nuit, intérieur)
+  const visage = (x, z) => page.evaluate(([x, z]) => {
+    const d = window.destino3d, j = d.joueur;
+    if (x != null) j.placer(x, z, Math.PI);
+    d.controle.changerMode('libre'); // caméra fixe : pas de retour automatique à 9 m
+    d.cam.detachControl();
+    d.cam.alpha = Math.atan2(Math.cos(j.yaw), Math.sin(j.yaw)) + 0.35; d.cam.beta = 1.5; d.cam.radius = 2.6;
+    d.cam.target.set(j.pos.x, j.hauteurYeux() - 0.05, j.pos.z);
+    j.emotion('joie');
+  }, [x, z]);
+  for (const [nom, h] of [['matin', 8.6], ['golden', 18.75], ['nuit', 22.5]]) { await heure(page, h); await visage(); await attendre(page, 1500); await capture(page, `visage-${nom}`); }
+  await heure(page, 20.05); await visage(-6, 16.5); await attendre(page, 2500); await capture(page, 'visage-interieur');
+  await page.evaluate(() => { const d = window.destino3d; d.controle.changerMode('suivi'); d.cam.attachControl(d.scene.getEngine().getRenderingCanvas(), true); d.joueur.placer(-6, 5.2, Math.PI); }); await heure(page, 18.75);
   // Marche
   await page.evaluate(() => { const d = window.destino3d; d.cam.attachControl(d.scene.getEngine().getRenderingCanvas(), true); d.cam.beta = 1.18; d.cam.radius = 7; });
   await page.keyboard.down('KeyW'); await attendre(page, 1400); await capture(page, 'joueur-marche'); await page.keyboard.up('KeyW');
@@ -273,6 +286,9 @@ async function verifications() {
   const box = await page.locator('canvas').first().boundingBox();
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   const alpha = () => page.evaluate(() => window.destino3d.cam.alpha);
+  // Joueur à l'arrêt d'abord : sinon le suivi automatique fait (légitimement) pivoter la caméra
+  await page.waitForFunction(() => window.destino3d.joueur.vitesse < 0.05, null, { timeout: 20000 }).catch(() => {});
+  await attendre(page, 500);
   const a0 = await alpha();
   await page.mouse.move(cx, cy); await page.mouse.down({ button: 'left' }); await page.mouse.move(cx + 220, cy, { steps: 12 }); await page.mouse.up({ button: 'left' });
   await attendre(page, 600);

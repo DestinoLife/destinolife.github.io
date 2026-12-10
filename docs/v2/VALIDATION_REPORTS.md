@@ -4,6 +4,45 @@ Chaque chantier ajoute un rapport : ce qui a été testé, comment, avec quel r�
 
 ---
 
+## V2.1.2 Visages (10 décembre 2026)
+
+Bible : tête un peu plus grande, yeux grands mais crédibles avec reflets, sourcils expressifs, nez et lèvres dessinés, peau douce et non plastique ; visages agréables le matin, à la golden hour, la nuit et en intérieur.
+
+Méthode : studio portrait Blender (`tools/blender/studio_portrait.py`, rendus Eevee sous 4 lumières) pour régler la stylisation, puis captures dans le jeu (`captures/2026-12-10-v2.1.2-visages/`, gros plans `visage-matin`, `visage-golden`, `visage-nuit`, `visage-interieur`).
+
+| Point de la bible | Fait | État |
+|---|---|---|
+| Tête un peu plus grande | Cibles MakeHuman d'échelle de la tête | ✔ |
+| Yeux grands, ouverts, crédibles, avec reflet | Taille et ouverture des yeux augmentées, iris brun du paquet, cornée brillante dans le jeu | ✔ |
+| Lèvres dessinées, sourire au repos | Arc de Cupidon, volume des lèvres, coins de la bouche relevés ; lèvres rosées de la texture de peau | ✔ |
+| Nez plus fin, joues douces | Cibles nez et joues | ✔ |
+| Peau non plastique | Texture de peau jeune (CC0) neutralisée : grain, lèvres, joues ; le jeu garde la carnation du personnage | ✔ |
+| Visage lisible à la nuit et sur peau foncée | Léger éclairage propre de la peau dans le jeu | ✔ (captures nuit et intérieur) |
+| Expressions branchées sur `emotion()` et la parole | Déjà fait en V2.1.1 ; sourcils et cils suivent | ✔ |
+| Logos et marques interdits | Logo MakeHuman effacé de 4 tenues ; une tenue écartée | ✔ |
+
+Défauts restants (signalés, non masqués) :
+1. **On reste sur une base MakeHuman semi-réaliste, stylisée modérément** : on n'atteint pas encore la lisibilité « film d'animation » des planches (yeux encore petits de loin, peu de traits caractéristiques). Une passe plus poussée demanderait de la sculpture à la main dans Blender ou des têtes créées par l'équipe.
+2. Sourcils peu marqués de loin.
+3. Intérieur sombre et violacé à 20 h : éclairage intérieur, chantier V2.4.
+4. Personnages encore non activés pour les joueurs (≈ 220 appels de dessin, V2.1.7).
+5. MCP Blender non utilisé : l'add-on n'est pas installé dans Blender (rendus faits en ligne de commande).
+
+---
+
+## V2.1.3 et V2.1.4 : personnages habillés (10 décembre 2026)
+
+| Vérification | Résultat |
+|---|---|
+| Licence des assets | ✔ CC0, vérifiée dans le manifeste du paquet |
+| Vérificateurs Blender et jeu, 8 variantes | ✔ corps 16 100 à 18 700 triangles (budget 20 000), total 28 200 à 35 900 (budget 40 000) |
+| Dans le quartier (`?perso3d=mpfb`) : rue, discussion de groupe, intérieur (assis, cuisine), marche, mobile | ✔ captures inspectées (`captures/2026-12-10-v2.1-habilles/`) : tenues et coiffures variées selon le style |
+| Appels de dessin avec 11 personnages habillés | ✘ ≈ 225 (budget 130) : 8 matériaux par personnage |
+
+À faire avant de les montrer aux joueurs : V2.1.7 (atlas des matériaux, LOD), puis mesure sur la carte intégrée. Passe artistique toujours à faire (visages MakeHuman génériques, peau sans texture).
+
+---
+
 ## V2.0 Foundations : validation finale (10 décembre 2026)
 
 **Verdict : fondations validées.** Les manques de l'audit du 1er décembre sont comblés. Le principal écart restant est artistique (personnages procéduraux, chantier V2.1).

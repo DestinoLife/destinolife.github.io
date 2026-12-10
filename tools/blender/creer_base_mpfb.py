@@ -1,6 +1,10 @@
 # Création d'un corps de base adulte avec MPFB (MakeHuman pour Blender), prêt pour Destino (V2.1.1).
 #
-#   blender --background --factory-startup --python tools/blender/creer_base_mpfb.py -- --genre f --sortie public/3d/personnages/adulte_f.glb [--blend sortie.blend]
+#   blender --background --factory-startup --python tools/blender/creer_base_mpfb.py -- --genre f --sortie public/3d/personnages/adulte_f.glb [--blend sortie.blend] [--nu]
+#
+# Habillage (V2.1.3 et V2.1.4, sauf --nu) : tenue, chaussures, coiffure, sourcils, cils et yeux du paquet
+# « MakeHuman system assets » (CC0), installé dans MPFB. Choix par défaut ci-dessous (TENUES), modifiables par
+# --tenue, --chaussures, --cheveux, --sourcils.
 #
 # Étapes : humain MPFB (morphologie adulte moyenne) → morphologie figée dans la forme de base → expressions
 # du visage en shape keys aux noms ARKit (unités d'expression MakeHuman) → squelette Mixamo de MPFB avec ses
@@ -50,7 +54,28 @@ macro = {"gender": 0.0 if GENRE == "f" else 1.0, "age": 0.5, "muscle": 0.5, "wei
 corps = HumanService.create_human(macro_detail_dict=macro)
 corps.name = "corps_" + GENRE
 bpy.context.view_layer.objects.active = corps
-TargetService.bake_targets(corps)  # la morphologie devient la forme de base
+
+# 1 bis. Stylisation (V2.1.2, bible artistique « Cozy Premium ») : tête un peu plus grande (≈ 1/7 de la
+# hauteur), yeux plus grands et plus ouverts, lèvres dessinées et sourire au repos, nez plus fin, joues
+# douces. Cibles MakeHuman (CC0) appliquées avant de figer la morphologie. --sans-stylisation pour comparer.
+STYLISATION = {
+    "commun": {"head/head-scale-vert-incr": 0.6, "head/head-scale-horiz-incr": 0.5, "head/head-scale-depth-incr": 0.4,
+               "eyes/l-eye-scale-incr": 0.9, "eyes/r-eye-scale-incr": 0.9, "eyes/l-eye-height2-incr": 0.6, "eyes/r-eye-height2-incr": 0.6,
+               "eyes/l-eye-corner1-up": 0.15, "eyes/r-eye-corner1-up": 0.15,
+               "mouth/mouth-cupidsbow-incr": 0.35, "mouth/mouth-upperlip-volume-incr": 0.3, "mouth/mouth-lowerlip-volume-incr": 0.3,
+               "mouth/mouth-angles-up": 0.25, "nose/nose-scale-horiz-decr": 0.2, "nose/nose-point-width-decr": 0.25,
+               "nose/nose-volume-decr": 0.2, "l-cheek-volume-incr": 0.25, "r-cheek-volume-incr": 0.25},
+    "f": {"head/head-round": 0.3, "chin/chin-width-decr": 0.2, "eyes/l-eye-scale-incr": 1.0, "eyes/r-eye-scale-incr": 1.0},
+    "h": {"head/head-round": 0.12, "nose/nose-scale-horiz-decr": 0.1},
+}
+if "--sans-stylisation" not in args:
+    cibles = dict(STYLISATION["commun"], **STYLISATION[GENRE])
+    racine_cibles = os.path.join(DONNEES, "targets")
+    for nom, poids in cibles.items():
+        dossier, fichier = (nom.split("/") if "/" in nom else ("cheek", nom))
+        TargetService.load_target(corps, os.path.join(racine_cibles, dossier, fichier + ".target.gz"), weight=poids, name="style_" + fichier)
+    print("Stylisation : %d cibles" % len(cibles))
+TargetService.bake_targets(corps)  # la morphologie (et la stylisation) devient la forme de base
 
 # 2. Expressions : unités d'expression MakeHuman → shape keys aux noms ARKit (src/3d/characters/conventions.js)
 UNITES = os.path.join(DONNEES, "targets", "expression", "units", "caucasian")
@@ -86,9 +111,40 @@ squelette.name = "squelette_" + GENRE
 print("Os :", len(squelette.data.bones))
 bpy.context.view_layer.objects.active = corps
 
-# 3 bis. Géométries d'aide supprimées, sauf yeux, dents et langue
-GARDER = {"body": "peau", "helper-l-eye": "yeux", "helper-r-eye": "yeux", "helper-upper-teeth": "bouche",
-          "helper-lower-teeth": "bouche", "helper-tongue": "bouche"}
+# 3 bis. Habillage (MPFB ajuste vêtements et cheveux sur le corps, géométries d'aide comprises : avant leur suppression)
+HABILLE = "--nu" not in args
+TENUES = {
+    "f": {"tenue": "female_casualsuit01", "chaussures": "shoes01", "cheveux": "bob02", "sourcils": "eyebrow001"},
+    "h": {"tenue": "male_casualsuit03", "chaussures": "shoes02", "cheveux": "short02", "sourcils": "eyebrow002"},
+}
+CHOIX = {k: option("--" + k, v) for k, v in TENUES[GENRE].items()}
+ajouts = {}  # nom de convention du matériau → objet
+if HABILLE:
+    from bl_ext.blender_org.mpfb.services.assetservice import AssetService  # noqa: E402
+    def chemin(dossier, nom):
+        p = AssetService.find_asset_absolute_path(nom + "/" + nom + ".mhclo", dossier)
+        if not p:
+            print("✘ Asset introuvable : %s/%s (paquet MakeHuman system assets installé dans MPFB ?)" % (dossier, nom))
+            sys.exit(1)
+        return p
+    for conv, typ, dossier, nom in [("tenue", "Clothes", "clothes", CHOIX["tenue"]), ("chaussures", "Clothes", "clothes", CHOIX["chaussures"]),
+                                    ("cheveux", "Hair", "hair", CHOIX["cheveux"]), ("sourcils", "Eyebrows", "eyebrows", CHOIX["sourcils"]),
+                                    ("cils", "Eyelashes", "eyelashes", "eyelashes01"), ("yeux", "Eyes", "eyes", "low-poly")]:
+        o = HumanService.add_mhclo_asset(chemin(dossier, nom), corps, asset_type=typ, subdiv_levels=0, material_type="MAKESKIN")
+        o.name = conv + "_" + GENRE
+        for m in o.modifiers:
+            if m.type == "SUBSURF":
+                o.modifiers.remove(m)
+        ajouts[conv] = o
+    print("Habillage :", {k: CHOIX.get(k, "") for k in ajouts})
+    bpy.context.view_layer.objects.active = corps
+
+# 3 ter. Géométries d'aide supprimées (sauf dents et langue, et yeux si pas d'habillage), ainsi que la peau
+# cachée sous les vêtements (groupes masqués par MPFB) : moins de triangles, pas de peau qui traverse le tissu
+GARDER = {"body": "peau", "helper-upper-teeth": "bouche", "helper-lower-teeth": "bouche", "helper-tongue": "bouche"}
+if not HABILLE:
+    GARDER.update({"helper-l-eye": "yeux", "helper-r-eye": "yeux"})
+caches = {m.vertex_group for m in corps.modifiers if m.type == "MASK" and m.invert_vertex_group and m.vertex_group}
 idx = {g.name: g.index for g in corps.vertex_groups}
 role = {}
 for v in corps.data.vertices:
@@ -102,8 +158,11 @@ for m in list(corps.modifiers):
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="DESELECT")
 bpy.ops.object.mode_set(mode="OBJECT")
+ic = {corps.vertex_groups[n].index for n in caches if n in corps.vertex_groups}
+cache = {v.index for v in corps.data.vertices if any(g.group in ic and g.weight > 0.5 for g in v.groups)}
+print("Peau cachée sous les vêtements : %d sommets retirés" % len(cache))
 for v in corps.data.vertices:
-    v.select = v.index not in role
+    v.select = v.index not in role or v.index in cache
 bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.delete(type="VERT")
 bpy.ops.object.mode_set(mode="OBJECT")
@@ -121,6 +180,33 @@ for nom, c in COULEURS.items():
     bsdf.inputs["Roughness"].default_value = 0.2 if nom == "yeux" else 0.6
     corps.data.materials.append(mat)
 ordre = list(COULEURS)
+
+# 4 bis. Peau détaillée (V2.1.2) : texture de peau jeune du paquet MakeHuman (CC0), neutralisée (divisée par sa
+# couleur moyenne) pour que le jeu garde la teinte du personnage tout en conservant lèvres rosées, joues et grain.
+import numpy as np  # noqa: E402
+PEAUX = {"f": "young_caucasian_female/young_lightskinned_female_diffuse.png", "h": "young_caucasian_male/young_lightskinned_male_diffuse.png"}
+if "--peau-unie" not in args:
+    from bl_ext.blender_org.mpfb.services.locationservice import LocationService  # noqa: E402
+    chemin_peau = os.path.join(LocationService.get_user_data(), "skins", PEAUX[GENRE])
+    if os.path.exists(chemin_peau):
+        img = bpy.data.images.load(chemin_peau)
+        if max(img.size) > 1024:
+            img.scale(1024, 1024)
+        px = np.empty(len(img.pixels), dtype=np.float32)
+        img.pixels.foreach_get(px)
+        px = px.reshape(-1, 4)
+        moyenne = px[px[:, 3] > 0.5, :3].mean(axis=0)
+        px[:, :3] = np.clip(px[:, :3] / moyenne, 0, 1)  # moyenne ramenée à 1 : le jeu garde la teinte exacte
+        img.pixels.foreach_set(px.ravel())
+        img.name = "peau_detail"
+        img.pack()
+        mp = bpy.data.materials["peau"]
+        tex = mp.node_tree.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        mp.node_tree.links.new(tex.outputs["Color"], mp.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+        print("Peau détaillée :", os.path.basename(chemin_peau))
+    else:
+        print("⚠ Texture de peau introuvable, peau unie :", chemin_peau)
 def role_sommet(v):
     meilleur, poids = "peau", 0.5
     for g in v.groups:
@@ -155,6 +241,38 @@ def activer(o):
     bpy.context.view_layer.objects.active = o
 
 
+def reporter(source, cible, cles_source):
+    """Reporte les expressions de source sur cible : chaque sommet de la cible prend le point le plus proche
+    de la source (au repos) et reçoit le déplacement de chaque expression, interpolé sur le triangle trouvé."""
+    src = source.data
+    src.calc_loop_triangles()
+    tri_idx = [tuple(t.vertices) for t in src.loop_triangles]
+    base = [v.co.copy() for v in cles_source[0].data]
+    arbre = BVHTree.FromPolygons(base, tri_idx)
+    noms = [k.name for k in cles_source[1:]]
+    deltas = {n: [cles_source[n].data[i].co - base[i] for i in range(len(base))] for n in noms}
+    mw = source.matrix_world.inverted() @ cible.matrix_world
+    activer(cible)
+    if not cible.data.shape_keys:
+        cible.shape_key_add(name="Basis", from_mix=False)
+    poids = []
+    for v in cible.data.vertices:
+        p = mw @ v.co
+        _, _, ti, _ = arbre.find_nearest(p)
+        i0, i1, i2 = tri_idx[ti]
+        w = barycentric_transform(p, base[i0], base[i1], base[i2], Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))
+        w = Vector((max(0.0, w.x), max(0.0, w.y), max(0.0, w.z)))  # point projeté dans le triangle
+        w /= (w.x + w.y + w.z) or 1.0
+        poids.append((i0, i1, i2, w))
+    rot = mw.to_3x3().inverted()
+    for nom in noms:
+        cle = cible.shape_key_add(name=nom, from_mix=False)
+        cle.value = 0.0  # au repos (sinon le visage reste figé en pleine expression)
+        d = deltas[nom]
+        for j, (i0, i1, i2, w) in enumerate(poids):
+            cle.data[j].co = cible.data.vertices[j].co + rot @ (d[i0] * w.x + d[i1] * w.y + d[i2] * w.z)
+
+
 def amplitudes(o):
     """Déplacement maximal (mm) de chaque expression par rapport à la forme de base."""
     kb = o.data.shape_keys.key_blocks
@@ -163,7 +281,11 @@ def amplitudes(o):
 
 
 tris = triangles_de(corps)
-if tris > BUDGET:
+if tris <= BUDGET:
+    for conv in ("sourcils", "cils"):
+        if conv in ajouts:
+            reporter(corps, ajouts[conv], corps.data.shape_keys.key_blocks)
+else:
     avant = amplitudes(corps)
     cles = corps.data.shape_keys.key_blocks
     expressions = [k.name for k in cles[1:]]
@@ -179,30 +301,10 @@ if tris > BUDGET:
     dec.use_symmetry = True
     dec.symmetry_axis = "X"
     bpy.ops.object.modifier_apply(modifier=dec.name)
-    # Report des expressions : chaque sommet allégé prend le point le plus proche du maillage complet (au
-    # repos) et reçoit le déplacement de chaque expression, interpolé sur le triangle trouvé.
-    # (Une déformation de surface peut échouer sans prévenir sur ce maillage : mesuré, expressions perdues.)
-    src = corps.data
-    src.calc_loop_triangles()
-    tri_idx = [tuple(t.vertices) for t in src.loop_triangles]
-    base = [v.co.copy() for v in cles[0].data]
-    arbre = BVHTree.FromPolygons(base, tri_idx)
-    deltas = {n: [cles[n].data[i].co - base[i] for i in range(len(base))] for n in expressions}
-    activer(leger)
-    leger.shape_key_add(name="Basis", from_mix=False)
-    poids = []
-    for v in leger.data.vertices:
-        _, _, ti, _ = arbre.find_nearest(v.co)
-        i0, i1, i2 = tri_idx[ti]
-        w = barycentric_transform(v.co, base[i0], base[i1], base[i2], Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))
-        w = Vector((max(0.0, w.x), max(0.0, w.y), max(0.0, w.z)))  # point projeté dans le triangle
-        w /= (w.x + w.y + w.z) or 1.0
-        poids.append((i0, i1, i2, w))
-    for nom in expressions:
-        cle = leger.shape_key_add(name=nom, from_mix=False)
-        d = deltas[nom]
-        for j, (i0, i1, i2, w) in enumerate(poids):
-            cle.data[j].co = leger.data.vertices[j].co + d[i0] * w.x + d[i1] * w.y + d[i2] * w.z
+    for conv in ("sourcils", "cils"):
+        if conv in ajouts:
+            reporter(corps, ajouts[conv], cles)
+    reporter(corps, leger, cles)
     arm = leger.modifiers.new("armature", "ARMATURE")
     arm.object = squelette
     leger.parent = squelette
@@ -213,6 +315,75 @@ if tris > BUDGET:
     print("Allègement : %d → %d triangles, expressions reportées : %d" % (tris, triangles_de(corps), len(expressions)))
     apres = amplitudes(corps)
     print("Amplitude des expressions (mm, avant → après) :", ", ".join("%s %s → %s" % (n, avant[n], apres.get(n)) for n in expressions))
+
+# 5 bis. Matériaux des vêtements, cheveux, sourcils, cils et yeux
+# Logos : la bible interdit logos et marques. Certaines tenues du paquet portent le logo MakeHuman sur le devant
+# du tee-shirt : on le recouvre avec le même endroit du dos (même tissu), bord fondu. Positions mesurées sur la
+# texture : (u, v depuis le haut) du logo, du point équivalent au dos, demi-taille.
+LOGOS = {
+    "female_casualsuit01": ((0.797, 0.234), (0.307, 0.234), 0.11),
+    "female_casualsuit02": ((0.797, 0.234), (0.307, 0.234), 0.11),
+    "male_casualsuit02": ((0.553, 0.172), (0.17, 0.172), 0.085),
+    "male_casualsuit04": ((0.553, 0.178), (0.225, 0.178), 0.085),
+}
+AVEC_LOGO_INEFFACABLE = {"male_casualsuit06"}  # « MAKEHUMAN » en grand sur le tee-shirt : à ne pas utiliser
+if CHOIX.get("tenue") in AVEC_LOGO_INEFFACABLE and HABILLE:
+    print("✘ Tenue %s : logo impossible à effacer, choisir une autre tenue" % CHOIX["tenue"])
+    sys.exit(1)
+
+
+def effacer_logo(img, dst, src, demi):
+    w, h = img.size
+    a = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(a)
+    a = a.reshape(h, w, 4)
+    r = int(demi * w)
+    cy, cx, sy, sx = int((1 - dst[1]) * h), int(dst[0] * w), int((1 - src[1]) * h), int(src[0] * w)
+    yy, xx = np.mgrid[-r:r, -r:r]
+    m = np.clip((1 - np.sqrt(yy ** 2 + xx ** 2) / r) / 0.25, 0, 1)[..., None]
+    a[cy - r:cy + r, cx - r:cx + r] = a[cy - r:cy + r, cx - r:cx + r] * (1 - m) + a[sy - r:sy + r, sx - r:sx + r] * m
+    img.pixels.foreach_set(a.ravel())
+    img.update()
+    print("Logo effacé :", img.name)
+
+
+def eclaircir(img):
+    """Texture en niveaux de gris clairs (alpha conservé) : le jeu la multiplie par la couleur des cheveux."""
+    px = list(img.pixels)
+    lum = [0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2] for i in range(0, len(px), 4)]
+    hi = max(lum) or 1.0
+    for k, l in enumerate(lum):
+        v = 0.5 + 0.5 * (l / hi)
+        px[k * 4] = px[k * 4 + 1] = px[k * 4 + 2] = v
+    img.pixels[:] = px
+    img.update()
+for conv, o in ajouts.items():
+    for i, slot in enumerate(o.material_slots):
+        if not slot.material:
+            continue
+        m = slot.material.copy()
+        m.name = conv if i == 0 else "%s_%d" % (conv, i)
+        slot.material = m
+        if not m.node_tree:
+            continue
+        for n in m.node_tree.nodes:
+            if n.type == "TEX_IMAGE" and n.image:
+                img = n.image
+                if conv == "tenue" and CHOIX.get("tenue") in LOGOS and "diffuse" in (img.filepath or img.name).lower() and not img.get("logo_efface"):
+                    effacer_logo(img, *LOGOS[CHOIX["tenue"]])
+                    img["logo_efface"] = True
+                if max(img.size) > 1024:
+                    img.scale(*(max(1, int(s * 1024 / max(img.size))) for s in img.size))
+                if conv == "yeux" and "--yeux-defaut" not in args:
+                    from bl_ext.blender_org.mpfb.services.locationservice import LocationService  # noqa: E402
+                    iris = os.path.join(LocationService.get_user_data(), "eyes", "materials", option("--yeux", "brownlight") + "_eye.png")
+                    if os.path.exists(iris):
+                        n.image = bpy.data.images.load(iris)
+                        img = n.image
+                if conv in ("cheveux", "sourcils") and n.outputs["Color"].is_linked:
+                    eclaircir(img)
+    for p in o.data.polygons:
+        p.use_smooth = True
 
 # 6. Lissage des normales et export
 for p in corps.data.polygons:

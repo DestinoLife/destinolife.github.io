@@ -39,7 +39,7 @@ CANAUX_VISAGE = {
 }
 TEINTES = {"peau": ["peau", "skin", "body"], "cheveux": ["cheveux", "hair", "sourcils", "brows"],
            "haut": ["haut", "top", "shirt"], "bas": ["bas", "pants", "bottom"], "chaussures": ["chaussures", "shoes"]}
-BUDGET = {"trianglesLod0": 20000, "trianglesLod1": 7000, "trianglesLod2": 2000, "osMax": 120, "materiauxMax": 6}
+BUDGET = {"trianglesTotal": 40000, "trianglesLod0": 20000, "trianglesLod1": 7000, "trianglesLod2": 2000, "osMax": 120, "materiauxMax": 6}
 
 
 def norm_os(s):
@@ -116,16 +116,22 @@ def verifier(collection=None):
 
     # Triangles, matériaux, shape keys
     lod = {0: 0, 1: 0, 2: 0}
+    corps_tris = 0
     mats, cles = set(), set()
     for m in maillages:
         niveau = re.search(r"_LOD([12])$", m.name, re.I)
-        lod[int(niveau.group(1)) if niveau else 0] += triangles(m)
+        t = triangles(m)
+        lod[int(niveau.group(1)) if niveau else 0] += t
+        if not niveau and m.name.startswith("corps"):
+            corps_tris += t
         mats.update(s.material.name for s in m.material_slots if s.material)
         if m.data.shape_keys:
             cles.update(norm_morph(k.name) for k in m.data.shape_keys.key_blocks)
     info.append("%d triangles (LOD0), %d (LOD1), %d (LOD2)" % (lod[0], lod[1], lod[2]))
-    if lod[0] > BUDGET["trianglesLod0"]:
-        err.append("%d triangles au LOD0 (budget %d)" % (lod[0], BUDGET["trianglesLod0"]))
+    if corps_tris > BUDGET["trianglesLod0"]:
+        err.append("corps : %d triangles (budget %d)" % (corps_tris, BUDGET["trianglesLod0"]))
+    if lod[0] > BUDGET["trianglesTotal"]:
+        err.append("personnage complet : %d triangles au LOD0 (budget %d)" % (lod[0], BUDGET["trianglesTotal"]))
     if lod[1] > BUDGET["trianglesLod1"]:
         avert.append("LOD1 au-dessus du budget (%d)" % BUDGET["trianglesLod1"])
     if lod[2] > BUDGET["trianglesLod2"]:

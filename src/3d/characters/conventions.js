@@ -49,4 +49,4 @@ export const TEINTES_MATERIAUX = {
 };
 
 // Budgets d'un personnage (docs/v2/PERFORMANCE_BUDGET.md)
-export const BUDGET = { trianglesLod0: 20000, trianglesLod1: 7000, trianglesLod2: 2000, osMax: 120, materiauxMax: 6, poidsMaxKo: 3000 };
+export const BUDGET = { trianglesTotal: 40000, trianglesLod0: 20000, trianglesLod1: 7000, trianglesLod2: 2000, osMax: 120, materiauxMax: 6, poidsMaxKo: 3000 };

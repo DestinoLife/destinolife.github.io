@@ -45,6 +45,7 @@ def exporter(sortie, collection=None, forcer=False):
         export_morph_normal=False,
         export_animations=False,
         export_materials="EXPORT",
+        export_image_format="WEBP",  # textures légères (extension EXT_texture_webp, lue par Babylon)
         export_texcoords=True,
         export_normals=True,
         export_tangents=False,
