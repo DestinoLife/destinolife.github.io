@@ -85,7 +85,7 @@ const TEMPLATES = [
     txt: 'Grosse charge ce week-end. Tu peux venir ? Payé double.', ch: [
       { t: 'Je viens', fx: () => {}, rep: 'Merci, je m’en souviendrai à ton entretien annuel.', plan: 'weekend_boss', when: { dow: 6, hour: 9 }, label: 'Week-end au boulot (payé double)' },
       { t: 'Non, c’est mon week-end', fx: (s) => apply(s, { perf: -6, bonheur: 3 }), rep: 'Dommage. Noté.' }] },
-  { id: 'manager_marque', w: 1.3, who: (s) => s.carriere && ['artiste', 'sport'].includes(career(s).cat) && s.carriere.niveau >= 1 && (career(s).cat === 'sport' ? 'Ton agent' : 'Ton manager'),
+  { id: 'manager_marque', w: 1.3, encore: (s) => !!s.carriere, who: (s) => s.carriere && ['artiste', 'sport'].includes(career(s).cat) && s.carriere.niveau >= 1 && (career(s).cat === 'sport' ? 'Ton agent' : 'Ton manager'),
     txt: (s) => `Une marque veut te sponsoriser : ${euros((s.carriere.niveau + 1) * 20000)}, mais tu portes leurs fringues partout pendant un an.`, ch: [
       { t: 'On signe', fx: (s) => apply(s, { money: (s.carriere.niveau + 1) * 20000, notoriete: 3, karma: -1 }), rep: 'Contrat envoyé. Bien joué 💸' },
       { t: 'Refuse, ça fait vendu', fx: (s) => apply(s, { reputation: 4, karma: 2 }), rep: 'Ok, l’image d’abord. Je respecte.' }] },
@@ -93,7 +93,7 @@ const TEMPLATES = [
     txt: 'Un plus gros club te veut, mais tu commencerais remplaçant. On tente ?', ch: [
       { t: 'On tente', fx: (s) => (chance(0.35 + s.stats.forme / 300) ? apply(s, { jobLvl: 1, notoriete: 6, log: 'Transfert réussi : tu gagnes ta place de titulaire.' }) : apply(s, { bonheur: -8, notoriete: -3, log: 'Transfert raté : une saison sur le banc.' })), rep: 'Je lance les négociations.' },
       { t: 'Je reste où je joue', fx: (s) => apply(s, { reputation: 4, bonheur: 2 }), rep: 'Les supporters vont adorer.' }] },
-  { id: 'reseau_condes', w: 2, who: (s) => s.reseau && s.justice.prison === 0 && 'Le guetteur du bâtiment C',
+  { id: 'reseau_condes', w: 2, encore: (s) => !!s.reseau, who: (s) => s.reseau && s.justice.prison === 0 && 'Le guetteur du bâtiment C',
     txt: 'Patron, t’es dans le quartier ? Les condés tournent au bâtiment C depuis ce matin.', ch: [
       { t: 'Fermez le point aujourd’hui', fx: (s) => { s.reseau.chaleur = clamp(s.reseau.chaleur - 12); apply(s, { money: -2000 }); }, rep: 'Bien reçu, on ferme. Sage décision.' },
       { t: 'On continue, c’est rien', fx: (s) => { s.reseau.chaleur = clamp(s.reseau.chaleur + 10); apply(s, { money: 6000, sale: 6000 }); if (chance(0.25)) apply(s, { recherche: 1, motif: 'Trafic de stupéfiants', log: 'Un de tes vendeurs se fait serrer. Ton nom circule.' }); }, rep: 'Ok patron, on reste ouverts.' }] },
@@ -101,11 +101,11 @@ const TEMPLATES = [
     txt: 'J’ai besoin de toi ce soir pour une livraison. 800 € cash.', ch: [
       { t: 'J’y vais', fx: () => {}, rep: 'Bien. 22 h derrière le Lidl.', plan: 'livraison_soir', when: { days: 0, hour: 22 }, label: 'Livraison derrière le Lidl' },
       { t: 'Pas ce soir', fx: (s) => apply(s, { reputation: -5, perf: -10 }), rep: 'T’es sûr ? Faut pas trop me dire non.' }] },
-  { id: 'fournisseur_arrivage', w: 1, who: (s) => s.reseau && s.relations.find((r) => r.vivant && r.id === s.reseau.fournisseur),
+  { id: 'fournisseur_arrivage', w: 1, encore: (s) => !!s.reseau, who: (s) => s.reseau && s.relations.find((r) => r.vivant && r.id === s.reseau.fournisseur),
     txt: 'Arrivage de qualité. Prix spécial si tu prends le double cette fois.', ch: [
       { t: 'Je prends le double', fx: (s, r) => { apply(s, { money: -20000 }); relFx(r, 6, 5)(s); }, rep: 'Livraison jeudi. Tu vas pas regretter.', plan: 'arrivage', when: { dow: 4, hour: 23 }, label: 'Arrivage de marchandise' },
       { t: 'Pas besoin', fx: (s, r) => relFx(r, -2)(s), rep: 'Comme tu veux.' }] },
-  { id: 'insta_marque', w: 1.5, who: (s) => s.insta && s.insta.followers >= 8000 && 'Instapic · Partenariats',
+  { id: 'insta_marque', w: 1.5, encore: (s) => !!s.insta, who: (s) => s.insta && s.insta.followers >= 8000 && 'Instapic · Partenariats',
     txt: (s) => `Une marque de sneakers propose ${euros(Math.round(Math.sqrt(s.insta.followers) * 25))} pour un post sponsorisé.`, ch: [
       { t: 'Accepter', fx: (s) => apply(s, { money: Math.round(Math.sqrt(s.insta.followers) * 25) }), rep: 'Super ! Le brief arrive par mail.' },
       { t: 'Refuser, ça fait pub', fx: (s) => (s.insta.followers = Math.round(s.insta.followers * 1.03)), rep: 'Dommage, une prochaine fois peut-être.' }] },
@@ -164,6 +164,12 @@ export function answer(s, msgId, i) {
   const r = s.relations.find((x) => x.vivant && x.prenom === m.from);
   m.answered = i + 1;
   s.phone.msgs.push({ from: 'Moi', conv: m.from, mine: true, txt: tpl(c.t, s), age: s.age, t: s.t, read: true });
+  // Réponse tardive : la situation du message n'existe plus (réseau démantelé, emploi perdu, compte supprimé)
+  if (T[m.tpl].encore && !T[m.tpl].encore(s)) {
+    s.phone.msgs.push({ from: m.from, txt: 'Laisse tomber, c’est plus d’actualité.', age: s.age, t: s.t, read: true });
+    refreshUnread(s);
+    return { r: '' };
+  }
   c.fx(s, r);
   if (c.rep) s.phone.msgs.push({ from: m.from, txt: tpl(c.rep, s), age: s.age, t: s.t, read: true });
   refreshUnread(s);
