@@ -18,10 +18,11 @@ const r = await page.evaluate(async () => {
     await new Promise((ok) => setTimeout(ok, 2500));
     const t = []; let p = performance.now();
     const fin = p + 6000;
-    while (performance.now() < fin) { await new Promise((ok) => requestAnimationFrame(ok)); const n = performance.now(); t.push(n - p); p = n; }
+    const appels = [];
+    while (performance.now() < fin) { await new Promise((ok) => requestAnimationFrame(ok)); const n = performance.now(); t.push(n - p); p = n; appels.push(d.instru?.drawCallsCounter.current ?? 0); }
     t.sort((a, b) => a - b);
     const moy = t.reduce((s, x) => s + x, 0) / t.length;
-    return { nom, ips: +(1000 / moy).toFixed(1), p95ms: +t[Math.floor(t.length * 0.95)].toFixed(1), appels: d.scene.getEngine()._drawCalls?.current ?? null, resolution: +(1 / eng.getHardwareScalingLevel()).toFixed(2) };
+    return { nom, ips: +(1000 / moy).toFixed(1), p95ms: +t[Math.floor(t.length * 0.95)].toFixed(1), appels: Math.round(appels.reduce((s, x) => s + x, 0) / appels.length), appelsMax: Math.max(...appels), persos: d.persos?.length ?? null, gltf: d.fab.bilan.gltf, sommets: d.scene.getActiveIndices?.() ?? null, resolution: +(1 / eng.getHardwareScalingLevel()).toFixed(2) };
   };
   const A = d.amb.A; A.pause = true;
   const res = [];
@@ -31,6 +32,7 @@ const r = await page.evaluate(async () => {
   return { carte, res, memoireMo: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null };
 });
 console.log('Carte graphique :', r.carte);
-for (const m of r.res) console.log(`  ${m.nom.padEnd(18)} ${m.ips} i/s · 95 % des images < ${m.p95ms} ms · résolution ×${m.resolution}`);
+for (const m of r.res) console.log(`  ${m.nom.padEnd(18)} ${m.ips} i/s · 95 % des images < ${m.p95ms} ms · résolution ×${m.resolution} · ${m.appels} appels de dessin (max ${m.appelsMax}) · ${m.sommets} indices actifs`);
+console.log('Personnages :', r.res[0].persos, 'dont glTF', r.res[0].gltf);
 console.log('Mémoire JS :', r.memoireMo, 'Mo');
 await nav.close();

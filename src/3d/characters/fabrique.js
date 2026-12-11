@@ -7,7 +7,7 @@ import { accessoiresPour, coupe3d, coupePour, modelePour, tenueDe } from './cata
 
 // mode : modèle forcé (nom de TESTS, ou 'off') ; par défaut celui de l'adresse (?perso3d=…)
 export function creerFabrique(scene, { base = '/', mode } = {}) {
-  const biblio = new Bibliotheque(scene);
+  const biblio = new Bibliotheque(scene, { base });
   const bilan = { gltf: 0, procedural: 0, echecs: biblio.echecs };
   return {
     bilan,

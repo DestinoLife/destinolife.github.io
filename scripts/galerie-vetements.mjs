@@ -66,7 +66,15 @@ for (const e of essais) {
     for (const m of p.meshes || []) for (const x of m.material?.subMaterials || [m.material]) {
       const n = x?.name.slice(x.name.lastIndexOf('|') + 1);
       if (/^(haut|bas|chemise|cravate|chaussures)/.test(n || '')) mats[n] = x.albedoColor?.toGammaSpace().toHexString();
+      // modèle optimisé (V2.1.7) : « corps~peau~haut… », teintes par couche dans le plugin du matériau
+      const pl = x?.pluginManager?.getPlugin('TeintesCouches');
+      if (pl) n.split('~').slice(1).forEach((k, i) => {
+        if (!/^(haut|bas|chemise|cravate|chaussures)/.test(k)) return;
+        const t = pl.teintes, h = (v) => Math.round(255 * v ** (1 / 2.2)).toString(16).padStart(2, "0"); // comme Color3.toGammaSpace
+        mats[k] = '#' + [0, 1, 2].map((c) => h(t[i * 4 + c])).join('').toUpperCase();
+      });
     }
+    mats._couches = (p.meshes || []).reduce((s, m) => s + (m.material?.subMaterials?.length || 1), 0);
     return { source: p.source, mats };
   }, { e, peau: PEAUX[e.i % PEAUX.length], chev: CHEVEUX[e.i % CHEVEUX.length] });
   await page.waitForTimeout(1800);
@@ -86,7 +94,9 @@ for (const e of essais) {
   await page.evaluate(() => { const d = window.destino3d, g = window.__galerie; d.scene.onBeforeRenderObservable.remove(g.obs); g.p.dispose(); });
   const O = OUTFITS[e.outfit];
   const proche = (a, b) => !!a && [1, 3, 5].every((k) => Math.abs(parseInt(a.substr(k, 2), 16) - parseInt(b.substr(k, 2), 16)) <= 2);
-  const ok = r.source === 'gltf' && proche(r.mats.haut, O.top) && proche(r.mats.bas, O.basC) && proche(r.mats.chaussures, O.shoes);
+  // une couche absente du modèle (bébé pieds nus) n'est pas comptée
+  const okC = (k, c) => !(k in r.mats) ? k !== 'haut' : proche(r.mats[k], c);
+  const ok = r.source === 'gltf' && okC('haut', O.top) && okC('bas', O.basC) && okC('chaussures', O.shoes);
   bilan.push({ nom, ok });
   console.log(`${ok ? '✔' : '✘'} ${nom} (${coupe3d(O)}) : ${r.source}, ${Object.entries(r.mats).map(([k, v]) => k + ' ' + v).join(', ')}`);
 }

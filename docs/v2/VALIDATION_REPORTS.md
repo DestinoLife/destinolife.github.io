@@ -4,6 +4,60 @@ Chaque chantier ajoute un rapport : ce qui a été testé, comment, avec quel r�
 
 ---
 
+## V2.1.7 Optimisation (11 décembre 2026)
+
+Objectif : rendre les personnages modélisés assez légers pour les joueurs (appels de dessin, poids, mémoire), sans perte visible.
+
+Méthode :
+1. Inventaire (`node scripts/inspecter-glb.mjs`) : 91 fichiers, 53,9 Mo, dont 13 Mo de textures. Chaque corps a 7 à 10 matériaux (un appel de dessin chacun, et autant pour les ombres). La géométrie pèse environ 2,4 Mo par corps, surtout à cause de ses 12 à 13 cibles de forme.
+2. Les sources Blender restent dans `assets/personnages/` (non servies). `node tools/optimiser-personnages.mjs` produit les versions du jeu dans `public/3d/personnages/`, et `variantes.sh` le lance à la fin.
+3. Peau, bouche et vêtements sont fusionnés en un seul maillage « corps ». Ses textures forment un atlas de 2048 px, et un atlas de normales de 1024 px quand le vêtement en a. Chaque sommet garde son numéro de couche (`uv2.x = k/7`). Le plugin `characters/teintes.js` teint chaque couche dans le shader PBR (peau, haut, bas, chemise, cravate, chaussures) et rend la lumière propre de la peau. Cils et sourcils sont fusionnés en « poils » (alpha test, atlas 1024 × 512). Les yeux restent à part, en texture de 512 px.
+4. La géométrie est compressée en meshopt (`EXT_meshopt_compression`) et quantifiée : normales, UV, poids, et cibles de forme en int16. Les positions restent en float32, car quantifiées elles changeraient l'échelle du squelette de chaque fichier, alors que coiffures et barbes s'attachent au squelette du corps. Le décodeur est servi avec le jeu (`public/3d/decodeurs/meshopt_decoder.js`, copié depuis `meshoptimizer`), jamais pris sur le CDN de Babylon.
+5. Les yeux, les cils, les sourcils, la bouche et les barbes de 3 jours ne portent plus d'ombre. Au-delà de 18 m, les yeux, les cils et les sourcils sont masqués (avec une marge de 1 m pour éviter le clignotement).
+
+Mesures (`node scripts/mesure-gpu.mjs`, PC portable Intel intégré, 1920 × 1080, Edge avec accélération matérielle, qualité moyenne, 11 personnages modélisés `?perso3d=mpfb`) :
+
+| | Rue, golden hour | Parc, nuit | Intérieur, soir |
+|---|---|---|---|
+| Personnages procéduraux (référence) | 145 appels · 60 i/s · ×0,85 | 132 · 60 i/s · ×0,80 | 126 · 66 i/s · ×0,76 |
+| Modèles **avant** optimisation | 229 appels · 41 i/s · ×0,64 | 205 · 52 i/s · ×0,60 | 196 · 38 i/s · ×0,60 |
+| Modèles **après** optimisation | 164 appels · 51 i/s · ×0,71 | 152 · 66 i/s · ×0,71 | 149 · 65 i/s · ×0,64 |
+
+(×… = résolution interne choisie par la qualité adaptative.) Les 11 personnages modélisés coûtaient 64 à 84 appels de plus que les procéduraux ; ils n'en coûtent plus que 19 à 23. En qualité basse (8 personnages) : 145 à 160 appels et 58 à 64 i/s, contre 123 à 142 appels en procédural.
+
+| Contrôle | Résultat |
+|---|---|
+| Poids des personnages | 53,9 → 26,1 Mo (corps habillé : 1,0 à 1,9 Mo → 0,5 à 0,8 Mo ; coiffures : −30 à −60 %) |
+| Matériaux par corps | 7 à 10 → 3 (budget : 6) |
+| Galerie des vêtements, 36 tenues, couleurs relues dans le shader | 36/36, 0 échec de chargement, 0 erreur |
+| Galerie des âges (contrôle renforcé : clé de vieillesse sur au moins 3 maillages) | 22/22, 0 erreur |
+| verifier-3d | 38/38 |
+| anticheat / sim (5 fois) / business-audit / build | 58/58 ; 0 avertissement ; OK ; OK (décodeur copié dans `dist/3d/decodeurs`) |
+| Triangles | Les personnages comptent pour moins de 2 % des indices dessinés (≈ 75 000 sur 5 millions) : un LOD de triangles ne ferait rien gagner de mesurable, il n'est pas fait |
+
+Captures :
+- `captures/2026-12-11-v2.1.7-optimisation/` : `avant-apres.jpg` (en haut V2.1.4, en bas optimisé), `planche-f.jpg`, `planche-h.jpg` et `planche-mouvement.jpg` (36 tenues, marche, assis).
+- `captures/2026-12-11-v2.1.7-ages/` : planches des visages de 1 à 85 ans, identiques à celles de la V2.1.6.
+- `captures/2026-12-11-v2.1.7-quartier/` : captures standard (matin, golden hour, nuit, pluie, intérieur, gros plans, mobile).
+
+Erreurs commises puis corrigées pendant le chantier, toutes vues sur capture :
+1. Tout le corps prenait la couleur de la peau : `prune()` de glTF-Transform supprimait l'attribut de couche, qu'aucune texture n'utilise (`keepAttributes: true`).
+2. Les cils apparaissaient blancs : l'atlas était composé sur un fond opaque, ce qui effaçait la transparence.
+3. À 85 ans, le visage ne vieillissait plus mais les yeux avançaient : glTF-Transform 4 écrit les noms des cibles depuis chaque cible et non depuis les extras du maillage. Le corps fusionné perdait les noms (vieillesse, expressions, formes du visage). La galerie des âges ne l'avait pas vu ; son contrôle exige désormais la clé de vieillesse sur au moins 3 maillages.
+
+Défauts et limites :
+- **Budget d'appels de la scène dépassé, même sans personnages modélisés** : 126 à 145 en qualité moyenne (budget 130) et 123 à 142 en qualité basse (budget 100). Le décor est en cause, pas les personnages. À traiter dans le chantier du décor (fusion, instances).
+- **Mémoire JS : 200 Mo avec les modèles, contre 90 à 100 Mo en procédural.** Babylon garde en mémoire les cibles de forme de chaque fichier distinct, environ 12 Mo par corps. Elles sont partagées entre les copies d'un même modèle. Piste : retirer les normales des cibles ou limiter le nombre de modèles différents chargés.
+- **Pas de KTX2.** Il faut l'encodeur KTX-Software (absent de cette machine) et les décodeurs KTX2 de Babylon, qui ne sont pas fournis par npm. Les deux sont à télécharger avec l'accord de l'équipe. Les textures restent en WebP : légères à télécharger, mais non compressées en mémoire graphique (≈ 27 Mo par modèle distinct avec les mipmaps).
+- Pas de LOD de triangles (inutile, mesuré ci-dessus) ; le seul niveau de détail est le masquage des petits détails au loin.
+- Aucun téléphone réel mesuré ; « qualité basse » tourne sur la carte du PC.
+- Personnages modélisés **toujours non activés pour les joueurs** (`MODELES = []`) : l'activation est une décision d'équipe.
+- Une discussion de la capture standard ne s'est pas ouverte (`discussion.jpg` montre la rue) : capture à refaire, non liée à l'optimisation.
+
+**Verdict : objectifs d'optimisation atteints pour les personnages (3 matériaux, −52 % de poids, +20 appels au lieu de +75), sans différence visible. Budgets de la scène et mesure sur téléphone encore à faire.**
+
+---
+
 ## V2.1.2 Visages (10 décembre 2026)
 
 Bible : tête un peu plus grande, yeux grands mais crédibles avec reflets, sourcils expressifs, nez et lèvres dessinés, peau douce et non plastique ; visages agréables le matin, à la golden hour, la nuit et en intérieur.

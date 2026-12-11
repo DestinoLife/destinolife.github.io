@@ -4,6 +4,7 @@
 import { LoadAssetContainerAsync, RegisterSceneLoaderPlugin } from '@babylonjs/core/Loading/sceneLoader';
 import { GLTFFileLoaderMetadata } from '@babylonjs/loaders/glTF/glTFFileLoader.metadata';
 import { registerBuiltInGLTFExtensions } from '@babylonjs/loaders/glTF/2.0/Extensions/dynamic';
+import { MeshoptCompression } from '@babylonjs/core/Meshes/Compression/meshoptCompression';
 import { analyser } from './correspondance.js';
 
 // Seul le chargeur glTF 2.0 est enregistré ; son code n'est téléchargé qu'au premier modèle demandé
@@ -27,7 +28,10 @@ function enregistrerGltf() {
 }
 
 export class Bibliotheque {
-  constructor(scene, { delai = 12000 } = {}) {
+  // base : adresse du site ; le décodeur de la géométrie compressée (meshopt, V2.1.7) est servi avec le jeu
+  // (public/3d/decodeurs, copié par tools/optimiser-personnages.mjs) au lieu du CDN de Babylon
+  constructor(scene, { delai = 12000, base = '/' } = {}) {
+    MeshoptCompression.Configuration = { decoder: { url: new URL(base + '3d/decodeurs/meshopt_decoder.js', location.href).href } };
     this.scene = scene;
     this.delai = delai;
     this.cache = new Map();

@@ -51,7 +51,7 @@ for (const genre of ['f', 'h']) {
       p.placer(j.x + (i - (ages.length - 1) / 2) * 0.6, j.z, 0);
       persos.push(p);
       const v = p.visage?.canaux?.vieillesse?.[0]?.influence ?? null;
-      out.push({ age: ages[i], source: p.source, url: p.url || '', acc: (p.accessoires || []).length, vieux: v, yeux: +p.hauteurYeux().toFixed(3) });
+      out.push({ age: ages[i], source: p.source, url: p.url || '', acc: (p.accessoires || []).length, vieux: v, nv: p.visage?.canaux?.vieillesse?.length || 0, yeux: +p.hauteurYeux().toFixed(3) });
     }
     const obs = d.scene.onBeforeRenderObservable.add(() => { for (const p of persos) p.update(d.scene.getEngine().getDeltaTime() / 1000, performance.now() / 1000); });
     window.__ages = { persos, obs };
@@ -80,7 +80,8 @@ for (const genre of ['f', 'h']) {
     const coifOk = r.acc >= 1;
     // pas de clé de vieillesse avant 16 ans (corps d'enfant), présente ensuite
     const v = r.vieux ?? 0, vp = prec?.vieux ?? 0;
-    const vieuxOk = (r.age < 16 || r.vieux !== null) && v >= vp && (r.age < 50 ? v === 0 : r.age < 85 || v > 0.95);
+    // adulte : la clé doit être sur le corps, les poils et les yeux (V2.1.7 : noms de cibles perdus à la fusion = yeux seuls)
+    const vieuxOk = (r.age < 16 || (r.vieux !== null && r.nv >= 3)) && v >= vp && (r.age < 50 ? v === 0 : r.age < 85 || v > 0.95);
     const tailleOk = !prec || (r.age <= 20 ? r.yeux > prec.yeux : r.yeux <= prec.yeux + 0.001 && r.yeux > prec.yeux - 0.04);
     const bon = classeOk && coifOk && vieuxOk && tailleOk;
     ok &&= bon;

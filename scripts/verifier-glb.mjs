@@ -73,6 +73,7 @@ export function verifier(chemin) {
 
   // Maillages : triangles hors LOD, morph targets, matériaux
   let tris = 0, corpsTris = 0;
+  const fusion = (g.materials || []).some((x) => /^corps~/.test(x.name || ''));
   const lod = { 1: 0, 2: 0 };
   const cibles = new Set();
   for (const n of g.nodes || []) {
@@ -84,7 +85,8 @@ export function verifier(chemin) {
       t += (p.mode ?? 4) === 4 ? a.count / 3 : 0;
     }
     const nl = /_LOD([12])$/i.exec(n.name || m.name || '');
-    if (nl) lod[nl[1]] += t; else { tris += t; if (/^corps/i.test(n.name || m.name || '')) corpsTris += t; }
+    // V2.1.7 : « corps » optimisé = peau + vêtements fusionnés, comparé au budget du personnage complet
+    if (nl) lod[nl[1]] += t; else { tris += t; if (/^corps/i.test(n.name || m.name || '') && !fusion) corpsTris += t; }
     for (const nom of m.extras?.targetNames || []) cibles.add(normMorph(nom));
   }
   info.push(`${tris} triangles (LOD0, dont corps ${corpsTris})` + (lod[1] ? `, ${lod[1]} (LOD1)` : '') + (lod[2] ? `, ${lod[2]} (LOD2)` : ''));
@@ -92,7 +94,9 @@ export function verifier(chemin) {
   if (tris > BUDGET.trianglesTotal) err.push(`personnage complet : ${tris} triangles au LOD0 (budget ${BUDGET.trianglesTotal})`);
   if (lod[1] > BUDGET.trianglesLod1) avert.push(`${lod[1]} triangles au LOD1 (budget ${BUDGET.trianglesLod1})`);
   if (lod[2] > BUDGET.trianglesLod2) avert.push(`${lod[2]} triangles au LOD2 (budget ${BUDGET.trianglesLod2})`);
-  if (!lod[1]) avert.push('pas de LOD1 (maillage nommé « …_LOD1 ») : prévu en V2.1.7');
+  // Pas de LOD de triangles : mesuré en V2.1.7, les personnages pèsent < 2 % des triangles de la scène ; le niveau de
+  // détail masque au loin yeux, cils et sourcils (persoGltf.js)
+  if (!lod[1] && !fusion) avert.push('pas de LOD1 (maillage nommé « …_LOD1 »)');
   const canaux = Object.entries(CANAUX_VISAGE).filter(([, noms]) => noms.some((n) => cibles.has(normMorph(n)))).map(([c]) => c);
   info.push(`expressions : ${canaux.length ? canaux.join(', ') : 'aucune'}`);
   const manquent = Object.keys(CANAUX_VISAGE).filter((c) => !canaux.includes(c));
@@ -100,7 +104,9 @@ export function verifier(chemin) {
   const mats = (g.materials || []).map((m) => m.name || '');
   info.push(`${mats.length} matériaux`);
   if (mats.length > BUDGET.materiauxMax) avert.push(`${mats.length} matériaux (> ${BUDGET.materiauxMax}) : chaque matériau coûte un appel de dessin par personnage`);
-  const teintes = Object.entries(TEINTES_MATERIAUX).filter(([, noms]) => mats.some((m) => noms.some((a) => m.toLowerCase().startsWith(a)))).map(([t]) => t);
+  // couches d'un matériau fusionné (« corps~peau~haut… », V2.1.7) comptées comme des matériaux
+  const couches = mats.flatMap((m) => (m.includes('~') ? m.split('~').slice(1) : [m]));
+  const teintes = Object.entries(TEINTES_MATERIAUX).filter(([, noms]) => couches.some((m) => noms.some((a) => m.toLowerCase().startsWith(a)))).map(([t]) => t);
   if (!teintes.includes('peau')) avert.push('aucun matériau « peau » : la couleur de peau du personnage ne sera pas appliquée');
   info.push(`teintes : ${teintes.join(', ') || 'aucune'}`);
   const ext = g.extensionsUsed || [];

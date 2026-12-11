@@ -122,7 +122,7 @@ Assets binaires : `public/assets/3d/{characters,clothing,hair,buildings,furnitur
 | Blender 4.x | Modélisation, rig, export | **Absent de cette machine** |
 | Blender MCP | Pilotage de Blender | **Non disponible dans cette session** ; à installer et autoriser par l'équipe |
 | MPFB (MakeHuman pour Blender) | Bases humaines (sorties CC0) | Candidat V2.1, à vérifier |
-| gltfpack ou glTF-Transform + KTX-Software | Compression (meshopt, KTX2) | V2.1.7 : demande d'héberger les décodeurs meshopt et KTX2 (Babylon les prend sinon sur son CDN) |
+| glTF-Transform 4 + meshoptimizer + sharp | Optimisation des personnages (atlas, meshopt, WebP) | **Installés** (V2.1.7, dépendances de développement) ; décodeur meshopt servi avec le jeu. KTX-Software (KTX2) absent : à télécharger avec accord |
 | Mixamo | Animations de base | Candidat V2.2 ; conditions d'utilisation à vérifier pour un dépôt public |
 | Havok / physique | Physique | Pas nécessaire avant V2.3 |
 | Recast (navigation) | Navmesh | Candidat V2.3 / V2.7 |

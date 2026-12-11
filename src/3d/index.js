@@ -277,7 +277,7 @@ export async function ouvrirQuartier(pont) {
     const onVis = () => { if (document.hidden) engine.stopRenderLoop(); else engine.runRenderLoop(boucle); };
     window.addEventListener('resize', onResize);
     document.addEventListener('visibilitychange', onVis);
-    if (pont.dev) window.destino3d = { scene, engine, amb, joueur, persos, cam, fab, maison, social, controle, nav, panneaux };
+    if (pont.dev) window.destino3d = { scene, engine, amb, joueur, persos, cam, fab, maison, social, controle, nav, panneaux, instru };
 
     fermer = () => {
       engine.stopRenderLoop();

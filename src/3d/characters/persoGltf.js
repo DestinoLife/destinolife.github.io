@@ -10,6 +10,7 @@ import { PARENT_PROC, versGltfQ, versGltfV } from './correspondance.js';
 import { Visage } from './visage.js';
 import { TEINTES_MATERIAUX } from './conventions.js';
 import { tenueDe, vieillesse } from './catalogue.js';
+import { TeintesCouches } from './teintes.js';
 
 // Matériaux reconnus par leur nom (conventions.js)
 const TEINTES = TEINTES_MATERIAUX;
@@ -18,6 +19,13 @@ const teinteDe = (nom) => {
   return Object.keys(TEINTES).find((k) => TEINTES[k].some((a) => n.startsWith(a)));
 };
 const lin = (h) => Color3.FromHexString(h).toLinearSpace();
+const BLANC = Color3.White();
+// Nom d'un matériau sans le préfixe du personnage ou de l'accessoire
+const nomMat = (mat) => { const n = mat?.name || ''; return n.slice(n.lastIndexOf('|') + 1).toLowerCase(); };
+// Petits détails du visage : ni ombre portée, ni affichage au loin (V2.1.7)
+const DETAIL = /^(yeux|eyes|poils|cils|sourcils|lashes|brows)/;
+const SANS_OMBRE = /^(yeux|eyes|poils|cils|sourcils|lashes|brows|bouche|cheveux_(rase|poils|barbe))/;
+const LOIN = 18; // m : au-delà, yeux, cils et sourcils ne font plus qu'un pixel et sont masqués
 
 const NB = OS.length;
 const _qp = new Quaternion(), _qi = new Quaternion(), _v = new Vector3(), _v2 = new Vector3();
@@ -68,16 +76,16 @@ export class PersoGltf extends Corps {
     for (const m of this.meshes) {
       m.isPickable = false;
       m.receiveShadows = true;
-      if (ombres) ombres.addShadowCaster(m, false);
       const mats = m.material?.subMaterials || [m.material];
+      if (ombres && !mats.every((x) => SANS_OMBRE.test(nomMat(x)))) ombres.addShadowCaster(m, false);
       for (const mat of mats) {
         if (!mat || vus.has(mat)) continue;
         vus.add(mat);
-        const nom = mat.name.slice(mat.name.lastIndexOf('|') + 1).toLowerCase(); // sans le préfixe du personnage ou de l'accessoire
+        const nom = nomMat(mat);
         // Transparence : mèches, sourcils et cils découpés (alpha test, sans tri coûteux) ; le reste opaque
         // (l'export depuis MPFB marque à tort les vêtements comme transparents)
         if ('transparencyMode' in mat) {
-          const meches = /^(cheveux|hair|sourcils|brows|cils|lashes)/.test(nom);
+          const meches = /^(cheveux|hair|sourcils|brows|cils|lashes|poils)/.test(nom);
           // Cheveux ras et barbe de 3 jours : voile fondu (les points de la texture deviennent une ombre de
           // poils à distance, au lieu de scintiller en alpha test)
           const voile = /^cheveux_(rase|poils)/.test(nom);
@@ -91,6 +99,13 @@ export class PersoGltf extends Corps {
         // Lisibilité des visages (bible : jamais un visage illisible, même à la nuit ou sur peau foncée) :
         // très léger éclairage propre de la peau, yeux brillants pour le reflet
         if (/^(yeux|eyes)/.test(nom) && 'roughness' in mat) { mat.roughness = 0.05; mat.metallic = 0; }
+        // Modèle optimisé (V2.1.7) : « corps~peau~bouche~haut… », une teinte par couche dans le shader
+        if (nom.includes('~')) {
+          if ('albedoColor' in mat) { mat.albedoColor = BLANC; mat.emissiveColor = Color3.Black(); }
+          const pl = new TeintesCouches(mat);
+          nom.split('~').slice(1).forEach((k, i) => pl.regler(i, COUL[teinteDe(k)] || BLANC, k === 'peau' ? 0.1 : 0));
+          continue;
+        }
         const teinte = teinteDe(nom);
         if (teinte === 'peau' && 'emissiveColor' in mat) mat.emissiveColor = COUL.peau.scale(0.1);
         const c = COUL[teinte];
@@ -100,6 +115,8 @@ export class PersoGltf extends Corps {
         else if ('diffuseColor' in mat) mat.diffuseColor = c;
       }
     }
+    this.details = this.meshes.filter((m) => DETAIL.test(nomMat(m.material)));
+    this.detailsVus = true;
     this.visage = new Visage(this.meshes);
     this.visage.formes(forme);
     this.visage.vieillir(vieux);
@@ -172,6 +189,13 @@ export class PersoGltf extends Corps {
     if (b.invParent) Vector3.TransformNormalToRef(_v, b.invParent, _v);
     nb.position.copyFrom(b.restPos).addInPlace(_v);
     this.visage.appliquer(this.emoW, this._cl > 0, dt);
+    // Niveau de détail : yeux, cils et sourcils masqués au loin (avec une marge pour ne pas clignoter à la limite)
+    const cam = this.root.getScene().activeCamera;
+    if (cam && this.details.length) {
+      const lim = this.detailsVus ? LOIN + 1 : LOIN;
+      const vus = Vector3.DistanceSquared(cam.globalPosition, this.root.position) < lim * lim;
+      if (vus !== this.detailsVus) { this.detailsVus = vus; for (const m of this.details) m.setEnabled(vus); }
+    }
   }
 
   dispose() {

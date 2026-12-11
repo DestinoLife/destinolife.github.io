@@ -6,7 +6,7 @@
 #   VARIANTES_CLASSES="enfant ado" pour ne refaire que certaines classes d'âge
 set -e
 B="${BLENDER:-/c/Program Files/Blender Foundation/Blender 5.3/blender.exe}"
-P=public/3d/personnages
+P=assets/personnages  # sources Blender ; versions optimisées pour le jeu : node tools/optimiser-personnages.mjs → public/3d/personnages
 ARG="$1"
 CLASSES="${VARIANTES_CLASSES:-adulte ado enfant bebe}"
 # Âge du modèle de chaque classe (le jeu ajuste la taille à l'âge réel ; les adultes vieillissent par une clé de forme)
@@ -58,7 +58,9 @@ coif() { # classe genre [options]
   "$B" --background --factory-startup -noaudio --python tools/blender/creer_base_mpfb.py -- \
     --genre "$2" --age "${AGE[$1]}" --prefixe "$pre" --coiffures $P/coiffures "${@:3}" 2>&1 | grep -E "Coiffures|Exporté|✘|Traceback|Error" || true
 }
-[ "$1" = "--corps" ] && exit 0  # corps seulement
+[ "$1" = "--corps" ] && { node tools/optimiser-personnages.mjs | tail -1; exit 0; }  # corps seulement
 for c in adulte ado enfant; do a_faire $c && { coif $c f; coif $c h; }; done
 if a_faire bebe; then coif bebe f --garder rase; coif bebe h --garder rase; fi
+# Versions du jeu (V2.1.7) : atlas, couches teintées par le shader, meshopt → public/3d/personnages
+node tools/optimiser-personnages.mjs | tail -1
 exit 0
