@@ -36,6 +36,46 @@ Défauts restants (signalés, non masqués) :
 
 ---
 
+## V2.1.5 Personnalisation (11 décembre 2026)
+
+**Verdict : critères atteints.** La personnalisation survit au lancement de la partie, à la sauvegarde et au rechargement. Les anciennes sauvegardes reçoivent une forme moyenne (`migrate3`).
+
+Ce qui est livré dans l'éditeur de personnage :
+
+- **Aperçu 3D**
+  - Bouton « Aperçu 3D », chargé à la demande (`src/3d/apercu.js`, 3,4 ko ; Babylon n'est téléchargé qu'au clic).
+  - Le personnage modélisé est posé sur le décor 2D de l'éditeur (canevas transparent), en lumière de studio chaude.
+  - Il tourne au glisser, à la souris comme au doigt, et se cadre « En pied » ou « Visage ».
+  - Il suit chaque réglage en direct.
+  - Il s'arrête quand il n'est pas visible et se libère au lancement de la partie.
+- **Curseurs « Visage et silhouette »**
+  - Taille (±4,5 %), nez, mâchoire, lèvres et joues, de −1 à 1, enregistrés dans `look.forme`.
+  - Dans Blender, les quatre formes du visage sont des clés construites à partir des cibles MakeHuman (CC0). Elles sont reportées sur les sourcils, les cils et les barbes, en accessoires clairsemés : +30 ko par fichier.
+  - La corpulence (mince, normale, costaude) élargit maintenant aussi le personnage 3D.
+- **Préréglages et aléatoire**
+  - Préréglages : Naturel, Sportif, Élégant, Street et Bohème.
+  - Un « Au hasard » limité à l'apparence et cohérent avec les origines.
+  - Les formes aléatoires sont centrées sur la moyenne. Les enfants héritent de la moyenne des parents, avec un peu de hasard.
+- **Corrections au passage**
+  - Tige des baskets qui traversait les jeans serrés : retirée dans Blender.
+  - Clairs des textures plafonnés à la neutralisation.
+  - Éditeur sur téléphone plus large que l'écran de 36 px à cause des onglets : défaut de la V1, corrigé.
+
+| Vérification | Résultat |
+|---|---|
+| `node scripts/galerie-editeur.mjs` (PC 1280 px et téléphone 375 px) | 10/10 : aperçu glTF, aucun débordement, curseurs appliqués (4 clés : corps, sourcils, cils, barbe), rotation, libération, sauvegarde relue (`taille 0,6`, `mâchoire 1`) ; 0 erreur |
+| Navigateur intégré (contrôle manuel) | aperçu, cadrages, préréglage « Élégant », changement d'onglet sans recharger la 3D, lancement de la partie |
+| anticheat / sim / business-audit / build / verifier-3d | 58/58 ; 300 vies, 0 avertissement ; OK ; OK ; 38/38 |
+
+Captures : `docs/v2/captures/2026-12-11-v2.1.5-editeur/` (planche-editeur.jpg).
+
+Défauts connus :
+
+- Le 2D ignore les formes du visage et la taille. Il garde son propre dessin.
+- Dans le quartier, le joueur reste procédural tant que les personnages modélisés ne sont pas activés (V2.1.7). Il faut `?perso3d=mpfb` pour y voir les formes.
+- Les extrêmes des curseurs restent volontairement modérés. Il n'y a ni curseur des yeux ni curseur de la forme du crâne, qui feraient bouger les yeux et les coiffures.
+- Pas de zoom libre dans l'aperçu (deux cadrages fixes), par cohérence avec le choix « pas de zoom » du quartier.
+
 ## V2.1.4 Vêtements (11 décembre 2026)
 
 **Verdict : critères atteints pour les personnages de test (`?perso3d=mpfb`), pas encore activés pour les joueurs (V2.1.7).**

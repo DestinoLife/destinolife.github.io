@@ -329,3 +329,26 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .phone.ph-era-portable { border-radius: 34px; }
 .phone.ph-era-portable .ph-notch { display: none; }
 .phone.ph-era-portable .ph-screen { background: linear-gradient(180deg, #1b2a22, #0f1a14); }
+
+/* V2.1.5 : aperçu 3D de l'éditeur de personnage (canevas transparent posé sur le décor 2D) */
+.creator .preview .ap3d-btn { position: absolute; top: 18px; right: 18px; z-index: 3; height: 38px; padding: 0 14px; background: rgba(20, 14, 28, 0.55); backdrop-filter: none; }
+.creator .preview .ap3d-btn.on { background: rgba(154, 123, 255, 0.35); border-color: rgba(154, 123, 255, 0.7); }
+.creator .preview { min-width: 0; }
+.creator .preview .ap3d { position: absolute; inset: 0; z-index: 2; overflow: hidden; }
+.creator .preview .ap3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; /* hors du flux : sa taille propre n'élargit pas la grille */ touch-action: none; cursor: grab; outline: none; }
+.creator .preview .ap3d-canvas:active { cursor: grabbing; }
+.creator .preview.en3d #pl { visibility: hidden; }
+.creator .preview .ap3d-msg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 12px; background: rgba(20, 14, 28, 0.6); font-size: 13px; color: #fff; }
+.creator .preview .ap3d-cadres { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 3; }
+.creator .preview .ap3d-cadres .chip { background: rgba(20, 14, 28, 0.55); }
+.formes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+.formes .forme { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted, #cfc6dd); }
+.formes input[type='range'] { width: 100%; accent-color: #9a7bff; height: 24px; }
+@media (max-width: 900px) {
+  /* éditeur sur téléphone : la rangée d'onglets défile au lieu d'élargir la page */
+  .creator { grid-template-columns: minmax(0, 1fr); }
+  .creator .panel { min-width: 0; }
+  .creator .tabs { overflow-x: auto; scrollbar-width: none; }
+  .creator .preview .ap3d-btn { top: 10px; right: 10px; height: 34px; }
+  .creator .preview .ap3d-cadres { bottom: 8px; }
+}

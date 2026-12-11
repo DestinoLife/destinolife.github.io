@@ -11,7 +11,7 @@ gen() { # genre coupe tenue chaussures sourcils [options]
 }
 # Une coupe par silhouette de vêtement (catalogue.js, coupe3d) ; le jeu teinte haut, bas, chemise, cravate
 # et chaussures selon la tenue (OUTFITS). Les vêtements d'homme s'ajustent aussi au corps féminin (MPFB).
-gen f tshirt    female_casualsuit01  shoes01 eyebrow004
+gen f tshirt    female_casualsuit01  shoes04 eyebrow004
 gen f short     female_casualsuit01  shoes01 eyebrow004 --bermuda
 gen f manches   male_casualsuit02    shoes01 eyebrow004
 gen f chemise   male_casualsuit01    shoes06 eyebrow004

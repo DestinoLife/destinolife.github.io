@@ -1,4 +1,5 @@
 // Systèmes V3 : addictions, maladies, confiance et destin des amis, Instapic, monde, foot, politique, blackjack, intro.
+import { formeNeutre } from '../data/look.js';
 import { rand } from './hitman.js';
 import { rnd, pick, chance, clamp, euros, weighted } from './rng.js';
 import { addLog, apply, die, newPerson, career, registerFx, tpl, g } from './core.js';
@@ -16,6 +17,7 @@ import { migrateStories } from './stories.js';
 export function migrate3(s) {
   s.addic ??= { tabac: 0, alcool: 0, cannabis: 0, coke: 0, jeu: 0 };
   s.maladies ??= [];
+  if (s.look) s.look.forme ??= formeNeutre(); // V2.1.5 : forme du visage et taille (anciennes sauvegardes : moyenne)
   s.insta ??= null;
   s.monde ??= newWorld();
   s.foot ??= null;

@@ -9,6 +9,7 @@ import numpy as np
 
 NEUTRE = 0.82  # luminance moyenne après neutralisation (1 = couleur exacte, un peu moins pour garder les clairs)
 CONTRASTE = 0.7
+CLAIR_MAX = 1.35
 
 # Rôle de chaque morceau (composante connexe, du plus grand au plus petit) quand la règle par défaut
 # (au-dessus des hanches = haut, sinon bas) ne suffit pas
@@ -105,10 +106,11 @@ def neutraliser(img, regions):
     px = px.reshape(H, W, 4)
     lum = 0.2126 * px[:, :, 0] + 0.7152 * px[:, :, 1] + 0.0722 * px[:, :, 2]
     # contraste adouci (exposant < 1) : plis et grain gardés, sans taches blanches d'usure ni noirs bouchés
-    sortie = (lum / max(1e-3, lum.mean())) ** CONTRASTE * NEUTRE
+    # clairs plafonnés (usures, revers blanchis du jean) pour qu'ils ne restent pas blancs une fois teints
+    sortie = np.minimum(lum / max(1e-3, lum.mean()), CLAIR_MAX) ** CONTRASTE * NEUTRE
     for m in regions:
         if m.any():
-            sortie[m] = (lum[m] / max(1e-3, lum[m].mean())) ** CONTRASTE * NEUTRE
+            sortie[m] = np.minimum(lum[m] / max(1e-3, lum[m].mean()), CLAIR_MAX) ** CONTRASTE * NEUTRE
     sortie = np.clip(sortie, 0, 1)
     px[:, :, 0] = px[:, :, 1] = px[:, :, 2] = sortie
     img.pixels.foreach_set(px.ravel())

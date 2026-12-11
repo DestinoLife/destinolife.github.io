@@ -1,7 +1,7 @@
 // Visage d'un personnage glTF : les émotions du moteur procédural (poids lissés sou, moue, sy, sr, o)
 // et les clignements pilotent les morph targets du modèle. Noms ARKit en priorité (jawOpen,
 // mouthSmileLeft…), noms français acceptés (sourire, triste, boucheOuverte…).
-import { CANAUX_VISAGE as CANAUX, normMorph as norm } from './conventions.js';
+import { CANAUX_VISAGE as CANAUX, FORMES_VISAGE, normMorph as norm } from './conventions.js';
 
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 
@@ -10,6 +10,7 @@ export class Visage {
     this.canaux = {};
     const index = {};
     for (const [canal, noms] of Object.entries(CANAUX)) for (const n of noms) index[norm(n)] = canal;
+    for (const [k, noms] of Object.entries(FORMES_VISAGE)) for (const n of noms) index[norm(n)] = 'forme_' + k;
     for (const m of meshes) {
       const mtm = m.morphTargetManager;
       if (!mtm) continue;
@@ -20,6 +21,13 @@ export class Visage {
     }
     this.actif = Object.keys(this.canaux).length > 0;
     this.cl = 0;
+  }
+  // Forme du visage (look.forme) : influences entre -1 et 1, fixes
+  formes(f) {
+    for (const k of Object.keys(FORMES_VISAGE)) {
+      const ts = this.canaux['forme_' + k];
+      if (ts) for (const t of ts) t.influence = Math.max(-1, Math.min(1, +f?.[k] || 0));
+    }
   }
   regler(canal, v) {
     const ts = this.canaux[canal];

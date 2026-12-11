@@ -25,12 +25,17 @@ const _qp = new Quaternion(), _qi = new Quaternion(), _v = new Vector3(), _v2 = 
 export class PersoGltf extends Corps {
   constructor(scene, modele, def, ombres, accessoires = []) {
     const g = modele.gabarit;
-    const ech = echelleAge(def.age, def.genre);
+    // Taille (look.forme.taille, V2.1.5) : ±4,5 % ; corpulence : carrure (largeur et profondeur)
+    const forme = def.look?.forme || {};
+    const ech = echelleAge(def.age, def.genre) * (1 + 0.045 * Math.max(-1, Math.min(1, +forme.taille || 0)));
     super(def, { ech, kh: 1.07, age: def.age ?? 30 });
     this.gabarit = g;
     this.source = 'gltf';
     this.root = new TransformNode('pg_' + def.id, scene);
     this.root.scaling.setAll(ech * g.sNorm);
+    const carrure = { mince: 0.94, costaud: 1.08 }[def.look?.corpulence] || 1;
+    this.root.scaling.x *= carrure;
+    this.root.scaling.z *= carrure;
 
     const prefixe = def.id + '|';
     const inst = modele.container.instantiateModelsToScene((n) => prefixe + n, true, { doNotInstantiate: true });
@@ -93,6 +98,7 @@ export class PersoGltf extends Corps {
       }
     }
     this.visage = new Visage(this.meshes);
+    this.visage.formes(forme);
 
     // Tampons réutilisés à chaque image
     this.G = Array.from({ length: NB }, () => new Quaternion());

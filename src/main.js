@@ -30,7 +30,7 @@ import { TAB_AGE, UNLOCKS, energieMax } from './data/unlocks.js';
 import { instaComment } from './engine/life2.js';
 import { VERSION, CHANGELOG } from './data/changelog.js';
 import { nameFor } from './data/identity.js';
-import { randomLook, baseLook, baseHair } from './data/look.js';
+import { randomLook, baseLook, baseHair, FORMES, formeDe } from './data/look.js';
 import { introHTML, healthHTML, footHTML, expatHTML, destinLabel } from './ui/overlays3.js';
 import { migrate3, giveParentJobs, instaPost, sendMessage, bjStart, bjHit, bjStand, expatriate } from './engine/life2.js';
 import { carSVG } from './render/scene.js';
@@ -59,6 +59,8 @@ let screen = 'title';
 let tab = null;
 let openRel = null;
 let C = null; // personnage en création
+// Aperçu 3D de l'éditeur (V2.1.5), chargé à la demande : module, élément gardé d'un rendu à l'autre
+let ap3d = null, ap3dEl = null, ap3dChargement = false;
 let cTab = 'identite';
 let OV = null; // fenêtre ouverte : téléphone, casino, voyage, PC…
 let lastSheet = null, lastOvKey = '', lastModal = '';
@@ -214,12 +216,14 @@ function renderCreator() {
   const sc = creatorScene();
   const av = { look: C.look, genre: C.genre, age: 24, outfit: C.look.style };
   app.innerHTML = `<div class="creator">
-    <div class="preview" data-sc="${sc}">${worldHTML(sc, { tod: 'soir', meteo: 'soleil' }, av, 'cr', false)}<div class="logo-wrap">${logo(34)}</div></div>
+    <div class="preview${ap3dEl ? ' en3d' : ''}" data-sc="${sc}">${worldHTML(sc, { tod: 'soir', meteo: 'soleil' }, av, 'cr', false)}<div class="logo-wrap">${logo(34)}</div>
+      <button class="btn ap3d-btn ${ap3dEl ? 'on' : ''}" data-a="ap3d" aria-pressed="${!!ap3dEl}">${ap3dEl ? 'Vue 2D' : 'Aperçu 3D'}</button></div>
     <div class="panel">
       <div class="tabs">${[['identite', 'Identité'], ['origines', 'Origines'], ['apparence', 'Apparence'], ['perso', 'Personnalité']].map(([k, t]) => `<button class="${cTab === k ? 'on' : ''}" data-a="ctab" data-v="${k}">${t}</button>`).join('')}</div>
       <div class="form">${creatorForm()}</div>
       <div class="panel-foot"><button class="btn" data-a="back">Retour</button><button class="btn" data-a="reroll" title="Tout aléatoire">${icon('dice', 18)}</button><button class="btn primary" data-a="start">Commencer ma vie ${icon('chevron', 16)}</button></div>
     </div><div class="toasts" id="toasts"></div></div>`;
+  if (ap3dEl) app.querySelector('.preview').appendChild(ap3dEl);
 }
 const chip = (k, v, label, on, off) => `<button class="chip ${on ? 'on' : ''} ${off ? 'off' : ''}" data-a="cset" data-k="${k}" data-v="${esc(v)}" ${off ? 'disabled' : ''}>${label}</button>`;
 const sw = (k, color, on, title) => `<button class="sw ${on ? 'on' : ''}" style="background:${color}" data-a="cset" data-k="${k}" data-v="${color}" title="${title || ''}" aria-label="${title || color}"></button>`;
@@ -240,15 +244,20 @@ function creatorForm() {
     <div><span class="lbl">Statut à la naissance</span><div class="chips">${chip('statut', 'ne_france', gF({ id: { genre: C.genre } }, 'Né en France', 'Née en France'), C.statut === 'ne_france')}${chip('statut', 'titre', 'Arrivée enfant (titre de séjour)', C.statut === 'titre', fr)}${chip('statut', 'sans_papiers', 'Arrivée sans papiers', C.statut === 'sans_papiers', fr)}</div>
     <p class="hint">${C.statut === 'ne_france' ? 'Tu as la nationalité française dès la naissance.' : C.statut === 'titre' ? 'Tu nais au pays et ta famille s’installe en France pendant ton enfance, avec des papiers.' : 'Tu nais au pays et tu arrives en France sans papiers : pas de travail déclaré, peur des contrôles, régularisation possible.'}</p></div>`;
   }
-  if (cTab === 'apparence')
-    return `<div><span class="lbl">Peau</span><div class="chips">${SKINS.map((c) => sw('look.peau', c, C.look.peau === c)).join('')}</div></div>
+  if (cTab === 'apparence') {
+    const fo = formeDe(C.look);
+    return `<div><span class="lbl">Préréglages</span><div class="chips">${PRESETS.map(([k, h, fe]) => chip('preset', k, f ? fe : h, false)).join('')}<button class="chip" data-a="lookrand" title="Apparence au hasard, cohérente avec tes origines">${icon('dice', 14)} Au hasard</button></div></div>
+    <div><span class="lbl">Peau</span><div class="chips">${SKINS.map((c) => sw('look.peau', c, C.look.peau === c)).join('')}</div></div>
     <div><span class="lbl">Coiffure</span><div class="chips">${HAIRSTYLES.filter(([k]) => f || k !== 'foulard').map(([k, t]) => chip('look.coiffure', k, t, C.look.coiffure === k)).join('')}</div></div>
     ${C.look.coiffure === 'foulard' ? `<div><span class="lbl">Couleur du foulard</span><div class="chips">${FOULARDS.map((c) => sw('look.foulardC', c, C.look.foulardC === c)).join('')}</div></div>` : `<div><span class="lbl">Couleur des cheveux</span><div class="chips">${HAIR_COLORS.map(([c, t]) => sw('look.cheveuxC', c, C.look.cheveuxC === c, t)).join('')}</div></div>`}
     <div><span class="lbl">Yeux</span><div class="chips">${EYES.map(([c, t]) => sw('look.yeux', c, C.look.yeux === c, t)).join('')}</div></div>
     ${f ? '' : `<div><span class="lbl">Barbe</span><div class="chips">${BEARDS.map(([k, t]) => chip('look.barbe', k, t, C.look.barbe === k)).join('')}</div></div>`}
     <div><span class="lbl">Corpulence</span><div class="chips">${BUILDS.map(([k, t]) => chip('look.corpulence', k, t, C.look.corpulence === k)).join('')}</div></div>
     <div><span class="lbl">Style</span><div class="chips">${STYLES.map(([k, t]) => chip('look.style', k, t, C.look.style === k)).join('')}</div></div>
-    <div><span class="lbl">Accessoires</span><div class="chips">${ACCS.map(([k, t]) => chip('acc', k, t, C.look.acc.includes(k))).join('')}</div></div>`;
+    <div><span class="lbl">Accessoires</span><div class="chips">${ACCS.map(([k, t]) => chip('acc', k, t, C.look.acc.includes(k))).join('')}</div></div>
+    <div><span class="lbl">Visage et silhouette</span><div class="formes">${FORMES.map(([k, t]) => `<label class="forme"><span>${t}</span><input type="range" min="-1" max="1" step="0.1" value="${fo[k]}" data-forme="${k}" aria-label="${t}"></label>`).join('')}</div>
+    <p class="hint">Visibles dans l’aperçu 3D (taille, nez, mâchoire, lèvres, joues).</p></div>`;
+  }
   return `<div><span class="lbl">Traits de caractère (2 max)</span><div class="chips">${Object.entries(TRAITS).map(([k, t]) => chip('trait', k, f ? t.f : t.nom, C.traits.includes(k))).join('')}</div>
     <p class="hint">${C.traits.map((k) => `${f ? TRAITS[k].f : TRAITS[k].nom} : ${TRAITS[k].desc.toLowerCase()}`).join(' · ') || 'Choisis jusqu’à deux traits.'}</p></div>
     <div><span class="lbl">Talent caché</span><div class="chips">${Object.entries(TALENTS).map(([k, t]) => chip('talent', k, t, C.talent === k)).join('')}</div>
@@ -260,6 +269,9 @@ function creatorSet(k, v) {
     C.look.acc = a.includes(v) ? a.filter((x) => x !== v) : [...a, v];
   } else if (k === 'trait') {
     C.traits = C.traits.includes(v) ? C.traits.filter((x) => x !== v) : [...C.traits, v].slice(-2);
+  } else if (k === 'preset') {
+    const p = PRESETS.find((x) => x[0] === v)[3](C.genre === 'f');
+    C.look = { ...C.look, ...p, acc: p.acc ?? C.look.acc };
   } else if (k.startsWith('look.')) C.look[k.slice(5)] = v;
   else C[k] = v;
   if (k === 'genre') {
@@ -281,8 +293,61 @@ function refreshCreator() {
   const sc = creatorScene();
   if (pv.dataset.sc !== sc) { pv.querySelector('#bg').innerHTML = sceneSVG(sc, { tod: 'soir', meteo: 'soleil' }); pv.dataset.sc = sc; }
   pv.querySelector('#pl').innerHTML = avatarSVG({ look: C.look, genre: C.genre, age: 24, outfit: C.look.style }, 'cr');
+  apercuMaj();
   form.innerHTML = creatorForm();
   form.scrollTop = top;
+}
+
+// Préréglages d'apparence : [clé, nom masculin, nom féminin, réglages(f)]
+const PRESETS = [
+  ['naturel', 'Naturel', 'Naturelle', (f) => ({ coiffure: f ? 'long' : 'court', style: 'casual', barbe: 'none', acc: [] })],
+  ['sport', 'Sportif', 'Sportive', (f) => ({ coiffure: f ? 'queue' : 'fade', style: 'sport', barbe: 'none', acc: [] })],
+  ['chic', 'Élégant', 'Élégante', (f) => ({ coiffure: f ? 'chignon' : 'court', style: 'chic', barbe: f ? 'none' : 'trois', acc: f ? ['boucles'] : [] })],
+  ['street', 'Street', 'Street', (f) => ({ coiffure: f ? 'tresses' : 'fade', style: 'street', barbe: f ? 'none' : 'bouc', acc: ['chaine'] })],
+  ['boheme', 'Bohème', 'Bohème', (f) => ({ coiffure: 'boucles', style: 'casual', barbe: f ? 'none' : 'barbe', acc: f ? ['boucles'] : ['lunettes'] })],
+];
+
+// Aperçu 3D : ouvert à la demande, suit chaque réglage, fermé en quittant l'éditeur
+async function basculerApercu() {
+  if (ap3dChargement) return;
+  if (ap3dEl) return fermerApercu(true);
+  ap3dEl = document.createElement('div');
+  ap3dEl.className = 'ap3d';
+  ap3dEl.innerHTML = `<div class="ap3d-msg">Chargement de l’aperçu 3D…</div><div class="ap3d-cadres"><button class="chip on" data-a="ap3dcadre" data-v="pied">En pied</button><button class="chip" data-a="ap3dcadre" data-v="visage">Visage</button></div>`;
+  ap3dChargement = true;
+  refreshPreviewBtn();
+  try {
+    const m = await import('./3d/apercu.js');
+    if (!ap3dEl) return;
+    ap3d = await m.creerApercu(ap3dEl, { base: import.meta.env.BASE_URL });
+    await ap3d.maj(apercuDef());
+    ap3dEl?.querySelector('.ap3d-msg')?.remove();
+  } catch (e) {
+    console.warn('Aperçu 3D indisponible :', e);
+    fermerApercu(true);
+    toast('Aperçu 3D indisponible sur cet appareil : l’éditeur 2D reste disponible.', 'err');
+  } finally {
+    ap3dChargement = false;
+  }
+}
+const apercuDef = () => ({ genre: C.genre, age: 24, look: JSON.parse(JSON.stringify(C.look)) });
+function apercuMaj() {
+  if (ap3d && C?.look) ap3d.maj(apercuDef()).catch((e) => console.warn('Aperçu 3D :', e));
+}
+function fermerApercu(rafraichir) {
+  ap3d?.dispose();
+  ap3d = null;
+  ap3dEl?.remove();
+  ap3dEl = null;
+  if (rafraichir && screen === 'creator') refreshPreviewBtn();
+}
+function refreshPreviewBtn() {
+  const pv = app.querySelector('.creator .preview');
+  if (!pv) return;
+  pv.classList.toggle('en3d', !!ap3dEl);
+  if (ap3dEl && ap3dEl.parentNode !== pv) pv.appendChild(ap3dEl);
+  const b = pv.querySelector('.ap3d-btn');
+  if (b) { b.textContent = ap3dEl ? 'Vue 2D' : 'Aperçu 3D'; b.classList.toggle('on', !!ap3dEl); b.setAttribute('aria-pressed', String(!!ap3dEl)); }
 }
 
 // ---------- Jeu ----------
@@ -592,6 +657,7 @@ function relHTML() {
 
 // ---------- Actions ----------
 function startLife(cfg) {
+  fermerApercu();
   const s = migrate3(migrate(createLife(cfg)));
   giveParentJobs(s);
   S = protect(s);
@@ -734,6 +800,7 @@ function handle0(a, v, el) {
       return renderGameShell();
     }
     case 'back':
+      fermerApercu();
       screen = 'title';
       return renderTitle();
     case 'ctab':
@@ -743,7 +810,17 @@ function handle0(a, v, el) {
       return creatorSet(el.dataset.k, v);
     case 'reroll':
       C = randomConfig();
-      return renderCreator();
+      renderCreator();
+      return apercuMaj();
+    case 'lookrand':
+      C.look = randomLook(C.genre, C.origine);
+      return refreshCreator();
+    case 'ap3d':
+      return basculerApercu();
+    case 'ap3dcadre':
+      ap3d?.cadrer(v);
+      ap3dEl?.querySelectorAll('[data-a="ap3dcadre"]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
+      return;
     case 'start':
       if (!C.prenom.trim() || !C.nom.trim()) {
         cTab = 'identite';
@@ -1142,9 +1219,15 @@ app.addEventListener('click', (e) => {
   handle(el.dataset.a, el.dataset.v, el);
 });
 app.addEventListener('input', (e) => {
+  if (screen === 'creator' && e.target.dataset.forme) {
+    // curseurs du visage : réglés en direct dans l'aperçu 3D, sans reconstruire le formulaire
+    C.look.forme = { ...formeDe(C.look), [e.target.dataset.forme]: Math.max(-1, Math.min(1, +e.target.value || 0)) };
+    return ap3d?.formes(C.look.forme);
+  }
   if (screen === 'creator' && e.target.dataset.k && e.target.tagName === 'INPUT') C[e.target.dataset.k] = e.target.value;
 });
 app.addEventListener('change', (e) => {
+  if (screen === 'creator' && e.target.dataset.forme) return apercuMaj(); // taille : personnage reconstruit
   if (screen === 'creator' && e.target.tagName === 'SELECT') creatorSet(e.target.dataset.k, e.target.value);
 });
 document.addEventListener('keydown', (e) => {

@@ -16,6 +16,14 @@ export const BEARDS = [['none', 'Aucune'], ['trois', '3 jours'], ['barbe', 'Barb
 export const BUILDS = [['mince', 'Mince', 0.9], ['normal', 'Normal', 1], ['costaud', 'Costaud', 1.14]];
 export const STYLES = [['street', 'Street'], ['casual', 'Casual'], ['chic', 'Chic'], ['sport', 'Sport']];
 export const ACCS = [['lunettes', 'Lunettes'], ['chaine', 'Chaîne'], ['boucles', "Boucles d'oreilles"], ['casquette', 'Casquette']];
+// Forme du visage et du corps (V2.1.5) : curseurs de l'éditeur, de -1 à 1 (0 = moyenne). En 3D, des clés de
+// forme du modèle (formeNez…) et l'échelle (taille) ; le 2D les ignore.
+export const FORMES = [['taille', 'Taille'], ['nez', 'Nez'], ['machoire', 'Mâchoire'], ['levres', 'Lèvres'], ['joues', 'Joues']];
+export const formeNeutre = () => ({ taille: 0, nez: 0, machoire: 0, levres: 0, joues: 0 });
+const borne = (x) => Math.round(Math.max(-1, Math.min(1, x)) * 10) / 10 || 0; // sans « -0 »
+// Aléatoire cohérent : centré sur la moyenne, les extrêmes restent rares
+export const randomForme = () => Object.fromEntries(FORMES.map(([k]) => [k, borne((rand() + rand() - 1) * 0.9)]));
+export const formeDe = (look) => ({ ...formeNeutre(), ...(look?.forme || {}) });
 export const FOULARDS = ['#4b3a78', '#1f2a44', '#7a2f45', '#2f5a4f', '#c9b9a6'];
 
 // Tenues : type de haut, couleurs, bas. Choisies selon le style, le métier ou la situation.
@@ -43,7 +51,7 @@ export const OUTFITS = {
 // Base neutre : on part de zéro, seul le genre change la coiffure de départ
 export const baseHair = (genre) => (genre === 'f' ? 'long' : 'court');
 export function baseLook(genre) {
-  return { peau: SKINS[2], coiffure: baseHair(genre), cheveuxC: '#2b1b11', foulardC: FOULARDS[0], yeux: '#3b2414', barbe: 'none', corpulence: 'normal', style: 'casual', acc: [] };
+  return { peau: SKINS[2], coiffure: baseHair(genre), cheveuxC: '#2b1b11', foulardC: FOULARDS[0], yeux: '#3b2414', barbe: 'none', corpulence: 'normal', style: 'casual', acc: [], forme: formeNeutre() };
 }
 
 const FEMALE_HAIR = ['long', 'queue', 'tresses', 'chignon', 'boucles', 'afro', 'court', 'foulard'];
@@ -68,6 +76,7 @@ export function randomLook(genre, origine) {
     corpulence: pick(['mince', 'normal', 'normal', 'costaud']),
     style: pick(STYLES)[0],
     acc: ACCS.filter(() => chance(0.18)).map((a) => a[0]).filter((a) => !(genre === 'h' && a === 'boucles' && chance(0.5))),
+    forme: randomForme(),
   };
 }
 
@@ -87,5 +96,7 @@ export function childLook(a, b, genre) {
     cheveuxC: chance(0.5) ? a.cheveuxC : src.cheveuxC,
     yeux: chance(0.5) ? a.yeux : src.yeux,
     coiffure: genre === 'f' ? pick(['long', 'queue', 'boucles', 'chignon']) : pick(['court', 'fade', 'boucles']),
+    // traits du visage hérités : moyenne des parents, avec un peu de hasard
+    forme: Object.fromEntries(FORMES.map(([k]) => [k, borne((formeDe(a)[k] + formeDe(src)[k]) / 2 + (rand() - 0.5) * 0.6)])),
   };
 }

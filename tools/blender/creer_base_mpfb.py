@@ -111,6 +111,27 @@ for nom, unites in EXPRESSIONS.items():
     nouvelle.value = 0.0
     for t in temporaires:
         corps.shape_key_remove(cles[t])
+# 2 bis. Formes du visage (V2.1.5, curseurs de l'éditeur) : une clé par curseur, réglée par le jeu entre -1 et 1
+# (influence négative = cible inverse). Uniquement des zones que ne recouvrent ni coiffures ni vêtements.
+CIBLES = os.path.join(DONNEES, "targets")
+FORMES = {
+    "formeNez": {"nose/nose-scale-horiz-incr": 0.4, "nose/nose-volume-incr": 0.25, "nose/nose-nostrils-width-incr": 0.25},
+    "formeMachoire": {"chin/chin-width-incr": 0.4, "chin/chin-bones-incr": 0.25},
+    "formeLevres": {"mouth/mouth-upperlip-volume-incr": 0.45, "mouth/mouth-lowerlip-volume-incr": 0.45},
+    "formeJoues": {"cheek/l-cheek-volume-incr": 0.35, "cheek/r-cheek-volume-incr": 0.35, "cheek/l-cheek-bones-incr": 0.2, "cheek/r-cheek-bones-incr": 0.2},
+}
+for nom, unites in FORMES.items():
+    for u, w in unites.items():
+        TargetService.load_target(corps, os.path.join(CIBLES, *u.split("/")) + ".target.gz", weight=w, name="tmp_" + u.split("/")[1])
+    cles = corps.data.shape_keys.key_blocks
+    poids = {"tmp_" + u.split("/")[1]: w for u, w in unites.items()}
+    temporaires = list(poids)
+    for k in cles:
+        k.value = poids.get(k.name, 0.0)
+    nouvelle = corps.shape_key_add(name=nom, from_mix=True)
+    nouvelle.value = 0.0
+    for tmp in temporaires:
+        corps.shape_key_remove(cles[tmp])
 print("Expressions :", [k.name for k in corps.data.shape_keys.key_blocks[1:]])
 
 # 3. Squelette Mixamo de MPFB, avec ses poids (placé grâce aux géométries d'aide : avant leur suppression)
@@ -180,6 +201,20 @@ if HABILLE:
         bm.free()
         print("Bermuda : jambes coupées à %.2f m" % COUPE)
     bpy.context.view_layer.objects.active = corps
+
+# 3 bis. Tige des chaussures cachée dans le bas du pantalon : supprimée (sinon elle traverse les jeans serrés)
+if HABILLE and "tenue" in ajouts and "chaussures" in ajouts:
+    import bmesh  # noqa: E402
+    ourlet = min(v.co.z for v in ajouts["tenue"].data.vertices)
+    if ourlet > 0.03:  # pantalon long (pas de jupe ni de short : l'ourlet est alors bien plus haut que les pieds)
+        if ourlet < 0.2:
+            bm = bmesh.new()
+            bm.from_mesh(ajouts["chaussures"].data)
+            haut = [f for f in bm.faces if all(v.co.z > ourlet + 0.02 for v in f.verts)]
+            bmesh.ops.delete(bm, geom=haut, context="FACES")
+            bm.to_mesh(ajouts["chaussures"].data)
+            bm.free()
+            print("Chaussures : %d faces cachées dans le pantalon retirées" % len(haut))
 
 # 3 ter. Géométries d'aide supprimées (sauf dents et langue, et yeux si pas d'habillage), ainsi que la peau
 # cachée sous les vêtements (groupes masqués par MPFB) : moins de triangles, pas de peau qui traverse le tissu

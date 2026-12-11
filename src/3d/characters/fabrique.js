@@ -5,13 +5,15 @@ import { Bibliotheque } from './bibliotheque.js';
 import { PersoGltf } from './persoGltf.js';
 import { accessoiresPour, coupe3d, modelePour, tenueDe } from './catalogue.js';
 
-export function creerFabrique(scene, { base = '/' } = {}) {
+// mode : modèle forcé (nom de TESTS, ou 'off') ; par défaut celui de l'adresse (?perso3d=…)
+export function creerFabrique(scene, { base = '/', mode } = {}) {
   const biblio = new Bibliotheque(scene);
   const bilan = { gltf: 0, procedural: 0, echecs: biblio.echecs };
   return {
     bilan,
-    async creer(mat, def, ombres) {
-      const m = modelePour(def);
+    // repli : false → null au lieu du personnage procédural (aperçu de l'éditeur)
+    async creer(mat, def, ombres, { repli = true } = {}) {
+      const m = mode === undefined ? modelePour(def) : modelePour(def, mode);
       if (m) {
         const coupe = coupe3d(tenueDe(def));
         const [modele, ...accessoires] = await Promise.all([
@@ -29,6 +31,7 @@ export function creerFabrique(scene, { base = '/' } = {}) {
           }
         }
       }
+      if (!repli) return null;
       bilan.procedural++;
       return new Perso(scene, mat, def, ombres);
     },
