@@ -4,6 +4,10 @@
 #
 #   blender --background personnage.blend --python tools/blender/studio_portrait.py -- --sortie docs/v2/captures/AAAA-MM-JJ-v2.1.2/ [--nom f_casual]
 #
+# Coiffures et barbes (V2.1.3) : --serie "court=coif_short02;barbe=barbe_pleine+coif_short02" rend chaque groupe
+# d'objets seul (les autres coif_*, barbe_*, chignon_* sont cachés), de face et de dos ; --ambiances golden,nuit
+# limite les lumières ; --cheveux #5b3a22 teinte les cheveux de l'aperçu (le jeu les teinte selon le personnage).
+#
 # Le fichier .blend n'est pas modifié (rien n'est enregistré). Rendu Eevee.
 import math
 import os
@@ -17,6 +21,8 @@ opt = lambda n, d=None: args[args.index(n) + 1] if n in args else d  # noqa: E73
 SORTIE = os.path.abspath(opt("--sortie", "studio"))
 NOM = opt("--nom", "perso")
 os.makedirs(SORTIE, exist_ok=True)
+SERIE = [(g.split("=")[0], g.split("=")[1].split("+")) for g in opt("--serie", "").split(";") if "=" in g]
+CHOIX_AMB = opt("--ambiances")
 
 sc = bpy.context.scene
 arm = next(o for o in sc.objects if o.type == "ARMATURE")
@@ -49,6 +55,54 @@ if mp and mp.node_tree:
         mix.inputs[7].default_value = (0.69, 0.4, 0.27, 1)  # #d9a782 en linéaire, approximatif
         nt.links.new(tex.outputs["Color"], mix.inputs[6])
         nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+
+# Aperçu des cheveux, barbes et foulard : teinte multipliée (textures gris clair dans le fichier)
+def teinter(mat, coul):
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF") if nt else None
+    if not bsdf:
+        return
+    src = bsdf.inputs["Base Color"].links[0].from_socket if bsdf.inputs["Base Color"].is_linked else None
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type, mix.blend_type = "RGBA", "MULTIPLY"
+    mix.inputs[0].default_value = 1.0
+    mix.inputs[7].default_value = coul
+    if src:
+        nt.links.new(src, mix.inputs[6])
+    else:
+        mix.inputs[6].default_value = bsdf.inputs["Base Color"].default_value
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    # Comme le jeu : mèches découpées au seuil 0,4 (alpha test) ; cheveux ras et poils de 3 jours fondus
+    if bsdf.inputs["Alpha"].is_linked and not mat.name.startswith(("cheveux_rase", "cheveux_poils")):
+        a = bsdf.inputs["Alpha"].links[0].from_socket
+        seuil = nt.nodes.new("ShaderNodeMath")
+        seuil.operation = "GREATER_THAN"
+        seuil.inputs[1].default_value = 0.4
+        nt.links.new(a, seuil.inputs[0])
+        nt.links.new(seuil.outputs[0], bsdf.inputs["Alpha"])
+
+
+def lin(h):
+    h = h.lstrip("#")
+    c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    return (*[x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c], 1)
+
+
+for m in bpy.data.materials:
+    if m.name.startswith(("cheveux", "sourcils")):
+        teinter(m, lin(opt("--cheveux", "#5b3a22")))
+    elif m.name.startswith("foulard"):
+        teinter(m, lin(opt("--foulard", "#7a2f45")))
+
+ACCESSOIRES = [o for o in sc.objects if o.name.startswith(("coif_", "barbe_", "chignon_"))]
+
+
+def montrer(noms):
+    for o in ACCESSOIRES:
+        cache = o.name not in noms
+        o.hide_render = cache
+        o.hide_viewport = cache
+
 
 # Objets du studio (supprimés de la scène en mémoire seulement)
 for o in [o for o in sc.objects if o.type in ("LIGHT", "CAMERA")]:
@@ -95,7 +149,31 @@ AMBIANCES = {
     "nuit": dict(monde=((0.18, 0.2, 0.36), 0.5), soleil=(0.35, (0.65, 0.72, 1.0), (2, -2, 4)), contre=(30, (0.5, 0.55, 0.9)), lampe=(260, (1.0, 0.72, 0.42))),
     "interieur": dict(monde=((0.35, 0.25, 0.18), 0.35), soleil=(0.0, (1, 1, 1), (0, 0, 5)), contre=(25, (1.0, 0.8, 0.6)), lampe=(420, (1.0, 0.76, 0.5))),
 }
+if SERIE:
+    a = AMBIANCES["golden"]
+    monde(*a["monde"])
+    e, c, p = a["soleil"]
+    lumiere("soleil", "SUN", e, c, Vector(p))
+    e, c = a["contre"]
+    lumiere("contre", "AREA", e, c, Vector((0.6, 1.4, haut + 0.5)), taille=1.2)
+    lumiere("face", "AREA", 40, (1.0, 0.9, 0.8), Vector((0.8, -1.6, haut + 0.3)), taille=1.0)
+    lumiere("dos", "AREA", 60, (1.0, 0.85, 0.7), Vector((-0.8, 1.8, haut + 0.4)), taille=1.0)
+    sc.render.resolution_x, sc.render.resolution_y = 600, 700
+    cam_data.lens = 70
+    for nom_g, objets in SERIE:
+        montrer(objets)
+        for vue, pos in (("face", (0.45, -1.05, haut + 0.06)), ("dos", (-0.5, 1.0, haut + 0.08))):
+            cam.location = Vector(pos)
+            viser(cam, Vector((0, -0.03 if vue == "face" else 0.0, haut - 0.03)))
+            sc.render.filepath = os.path.join(SORTIE, "%s-%s-%s.png" % (NOM, nom_g, vue))
+            bpy.ops.render.render(write_still=True)
+            print("Rendu :", sc.render.filepath)
+    sys.exit(0)
+if ACCESSOIRES:
+    montrer([o.name for o in ACCESSOIRES if not o.name.startswith(("barbe_",))][:1])
 for nom, a in AMBIANCES.items():
+    if CHOIX_AMB and nom not in CHOIX_AMB.split(","):
+        continue
     for o in [o for o in sc.objects if o.type == "LIGHT"]:
         bpy.data.objects.remove(o)
     monde(*a["monde"])

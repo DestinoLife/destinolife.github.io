@@ -23,7 +23,7 @@ const NB = OS.length;
 const _qp = new Quaternion(), _qi = new Quaternion(), _v = new Vector3(), _v2 = new Vector3();
 
 export class PersoGltf extends Corps {
-  constructor(scene, modele, def, ombres) {
+  constructor(scene, modele, def, ombres, accessoires = []) {
     const g = modele.gabarit;
     const ech = echelleAge(def.age, def.genre);
     super(def, { ech, kh: 1.07, age: def.age ?? 30 });
@@ -48,11 +48,12 @@ export class PersoGltf extends Corps {
     });
 
     this.meshes = racine.getChildMeshes(false);
+    this.accessoires = accessoires.map((a, i) => this.attacher(a, def.id + '|a' + i + '|', prefixe)).filter(Boolean);
     const look = def.look || {};
     const O = { ...(OUTFITS[def.outfit] || OUTFITS[look.style] || OUTFITS.casual), ...(def.tenue || {}) };
     const gris = (def.age ?? 30) > 55 ? Math.min(1, ((def.age ?? 30) - 55) / 22) : 0;
     const chev = Color3.Lerp(Color3.FromHexString(look.cheveuxC || '#2b1b11'), Color3.FromHexString('#cfcfd4'), gris).toLinearSpace();
-    const COUL = { peau: lin(look.peau || '#d9a782'), cheveux: chev, haut: lin(O.top || '#c0603f'), bas: lin(O.basC || '#34497d'), chaussures: lin(O.shoes || '#eeeeee') };
+    const COUL = { peau: lin(look.peau || '#d9a782'), cheveux: chev, haut: lin(O.top || '#c0603f'), bas: lin(O.basC || '#34497d'), chaussures: lin(O.shoes || '#eeeeee'), foulard: lin(look.foulardC || '#4b3a78') };
     const vus = new Set();
     for (const m of this.meshes) {
       m.isPickable = false;
@@ -62,13 +63,17 @@ export class PersoGltf extends Corps {
       for (const mat of mats) {
         if (!mat || vus.has(mat)) continue;
         vus.add(mat);
-        const nom = mat.name.slice(mat.name.startsWith(prefixe) ? prefixe.length : 0).toLowerCase();
+        const nom = mat.name.slice(mat.name.lastIndexOf('|') + 1).toLowerCase(); // sans le préfixe du personnage ou de l'accessoire
         // Transparence : mèches, sourcils et cils découpés (alpha test, sans tri coûteux) ; le reste opaque
         // (l'export depuis MPFB marque à tort les vêtements comme transparents)
         if ('transparencyMode' in mat) {
           const meches = /^(cheveux|hair|sourcils|brows|cils|lashes)/.test(nom);
-          mat.transparencyMode = meches ? 1 : 0; // 1 = ALPHATEST, 0 = OPAQUE
-          if (meches) { mat.alphaCutOff = 0.4; mat.useAlphaFromAlbedoTexture = true; mat.backFaceCulling = false; }
+          // Cheveux ras et barbe de 3 jours : voile fondu (les points de la texture deviennent une ombre de
+          // poils à distance, au lieu de scintiller en alpha test)
+          const voile = /^cheveux_(rase|poils)/.test(nom);
+          mat.transparencyMode = voile ? 2 : meches ? 1 : 0; // 2 = ALPHABLEND, 1 = ALPHATEST, 0 = OPAQUE
+          if (voile) { mat.useAlphaFromAlbedoTexture = true; mat.alpha = 1; }
+          else if (meches) { mat.alphaCutOff = 0.4; mat.useAlphaFromAlbedoTexture = true; mat.backFaceCulling = false; }
           else mat.alpha = 1;
           // Vernis gardé seulement sur les yeux (cornée brillante, reflets) : ailleurs il fait « plastique »
           if (mat.clearCoat) mat.clearCoat.isEnabled = /^(yeux|eyes)/.test(nom);
@@ -90,6 +95,37 @@ export class PersoGltf extends Corps {
     // Tampons réutilisés à chaque image
     this.G = Array.from({ length: NB }, () => new Quaternion());
     this.Wg = g.entrees.map(() => new Quaternion());
+  }
+
+  // Accessoire (coiffure, barbe) exporté avec le même squelette que le corps : ses maillages sont rattachés au
+  // squelette du personnage (mêmes os, même ordre), puis la copie de squelette de l'accessoire est jetée.
+  attacher(acc, pa, pb) {
+    const inst = acc.container.instantiateModelsToScene((n) => pa + n, true, { doNotInstantiate: true });
+    const jeter = () => {
+      for (const n of inst.rootNodes) n.dispose(false, true);
+      for (const s of inst.skeletons) s.dispose();
+      for (const a of inst.animationGroups) a.dispose();
+    };
+    const sq = this.inst.skeletons[0], sa = inst.skeletons[0];
+    const ref = this.meshes.find((m) => m.skeleton === sq);
+    const noms = (s, p) => s.bones.map((b) => (b.name.startsWith(p) ? b.name.slice(p.length) : b.name)).join();
+    if (!sq || !sa || !ref || noms(sa, pa) !== noms(sq, pb)) {
+      console.warn('Accessoire 3D ignoré (squelette différent) :', acc.url);
+      jeter();
+      return null;
+    }
+    const pris = inst.rootNodes[0].getChildMeshes(false).filter((m) => m.getTotalVertices() > 0);
+    for (const m of pris) {
+      if (m.skeleton) m.skeleton = sq;
+      m.parent = ref.parent;
+      m.position.copyFrom(ref.position);
+      if (ref.rotationQuaternion) m.rotationQuaternion = ref.rotationQuaternion.clone();
+      else m.rotation.copyFrom(ref.rotation);
+      m.scaling.copyFrom(ref.scaling);
+      this.meshes.push(m);
+    }
+    jeter();
+    return pris;
   }
 
   hauteurYeux() { return this.root.position.y + (this.gabarit.yeux - this.assis * 0.46) * this.B.ech; }

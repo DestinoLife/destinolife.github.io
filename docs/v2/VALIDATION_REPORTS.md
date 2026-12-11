@@ -36,6 +36,37 @@ Défauts restants (signalés, non masqués) :
 
 ---
 
+## V2.1.3 Coiffures et barbes (11 décembre 2026)
+
+**Verdict : critères techniques remplis, passe artistique partielle.** Les 10 coiffures du jeu (`HAIRSTYLES`, plus « chauve ») et les 4 barbes (`BEARDS`) existent en 3D et suivent le personnage : `look.coiffure` et `look.barbe` choisissent les fichiers, qui ne dépendent plus du style vestimentaire.
+
+**Architecture**
+- Chaque coiffure et chaque barbe est un petit `.glb` séparé (`public/3d/personnages/coiffures/`, `barbes/`), exporté avec le squelette complet du corps.
+- Le jeu rattache ses maillages au squelette du personnage (`PersoGltf.attacher`, mêmes os dans le même ordre, sinon accessoire ignoré) : aucune variante à multiplier.
+- Les corps (8 variantes) sont maintenant exportés sans cheveux.
+
+**Sources**
+- Court, dégradé, long, queue-de-cheval et tresses : coiffures MakeHuman (CC0), ajustées par MPFB.
+- Rasé, foulard, chignon, afro, bouclé et les 4 barbes : créations originales (`tools/blender/accessoires_tete.py`). Ce sont des coques construites sur le corps, coupées le long d'une courbe lisse. Le foulard, l'afro, le bouclé et la calotte du chignon sont des enveloppes régulières, sans repli possible. Les textures sont générées par le script : points, mèches, boucles avec relief, plis du tissu.
+- Les barbes reçoivent les expressions du visage (`jawOpen`, `mouthSmile`…) : elles suivent la bouche quand le personnage parle.
+
+| Vérification | Résultat |
+|---|---|
+| 25 personnages de la galerie (`node scripts/galerie-coiffures.mjs`), chaque coiffure F et H, chaque barbe | ✔ 25/25 en glTF, accessoires rattachés, 0 échec, 0 erreur |
+| Rien ne flotte ni ne traverse : marche, assis en parlant, tête tournée (cheveux longs, foulard, tresses, chignon, barbe, bouc) | ✔ captures `captures/2026-12-11-v2.1.3-coiffures/*-marche.jpg`, `*-assis.jpg` |
+| Lisibles de loin, teintées par `look.cheveuxC` (et `foulardC`) | ✔ silhouettes distinctes ; cheveux ras et barbe de 3 jours en voile fondu (pas de scintillement) |
+| Poids | 70 à 440 Ko par coiffure, 70 à 105 Ko par barbe (squelette compris) |
+
+Défauts connus :
+- Coiffures MakeHuman semi-réalistes (cartes de mèches) : à côté des créations originales, le rendu reste hétérogène.
+- L'afro et le bouclé ont une silhouette en champignon, trop régulière.
+- La calotte du chignon est un peu « bonnet » à l'arrière.
+- La moustache est très nette sur cheveux noirs.
+- Les personnages glTF ne sont toujours pas activés pour les joueurs (V2.1.7, appels de dessin).
+- Une vraie passe de mèches sculptées à la main reste à faire, si l'équipe veut aller plus loin.
+
+---
+
 ## V2.1.3 et V2.1.4 : personnages habillés (10 décembre 2026)
 
 | Vérification | Résultat |

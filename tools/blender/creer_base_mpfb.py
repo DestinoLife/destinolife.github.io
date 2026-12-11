@@ -33,7 +33,9 @@ def option(nom, defaut=None):
 
 GENRE = option("--genre", "f")
 SORTIE = option("--sortie")
-if GENRE not in ("f", "h") or not SORTIE:
+# --coiffures DOSSIER : exporte à part chaque coiffure (V2.1.3), rattachée au même squelette que le corps
+COIFFURES_DIR = option("--coiffures")
+if GENRE not in ("f", "h") or not (SORTIE or COIFFURES_DIR):
     print("Usage : ... -- --genre f|h --sortie fichier.glb [--blend fichier.blend] [--forcer]")
     sys.exit(2)
 
@@ -42,7 +44,7 @@ if not addon_utils.enable("bl_ext.blender_org.mpfb", default_set=True, persisten
     sys.exit(1)
 from bl_ext.blender_org.mpfb.services.humanservice import HumanService  # noqa: E402
 from bl_ext.blender_org.mpfb.services.targetservice import TargetService  # noqa: E402
-from exporter_personnage import exporter  # noqa: E402
+from exporter_personnage import exporter, exporter_objets  # noqa: E402
 
 DONNEES = os.path.join(os.path.dirname(sys.modules["bl_ext.blender_org.mpfb"].__file__), "data")
 
@@ -124,6 +126,15 @@ TENUES = {
     "h": {"tenue": "male_casualsuit03", "chaussures": "shoes02", "cheveux": "short02", "sourcils": "eyebrow002"},
 }
 CHOIX = {k: option("--" + k, v) for k, v in TENUES[GENRE].items()}
+if COIFFURES_DIR:
+    CHOIX["cheveux"] = "aucun"
+# Coiffures du jeu (src/data/look.js, HAIRSTYLES) → coiffure MakeHuman (CC0). Rasé, foulard, chignon, afro et
+# bouclé sont des créations originales (accessoires_tete.py) ; « chauve » n'a pas de fichier.
+COIFFURES = {
+    "f": {"court": "bob01", "fade": "short03", "long": "long01", "queue": "ponytail01", "tresses": "braid01"},
+    "h": {"court": "short02", "fade": "short01", "long": "long01", "queue": "ponytail01", "tresses": "braid01"},
+}
+coif_objs = {}  # coiffure MakeHuman → objet
 ajouts = {}  # nom de convention du matériau → objet
 if HABILLE:
     from bl_ext.blender_org.mpfb.services.assetservice import AssetService  # noqa: E402
@@ -136,12 +147,23 @@ if HABILLE:
     for conv, typ, dossier, nom in [("tenue", "Clothes", "clothes", CHOIX["tenue"]), ("chaussures", "Clothes", "clothes", CHOIX["chaussures"]),
                                     ("cheveux", "Hair", "hair", CHOIX["cheveux"]), ("sourcils", "Eyebrows", "eyebrows", CHOIX["sourcils"]),
                                     ("cils", "Eyelashes", "eyelashes", "eyelashes01"), ("yeux", "Eyes", "eyes", "low-poly")]:
+        if nom == "aucun":
+            continue
         o = HumanService.add_mhclo_asset(chemin(dossier, nom), corps, asset_type=typ, subdiv_levels=0, material_type="MAKESKIN")
         o.name = conv + "_" + GENRE
         for m in o.modifiers:
             if m.type == "SUBSURF":
                 o.modifiers.remove(m)
         ajouts[conv] = o
+    if COIFFURES_DIR:
+        for nom in sorted(set(COIFFURES[GENRE].values())):
+            o = HumanService.add_mhclo_asset(chemin("hair", nom), corps, asset_type="Hair", subdiv_levels=0, material_type="MAKESKIN")
+            o.name = "coif_" + nom
+            for m in o.modifiers:
+                if m.type == "SUBSURF":
+                    o.modifiers.remove(m)
+            coif_objs[nom] = o
+        print("Coiffures ajustées :", ", ".join(coif_objs))
     print("Habillage :", {k: CHOIX.get(k, "") for k in ajouts})
     bpy.context.view_layer.objects.active = corps
 
@@ -363,7 +385,7 @@ def eclaircir(img):
         px[k * 4] = px[k * 4 + 1] = px[k * 4 + 2] = v
     img.pixels[:] = px
     img.update()
-for conv, o in ajouts.items():
+for conv, o in list(ajouts.items()) + [("cheveux", c) for c in coif_objs.values()]:
     for i, slot in enumerate(o.material_slots):
         if not slot.material:
             continue
@@ -401,7 +423,27 @@ for conv, o in ajouts.items():
 # 6. Lissage des normales et export
 for p in corps.data.polygons:
     p.use_smooth = True
+# 6 bis. Coiffures et barbes originales (V2.1.3) : rasé, foulard, chignon, bouclé, barbes (accessoires_tete.py)
+originaux = {}
+if COIFFURES_DIR:
+    import accessoires_tete  # noqa: E402
+    _, originaux = accessoires_tete.creer(corps, ajouts["yeux"], GENRE, reporter, [o for k, o in ajouts.items() if k == "tenue"])
+    print("Créations originales :", ", ".join("%s (%d tri.)" % (k, sum(len(o.data.polygons) for o in v)) for k, v in originaux.items()))
 if option("--blend"):
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(option("--blend")))
-ok = exporter(SORTIE, forcer="--forcer" in args)
+ok = True
+if SORTIE:
+    ok = exporter(SORTIE, forcer="--forcer" in args)
+if COIFFURES_DIR:
+    for c in coif_objs.values():
+        c.hide_set(True)
+    for cle, nom in COIFFURES[GENRE].items():
+        if cle not in originaux:
+            exporter_objets(os.path.join(COIFFURES_DIR, "%s_%s.glb" % (GENRE, cle)), squelette, [coif_objs[nom]])
+    for cle, objets in originaux.items():
+        barbe = cle in ("trois", "barbe", "moustache", "bouc")
+        dossier = os.path.join(COIFFURES_DIR, "..", "barbes") if barbe else COIFFURES_DIR
+        exporter_objets(os.path.normpath(os.path.join(dossier, "%s_%s.glb" % (GENRE, cle))), squelette, objets)
+        for o in objets:
+            o.hide_set(True)
 sys.exit(0 if ok else 1)

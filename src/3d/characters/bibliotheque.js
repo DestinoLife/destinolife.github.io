@@ -34,12 +34,13 @@ export class Bibliotheque {
     this.echecs = [];
   }
 
-  charger(url) {
-    if (!this.cache.has(url)) this.cache.set(url, this._charger(url));
+  // analyse : false pour un accessoire (coiffure…) qui n'a pas à être animé seul
+  charger(url, { analyse = true } = {}) {
+    if (!this.cache.has(url)) this.cache.set(url, this._charger(url, analyse));
     return this.cache.get(url);
   }
 
-  async _charger(url) {
+  async _charger(url, analyse) {
     enregistrerGltf();
     let abandon = false, minuteur;
     const chargement = LoadAssetContainerAsync(url, this.scene, { pluginExtension: '.glb' }).then((c) => {
@@ -49,7 +50,7 @@ export class Bibliotheque {
     const delai = new Promise((_, non) => { minuteur = setTimeout(() => non(new Error('délai dépassé')), this.delai); });
     try {
       const container = await Promise.race([chargement, delai]);
-      const gabarit = analyser(container);
+      const gabarit = analyse ? analyser(container) : null;
       return { url, container, gabarit };
     } catch (e) {
       abandon = true;

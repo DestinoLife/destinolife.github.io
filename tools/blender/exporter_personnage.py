@@ -32,6 +32,25 @@ def exporter(sortie, collection=None, forcer=False):
     for o in [arm] + maillages:
         o.select_set(True)
     bpy.context.view_layer.objects.active = arm
+    ecrire(sortie)
+    print("Étape suivante : node scripts/verifier-glb.mjs %s" % sortie)
+    return True
+
+
+def exporter_objets(sortie, arm, objets):
+    """Exporte un accessoire (coiffure, barbe) : le squelette complet + ses maillages, sans vérification de corps.
+    Le jeu le rattache au squelette du personnage (mêmes os, même ordre, même pose de repos)."""
+    if bpy.context.object and bpy.context.object.mode != "OBJECT":
+        bpy.ops.object.mode_set(mode="OBJECT")
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in [arm] + list(objets):
+        o.hide_set(False)
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    ecrire(sortie)
+
+
+def ecrire(sortie):
     os.makedirs(os.path.dirname(os.path.abspath(sortie)), exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=os.path.abspath(sortie),
@@ -54,8 +73,6 @@ def exporter(sortie, collection=None, forcer=False):
         export_lights=False,
     )
     print("Exporté : %s (%.0f Ko)" % (sortie, os.path.getsize(sortie) / 1024))
-    print("Étape suivante : node scripts/verifier-glb.mjs %s" % sortie)
-    return True
 
 
 if __name__ == "__main__":

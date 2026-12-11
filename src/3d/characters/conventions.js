@@ -46,6 +46,7 @@ export const TEINTES_MATERIAUX = {
   haut: ['haut', 'top', 'shirt'],
   bas: ['bas', 'pants', 'bottom'],
   chaussures: ['chaussures', 'shoes'],
+  foulard: ['foulard', 'scarf'],
 };
 
 // Budgets d'un personnage (docs/v2/PERFORMANCE_BUDGET.md)

@@ -14,8 +14,26 @@ export const TESTS = {
   mannequin: { url: '3d/test/mannequin.glb', genres: ['f', 'h'], ages: [16, 120] },
   echec: { url: '3d/test/introuvable.glb', genres: ['f', 'h'], ages: [16, 120] },
   // Corps de base MPFB (tools/blender/creer_base_mpfb.py), avant validation artistique
-  mpfb: { url: '3d/personnages/adulte_{genre}_{style}.glb', genres: ['f', 'h'], ages: [16, 120] },
+  mpfb: {
+    url: '3d/personnages/adulte_{genre}_{style}.glb', genres: ['f', 'h'], ages: [16, 120],
+    // Coiffures à part (V2.1.3), rattachées au squelette du corps : une par coiffure du jeu (HAIRSTYLES)
+    coiffure: '3d/personnages/coiffures/{genre}_{coiffure}.glb',
+    coiffures: ['court', 'fade', 'boucles', 'afro', 'long', 'queue', 'tresses', 'chignon', 'rase', 'foulard'],
+    // Barbes (BEARDS), personnages masculins
+    barbe: '3d/personnages/barbes/{genre}_{barbe}.glb',
+    barbes: ['trois', 'barbe', 'moustache', 'bouc'],
+  },
 };
+
+// Accessoires du personnage pour ce modèle (chemins relatifs à public/) : coiffure selon look.coiffure
+// (« chauve » : aucune), barbe selon look.barbe
+export function accessoiresPour(m, def) {
+  const res = [], coif = def.look?.coiffure, barbe = def.look?.barbe;
+  const remplir = (u) => u.replace('{genre}', def.genre).replace('{coiffure}', coif).replace('{barbe}', barbe);
+  if (m?.coiffure && m.coiffures.includes(coif) && (coif !== 'foulard' || def.genre === 'f')) res.push(remplir(m.coiffure));
+  if (m?.barbe && def.genre === 'h' && m.barbes.includes(barbe)) res.push(remplir(m.barbe));
+  return res;
+}
 
 // Mode demandé par l'adresse : 'off' force le procédural, un nom de TESTS force ce modèle
 export function modeDemande() {
