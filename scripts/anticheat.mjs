@@ -689,7 +689,7 @@ test('EP-1', 'naître en 1950 : pas d’anachronisme (vidéos, crypto, applis), 
   const s = life2.migrate3(eco.migrate(createLife(cfg, { age: 0 })));
   s.queue = []; s.current = null;
   if (epoque.anneeDe(s) !== 1950) return `année ${epoque.anneeDe(s)}`;
-  let phase2008 = null, crypto = false, video = true;
+  let phase2008 = null, crypto = false, video = null; // null : vie terminée avant 1975, rien à juger
   for (let y = 0; y < 62 && s.vivant; y++) {
     flow.ageUp(s);
     for (let g = 0; g < 10 && (s.current || s.result); g++) {
@@ -703,7 +703,7 @@ test('EP-1', 'naître en 1950 : pas d’anachronisme (vidéos, crypto, applis), 
   }
   const lune = s.log.some((l) => /📰 1969/.test(l.txt));
   if (crypto) return 'événement crypto avant 2013';
-  if (video) return 'vidéos en ligne possibles en 1975';
+  if (video === true) return 'vidéos en ligne possibles en 1975';
   if (!lune && s.log.length > 30) return 'repère de 1969 absent du journal';
   return phase2008 === null || phase2008 === 'krach' ? true : `phase en 2008 : ${phase2008}`;
 });
