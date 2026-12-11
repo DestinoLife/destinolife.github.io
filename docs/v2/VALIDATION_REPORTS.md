@@ -48,13 +48,45 @@ Erreurs commises puis corrigées pendant le chantier, toutes vues sur capture :
 Défauts et limites :
 - **Budget d'appels de la scène dépassé, même sans personnages modélisés** : 126 à 145 en qualité moyenne (budget 130) et 123 à 142 en qualité basse (budget 100). Le décor est en cause, pas les personnages. À traiter dans le chantier du décor (fusion, instances).
 - **Mémoire JS : 200 Mo avec les modèles, contre 90 à 100 Mo en procédural.** Babylon garde en mémoire les cibles de forme de chaque fichier distinct, environ 12 Mo par corps. Elles sont partagées entre les copies d'un même modèle. Piste : retirer les normales des cibles ou limiter le nombre de modèles différents chargés.
-- **Pas de KTX2.** Il faut l'encodeur KTX-Software (absent de cette machine) et les décodeurs KTX2 de Babylon, qui ne sont pas fournis par npm. Les deux sont à télécharger avec l'accord de l'équipe. Les textures restent en WebP : légères à télécharger, mais non compressées en mémoire graphique (≈ 27 Mo par modèle distinct avec les mipmaps).
+- ~~Pas de KTX2~~ : fait le même jour, voir « Suite : KTX2 et activation » ci-dessous.
 - Pas de LOD de triangles (inutile, mesuré ci-dessus) ; le seul niveau de détail est le masquage des petits détails au loin.
 - Aucun téléphone réel mesuré ; « qualité basse » tourne sur la carte du PC.
-- Personnages modélisés **toujours non activés pour les joueurs** (`MODELES = []`) : l'activation est une décision d'équipe.
+- ~~Personnages modélisés non activés pour les joueurs~~ : activés le même jour, voir ci-dessous.
 - Une discussion de la capture standard ne s'est pas ouverte (`discussion.jpg` montre la rue) : capture à refaire, non liée à l'optimisation.
 
 **Verdict : objectifs d'optimisation atteints pour les personnages (3 matériaux, −52 % de poids, +20 appels au lieu de +75), sans différence visible. Budgets de la scène et mesure sur téléphone encore à faire.**
+
+### Suite : KTX2 et activation pour les joueurs (11 décembre 2026)
+
+Méthode :
+- **Encodeur** : KTX-Software 4.4.2 (Khronos), installateur officiel du dépôt GitHub KhronosGroup/KTX-Software, signature Authenticode « The Khronos Group Inc » vérifiée, installé dans `C:/Program Files/KTX-Software` (variable `KTX` pour un autre chemin). Outil de développement seulement : rien n'est publié.
+- **Conversion** dans `tools/optimiser-personnages.mjs` (`ktx create`) : couleurs (atlas du corps, cils et sourcils, yeux) en ETC1S/BasisLZ sRGB, normales en UASTC linéaire + zstd, mipmaps générées. Extension `KHR_texture_basisu` requise. Sans encodeur, l'optimiseur garde le WebP et le signale.
+- **Décodeurs** : `babylon.ktx2Decoder.js` et transcodeurs Basis/UASTC/zstd de Babylon 9.36.0 (669 Ko), copiés dans `public/3d/decodeurs/ktx2/` par `tools/telecharger-decodeurs-ktx2.mjs`. `KhronosTextureContainer2.URLConfig` pointe dessus (`characters/bibliotheque.js`) : aucun appel au CDN de Babylon pendant la partie.
+- **Activation** : `MODELES = TESTS.mpfb` (`characters/catalogue.js`). Les joueurs voient les corps MPFB par défaut. Nouveau réglage « Personnages : Détaillés / Simples (plus léger) » dans les réglages du quartier (appliqué à la prochaine ouverture) ; « Simples » ne télécharge aucun `.glb`. `?perso3d=off` reste disponible.
+
+Mesures (même PC, Intel intégré, 1080p, Edge sans fenêtre, qualité moyenne, 11 personnages modélisés) :
+
+| | Poids des 91 fichiers | Images/s | Appels de dessin | Mémoire JS |
+|---|---|---|---|---|
+| WebP (V2.1.7) | 26,1 Mo | 51 à 66 | 149 à 164 | ≈ 200 Mo |
+| KTX2 | 33,3 Mo (textures 18 Mo) | 55,6 à 64,6 (1re mesure 48 à 57, machine occupée) | 149 à 164 | 201 à 217 Mo |
+| Procéduraux, même session | aucun | 58,9 à 68,3 | 126 à 145 | — |
+
+- Format reçu par la carte graphique, relevé dans Babylon (`scripts/verifier-reseau-3d.mjs`) : **BC7 pour les 64 textures KTX2**, soit 1 octet par pixel au lieu de 4. Calcul à partir de ce format : ≈ 32 Mo de mémoire graphique par modèle distinct en RGBA (atlas 2048², normales 1024², poils, yeux, mipmaps comprises) → ≈ 8 Mo en BC7. Non mesuré directement : le navigateur n'expose pas la mémoire graphique.
+- Le téléchargement grossit de 7 Mo sur l'ensemble (ETC1S/UASTC compressent moins que WebP) ; un joueur ne charge que les modèles présents, environ 10 à 12 fichiers.
+
+Contrôles :
+- `galerie-vetements` 36/36, `galerie-ages` sans échec ; planche `captures/2026-12-11-v2.1.7-ktx2/comparaison.jpg` : couleurs, visages, cils et cheveux identiques au WebP à l'œil.
+- `scripts/verifier-reseau-3d.mjs` (nouveau) : en développement et sur le build de production (`vite preview`), 11 à 12 `.glb`, décodeurs meshopt et KTX2 servis par le site, **aucune requête hors du site** (hors polices Google de l'interface 2D), aucune erreur, aucun repli.
+- `npm run verifier-3d` 40/40 : le test « catalogue vide » devient « par défaut : personnages modélisés chargés, aucun repli » et « personnages simples : aucun .glb téléchargé ».
+- anticheat 58/58, sim ×3 sans avertissement, build OK (`dist/3d/decodeurs/ktx2/` présent).
+
+Défauts et limites :
+- Toujours aucun téléphone réel mesuré : sur mobile, Babylon transcodera en ASTC ou ETC2 selon la puce, non vérifié.
+- Mémoire JS inchangée (≈ 200 Mo, cibles de forme) : KTX2 ne joue que sur la mémoire graphique.
+- Budget d'appels de la scène toujours dépassé à cause du décor.
+
+**Verdict : KTX2 installé et actif (BC7 sur PC), décodeurs hébergés, personnages modélisés activés avec un repli « Simples ». Mesure sur téléphone toujours à faire.**
 
 ---
 

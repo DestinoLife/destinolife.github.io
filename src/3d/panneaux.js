@@ -38,7 +38,8 @@ export function creerPanneaux(racine, { tactile, dev, controle, monde, col, pers
       ${ligne('Réduire les mouvements', `<input type="checkbox" data-r="calme" ${R.calme ? 'checked' : ''}>`)}
       ${ligne('Taille du texte', choix('texte', R.texte, [[1, 'Normale'], [1.15, 'Grande'], [1.3, 'Très grande']]))}
       ${ligne('Qualité graphique', choix('qualite', R.qualite, [['auto', 'Automatique'], ['bas', 'Économe'], ['moyen', 'Équilibrée'], ['haut', 'Élevée']]))}
-      <p class="q-p-note">La qualité graphique s’applique à la prochaine ouverture du quartier. Ces réglages restent sur cet appareil.</p>
+      ${ligne('Personnages', choix('personnages', R.personnages, [['modeles', 'Détaillés'], ['simples', 'Simples (plus léger)']]))}
+      <p class="q-p-note">La qualité graphique et les personnages s’appliquent à la prochaine ouverture du quartier. Ces réglages restent sur cet appareil.</p>
       <button data-p="defaut-reglages" class="q-p-lien">Réglages par défaut</button>`,
     carte: () => `${titre('Le quartier', true)}<div class="q-p-carte"><svg viewBox="${BORNES.x0} ${BORNES.z0} ${BORNES.x1 - BORNES.x0} ${BORNES.z1 - BORNES.z0}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Carte du quartier ; clique pour y aller">${fond}<g class="q-p-gens"></g></svg></div><p class="q-p-note">${tactile ? 'Touche' : 'Clique'} un endroit de la carte pour y aller.</p>`,
   };

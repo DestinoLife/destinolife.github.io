@@ -5,6 +5,7 @@ import { LoadAssetContainerAsync, RegisterSceneLoaderPlugin } from '@babylonjs/c
 import { GLTFFileLoaderMetadata } from '@babylonjs/loaders/glTF/glTFFileLoader.metadata';
 import { registerBuiltInGLTFExtensions } from '@babylonjs/loaders/glTF/2.0/Extensions/dynamic';
 import { MeshoptCompression } from '@babylonjs/core/Meshes/Compression/meshoptCompression';
+import { KhronosTextureContainer2 } from '@babylonjs/core/Misc/khronosTextureContainer2';
 import { analyser } from './correspondance.js';
 
 // Seul le chargeur glTF 2.0 est enregistré ; son code n'est téléchargé qu'au premier modèle demandé
@@ -31,7 +32,19 @@ export class Bibliotheque {
   // base : adresse du site ; le décodeur de la géométrie compressée (meshopt, V2.1.7) est servi avec le jeu
   // (public/3d/decodeurs, copié par tools/optimiser-personnages.mjs) au lieu du CDN de Babylon
   constructor(scene, { delai = 12000, base = '/' } = {}) {
-    MeshoptCompression.Configuration = { decoder: { url: new URL(base + '3d/decodeurs/meshopt_decoder.js', location.href).href } };
+    const url = (f) => new URL(base + '3d/decodeurs/' + f, location.href).href;
+    MeshoptCompression.Configuration = { decoder: { url: url('meshopt_decoder.js') } };
+    // Textures KTX2 (KHR_texture_basisu) : décodeur et transcodeurs servis avec le jeu
+    // (tools/telecharger-decodeurs-ktx2.mjs), jamais pris sur le CDN de Babylon
+    const t = (f) => url('ktx2/ktx2Transcoders/1/' + f);
+    Object.assign(KhronosTextureContainer2.URLConfig, {
+      jsDecoderModule: url('ktx2/babylon.ktx2Decoder.js'),
+      wasmUASTCToASTC: t('uastc_astc.wasm'), wasmUASTCToBC7: t('uastc_bc7.wasm'),
+      wasmUASTCToRGBA_UNORM: t('uastc_rgba8_unorm_v2.wasm'), wasmUASTCToRGBA_SRGB: t('uastc_rgba8_srgb_v2.wasm'),
+      wasmUASTCToR8_UNORM: t('uastc_r8_unorm.wasm'), wasmUASTCToRG8_UNORM: t('uastc_rg8_unorm.wasm'),
+      jsMSCTranscoder: t('msc_basis_transcoder.js'), wasmMSCTranscoder: t('msc_basis_transcoder.wasm'),
+      wasmZSTDDecoder: url('ktx2/zstddec.wasm'),
+    });
     this.scene = scene;
     this.delai = delai;
     this.cache = new Map();

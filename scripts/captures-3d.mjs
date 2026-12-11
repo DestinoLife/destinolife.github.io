@@ -23,11 +23,13 @@ const lancement = { headless: true, args: ['--use-angle=swiftshader', '--enable-
 if (/[\\/]/.test(NAV)) lancement.executablePath = NAV; else lancement.channel = NAV;
 const nav = await chromium.launch(lancement);
 
-async function ouvrir({ perso = PERSO, qualite = QUALITE, mobile = false } = {}) {
+async function ouvrir({ perso = PERSO, qualite = QUALITE, mobile = false, reglages = null } = {}) {
   const ctx = await nav.newContext(mobile
     ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
     : { viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
+  // Réglages 3D de l'appareil posés avant le chargement (ex. personnages simples)
+  if (reglages) await page.addInitScript((r) => localStorage.setItem('destino.reglages3d', JSON.stringify(r)), reglages);
   const erreurs = [];
   page.on('pageerror', (e) => erreurs.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });
@@ -47,7 +49,7 @@ async function ouvrir({ perso = PERSO, qualite = QUALITE, mobile = false } = {})
 
 const attendre = (page, ms) => page.waitForTimeout(ms);
 // Appels de dessin lus dans le compteur du mode dev (mis à jour toutes les 1,2 s)
-const appels = async (page) => { await attendre(page, 6000); return page.evaluate(() => +((document.querySelector('.q-dev')?.textContent.match(/(\d+) appels/) || [])[1] ?? NaN)); };
+const appels = async (page) => { await attendre(page, 6000); return page.evaluate(() => window.destino3d.instru?.drawCallsCounter.current ?? NaN); }; // compteur Babylon (V2.1.7)
 async function heure(page, h, meteo = 'clair') {
   await page.evaluate(([h, m]) => { const A = window.destino3d.amb.A; A.heure = h; A.meteo = m; }, [h, meteo]);
   await attendre(page, 2500); // transitions de lumière et de pluie
@@ -134,12 +136,21 @@ const verif = (nom, ok, detail = '') => { resultats.push({ nom, ok }); console.l
 
 async function verifications() {
   // Qualité basse : rendu logiciel plus rapide ; les tests ne dépendent pas des effets visuels
-  // 1. Sans modèle au catalogue : aucun fichier glTF téléchargé, tout le monde procédural
+  // 1. Par défaut (V2.1.7) : personnages modélisés pour tous, sans échec ni erreur
   {
     const { ctx, page, erreurs, glb } = await ouvrir({ perso: '', qualite: 'bas' });
     const b = await page.evaluate(() => ({ ...window.destino3d.fab.bilan, echecs: window.destino3d.fab.bilan.echecs.length }));
-    verif('Catalogue vide : personnages procéduraux, aucun .glb téléchargé', b.gltf === 0 && glb.length === 0 && b.echecs === 0, `${b.procedural} procéduraux, ${glb.length} .glb`);
-    verif('Catalogue vide : aucune erreur dans la page', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
+    verif('Par défaut : personnages modélisés chargés, aucun repli', b.gltf > 0 && b.procedural === 0 && b.echecs === 0, `${b.gltf} modélisés, ${glb.length} .glb`);
+    verif('Par défaut : aucune erreur dans la page', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
+    console.log(`  (info) appels de dessin, personnages modélisés : ${await appels(page)}`);
+    await ctx.close();
+  }
+  // 1 bis. Réglage « Personnages : simples » : aucun fichier glTF téléchargé, tout le monde procédural
+  {
+    const { ctx, page, erreurs, glb } = await ouvrir({ perso: '', qualite: 'bas', reglages: { personnages: 'simples' } });
+    const b = await page.evaluate(() => ({ ...window.destino3d.fab.bilan, echecs: window.destino3d.fab.bilan.echecs.length }));
+    verif('Personnages simples : tous procéduraux, aucun .glb téléchargé', b.gltf === 0 && glb.length === 0 && b.echecs === 0, `${b.procedural} procéduraux, ${glb.length} .glb`);
+    verif('Personnages simples : aucune erreur dans la page', erreurs.length === 0, erreurs.slice(0, 2).join(' | '));
     console.log(`  (info) appels de dessin, personnages procéduraux : ${await appels(page)}`);
     await ctx.close();
   }

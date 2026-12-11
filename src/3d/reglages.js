@@ -32,6 +32,7 @@ export const DEFAUTS = () => ({
   calme: reduit(), // réduire les mouvements de caméra et les animations d'interface
   texte: 1, // taille du texte de l'interface 3D
   qualite: 'auto', // auto, bas, moyen, haut (appliquée à la prochaine ouverture)
+  personnages: 'modeles', // modeles (glTF, V2.1.7) ou simples (procéduraux, plus légers) : à la prochaine ouverture
 });
 
 export function lireReglages() {
@@ -45,6 +46,7 @@ export function lireReglages() {
     r.texte = [1, 1.15, 1.3].includes(+r.texte) ? +r.texte : 1;
     if (!['auto', 'azerty', 'qwerty'].includes(r.profil)) r.profil = 'auto';
     if (!['auto', 'bas', 'moyen', 'haut'].includes(r.qualite)) r.qualite = 'auto';
+    if (!['modeles', 'simples'].includes(r.personnages)) r.personnages = 'modeles';
     return r;
   } catch { return d; }
 }

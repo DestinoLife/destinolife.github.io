@@ -21,6 +21,7 @@ import { creerSocial } from './social.js';
 import { creerHud } from './hud.js';
 import { creerPanneaux } from './panneaux.js';
 import { lireReglages, libelle } from './reglages.js';
+import { modeDemande } from './characters/catalogue.js';
 
 function qualite() {
   let forcee = null;
@@ -122,8 +123,10 @@ export async function ouvrirQuartier(pont) {
     await frame();
     const S = etatPartie();
     const { joueur: jDef, pnjs: defs } = distribution(S, q.pnj);
-    // Personnages : modèle glTF si le catalogue en propose un et qu'il se charge, sinon procédural
-    const fab = creerFabrique(scene, { base: import.meta.env.BASE_URL });
+    // Personnages : modèle glTF si le catalogue en propose un et qu'il se charge, sinon procédural. Réglage
+    // « Personnages : simples » → tous procéduraux (l'adresse ?perso3d=… reste prioritaire pour les tests)
+    const simples = lireReglages().personnages === 'simples' && !modeDemande();
+    const fab = creerFabrique(scene, { base: import.meta.env.BASE_URL, mode: simples ? 'off' : undefined });
     const joueur = await fab.creer(M.perso, { ...jDef, id: 'joueur' }, amb.ombres);
     joueur.placer(-6, 5.2, Math.PI);
     hud.moi(jDef, S ? `${S.age} ans · ta vie` : 'Mode découverte');

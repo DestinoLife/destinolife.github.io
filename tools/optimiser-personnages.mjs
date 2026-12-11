@@ -11,12 +11,15 @@
 //    sont rattachées au squelette du corps.
 // Les noms de matériaux portent la liste des couches : « corps~peau~bouche~haut~bas~chaussures ».
 import { NodeIO } from '@gltf-transform/core';
-import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
+import { ALL_EXTENSIONS, EXTMeshoptCompression, KHRTextureBasisu } from '@gltf-transform/extensions';
 import { dedup, prune, quantize, reorder } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import sharp from 'sharp';
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 
 const SOURCE = 'assets/personnages';
 const CIBLE = 'public/3d/personnages';
@@ -177,6 +180,38 @@ async function fusionner(doc, prims, { nom, ordre, cote, alpha }) {
 }
 
 // Réduit une texture de couleur (et sa normale) à s pixels de côté au plus
+// Textures en KTX2 (KHR_texture_basisu) : compressées aussi en mémoire graphique (≈ 4 à 8 fois moins que du RGBA).
+// Couleurs en ETC1S (BasisLZ), normales en UASTC + zstd (ETC1S abîme les normales). Encodeur : KTX-Software
+// (ktx.exe, Khronos) ; s'il manque, les textures restent en WebP avec un avertissement.
+const KTX = process.env.KTX || 'C:/Program Files/KTX-Software/bin/ktx.exe';
+const ktxOk = spawnSync(KTX, ['--version']).status === 0;
+if (!ktxOk) console.warn(`⚠ KTX-Software introuvable (${KTX}) : textures laissées en WebP`);
+const tmp = mkdtempSync(join(tmpdir(), 'destino-ktx-'));
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
+let nKtx = 0;
+async function enKtx2(doc) {
+  if (!ktxOk) return;
+  const root = doc.getRoot();
+  const normales = new Set(root.listMaterials().map((m) => m.getNormalTexture()).filter(Boolean));
+  for (const t of root.listTextures()) {
+    if (t.getMimeType() === 'image/ktx2') continue;
+    const img = sharp(Buffer.from(t.getImage()));
+    const { channels } = await img.stats().then((st) => ({ channels: st.isOpaque ? 3 : 4 }));
+    const entree = join(tmp, `t${nKtx}.png`), sortie = join(tmp, `t${nKtx++}.ktx2`);
+    await img.toColourspace('srgb')[channels === 3 ? 'removeAlpha' : 'ensureAlpha']().png().toFile(entree);
+    const normale = normales.has(t);
+    const fmt = `R8G8B8${channels === 4 ? 'A8' : ''}_${normale ? 'UNORM' : 'SRGB'}`;
+    const args = ['create', '--format', fmt, '--generate-mipmap', '--assign-tf', normale ? 'linear' : 'srgb',
+      ...(normale ? ['--encode', 'uastc', '--uastc-quality', '2', '--zstd', '18'] : ['--encode', 'basis-lz', '--clevel', '2', '--qlevel', '160']),
+      entree, sortie];
+    const r = spawnSync(KTX, args, { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error(`ktx create ${t.getName()} : ${r.stderr || r.stdout}`);
+    t.setImage(new Uint8Array(readFileSync(sortie))).setMimeType('image/ktx2');
+  }
+  doc.createExtension(KHRTextureBasisu).setRequired(true);
+  doc.getRoot().listExtensionsUsed().find((e) => e.extensionName === 'EXT_texture_webp')?.dispose();
+}
+
 async function reduire(mat, s) {
   for (const t of [mat.getBaseColorTexture(), mat.getNormalTexture()]) {
     if (!t || (t.getSize() || [0])[0] <= s) continue;
@@ -215,6 +250,7 @@ for (const f of liste) {
     if (!(v instanceof Float32Array) || v.some((x) => Math.abs(x) > 1)) continue;
     a.setArray(Int16Array.from(v, (x) => Math.round(x * 32767))).setNormalized(true);
   }
+  await enKtx2(doc);
   doc.createExtension(EXTMeshoptCompression).setRequired(true)
     .setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   mkdirSync(dirname(dest), { recursive: true });

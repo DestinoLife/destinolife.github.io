@@ -1,8 +1,8 @@
 import { OUTFITS } from '../../data/look.js';
 
-// Catalogue des personnages modélisés (glTF). Vide tant que la V2.1.1 n'a pas livré de corps : tout le
-// monde reste procédural et aucun fichier n'est téléchargé. Chaque entrée doit être inscrite au registre
-// des assets (docs/v2/ASSET_REGISTRY.md) avec sa licence.
+// Catalogue des personnages modélisés (glTF), activés pour les joueurs depuis la V2.1.7 (corps MPFB optimisés).
+// Le réglage « Personnages : simples » ou l'adresse ?perso3d=off gardent les personnages procéduraux. Chaque
+// entrée doit être inscrite au registre des assets (docs/v2/ASSET_REGISTRY.md) avec sa licence.
 //
 // Forme d'une entrée : { url, genres: ['f'|'h'], ages: [min, max] }
 //   url   : chemin relatif à public/ (ex. '3d/personnages/adulte_f.glb') ; {genre} est remplacé par f ou h,
@@ -11,11 +11,10 @@ import { OUTFITS } from '../../data/look.js';
 //   coupes : coupes modélisées pour ce corps (toutes par défaut) ; les autres prennent la plus proche
 //   coiffures, coiffureRepli : coiffures modélisées ; une coiffure absente prend coiffureRepli (bébés : duvet)
 // Une entrée peut aussi être une liste d'entrées (une par classe d'âge, V2.1.6) : la première qui convient gagne.
-export const MODELES = [];
 const COIFFURES = ['court', 'fade', 'boucles', 'afro', 'long', 'queue', 'tresses', 'chignon', 'rase', 'foulard'];
 
 // Modèles de test, choisis par l'adresse : ?perso3d=mannequin (chaîne complète), ?perso3d=echec (repli),
-// ?perso3d=mpfb (corps MPFB en cours de validation)
+// ?perso3d=mpfb (corps MPFB, les mêmes que pour les joueurs)
 export const TESTS = {
   mannequin: { url: '3d/test/mannequin.glb', genres: ['f', 'h'], ages: [16, 120] },
   echec: { url: '3d/test/introuvable.glb', genres: ['f', 'h'], ages: [16, 120] },
@@ -41,6 +40,8 @@ export const TESTS = {
     },
   ],
 };
+
+export const MODELES = TESTS.mpfb;
 
 // Coupe la plus proche quand un corps n'a pas toutes les coupes (enfants, ados)
 const COUPE_REPLI = { chemise: 'manches', veste: 'manches', costume: 'manches', salopette: 'tshirt' };

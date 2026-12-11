@@ -67,6 +67,7 @@ Outil : `node scripts/mesure-gpu.mjs [--qualite=…]` (Edge sans fenêtre avec a
 | PC portable, Intel intégré, 1080p | 10 déc. 2026 | Haute | 36 à 52 | Trop lourd : la qualité automatique ne la choisit plus sur carte intégrée |
 | PC portable, Intel intégré, 1080p | 11 déc. 2026 | Moyenne, 11 personnages modélisés non optimisés | 38 à 52 | 196 à 229 appels, résolution ×0,60 à 0,64 |
 | PC portable, Intel intégré, 1080p | 11 déc. 2026 | Moyenne, 11 personnages modélisés optimisés (V2.1.7) | 51 à 66 | 149 à 164 appels (procéduraux : 126 à 145), résolution ×0,64 à 0,71 |
+| PC portable, Intel intégré, 1080p | 11 déc. 2026 | Moyenne, 11 personnages modélisés, textures KTX2 (BC7) | 55,6 à 64,6 | 149 à 164 appels ; procéduraux dans la même session : 58,9 à 68,3 |
 | PC portable, Intel intégré, 1080p | 11 déc. 2026 | Basse, 8 personnages modélisés optimisés | 58 à 64 | 145 à 160 appels (procéduraux : 123 à 142) : au-dessus du budget de 100, à cause du décor |
 
 Mémoire : cinq ouvertures et fermetures de la 3D, 63 à 113 Mo de mémoire JS sans croissance (`npm run verifier-3d`).
