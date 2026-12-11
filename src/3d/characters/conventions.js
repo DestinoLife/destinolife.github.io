@@ -39,6 +39,8 @@ export const CANAUX_VISAGE = {
 };
 // Formes du visage (V2.1.5, look.forme de -1 à 1) : clés de forme du modèle, réglées une fois à la création
 export const FORMES_VISAGE = { nez: ['formeNez'], machoire: ['formeMachoire'], levres: ['formeLevres'], joues: ['formeJoues'] };
+// Vieillesse (V2.1.6) : le même corps à 78 ans, sur le corps, les vêtements, les yeux et les coiffures
+export const VIEILLESSE = ['vieillesse', 'age', 'old'];
 export const normMorph = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 // Matériaux teintés selon le « look » du personnage, reconnus par le début de leur nom

@@ -36,6 +36,56 @@ Défauts restants (signalés, non masqués) :
 
 ---
 
+## V2.1.6 Vieillissement (11 décembre 2026)
+
+**Verdict : critère atteint, changements crédibles d'un âge à l'autre.** Galerie d'une même personne (femme, puis homme) à 1, 4, 8, 12, 15, 20, 35, 50, 62, 72 et 85 ans, dans le vrai quartier à la golden hour, et visage à neuf âges.
+
+Ce qui est livré :
+
+- **Un corps par classe d'âge**
+  - Bébé (0–2 ans), enfant (3–10), ado (11–15) et adulte (16 ans et plus), générés dans Blender avec le curseur d'âge de MakeHuman.
+  - Les proportions changent vraiment : tête et yeux grands, joues rondes, membres courts chez le bébé et l'enfant ; silhouette qui s'allonge chez l'ado.
+  - Chaque classe a ses coiffures, car le squelette d'un enfant n'a pas les mêmes longueurs d'os.
+  - Les bébés ont un duvet et sont pieds nus.
+  - Pas de barbe avant 16 ans.
+- **Vieillesse des adultes**
+  - Clé de forme « vieillesse » : le même humain à 78 ans dans MakeHuman (joues et bajoues affaissées, nez et oreilles plus longs, cou et silhouette relâchés).
+  - Elle monte progressivement de 50 à 84 ans. Vêtements, coiffures, barbes, sourcils et yeux la suivent.
+  - Léger tassement : −3 % de taille.
+- **Cheveux qui grisonnent**
+  - Premiers cheveux gris vers 45 ans, cheveux blancs vers 80 ans (avant : de 55 à 77 ans).
+  - Même courbe pour les personnages procéduraux.
+- **Passage à l'anniversaire**
+  - Le corps est choisi selon l'âge à chaque ouverture du quartier.
+  - L'âge ne change que dans la 2D (bouton « Vieillir », masqué sous la 3D) : le nouveau corps apparaît à la première visite après l'anniversaire.
+
+| Vérification | Résultat |
+|---|---|
+| `node scripts/galerie-ages.mjs` (2 × 11 âges) | 22/22 : bon corps pour chaque classe, coiffure attachée, vieillesse croissante (0 jusqu'à 50 ans ; 0,29 à 62 ; 0,71 à 72 ; 1 à 85), taille croissante puis léger tassement (yeux à 0,70 m à 1 an, 1,15 m à 8 ans, 1,59 m adulte, 1,54 m à 85 ans) ; 0 échec, 0 erreur |
+| Rendus Blender (`studio_portrait.py --cles vieillesse=…`) | visage à 0, 0,5 et 1 : yeux à leur place après correction |
+| `node scripts/galerie-vetements.mjs` (contrôle, corps adultes régénérés) | 36/36 personnages habillés et teints, 0 erreur |
+| `node scripts/galerie-editeur.mjs` | 10/10, 0 erreur |
+| anticheat / sim / build / verifier-3d | 58/58 ; 5 × 300 vies, 0 avertissement ; OK ; 38/38 |
+
+Captures : `docs/v2/captures/2026-12-11-v2.1.6-ages/` (f-ages, h-ages, planche-visages-f, planche-visages-h).
+
+Défauts constatés et corrigés pendant le chantier :
+
+- **Yeux qui flottaient** : les globes oculaires ne suivaient pas la clé de vieillesse et restaient au-dessus des paupières affaissées. Ils se déplacent maintenant comme les paupières qui les entourent.
+- **Tête trop basse** : le corps de 78 ans de MakeHuman est plus petit de 2,4 cm, ce qui faisait descendre toute la tête (29 mm à l'œil). Il est ramené à la taille adulte ; seul l'affaissement est gardé (8,8 mm à l'œil).
+- **Coiffures non exportées** : une variable du script (`GARDER`) portait le nom d'une table existante. Elle est renommée.
+
+Défauts connus :
+
+- **Pas de rides.** La texture de peau reste celle d'un adulte jeune ; seules la forme et les cheveux vieillissent. Une texture de peau âgée (MakeHuman `old_*`, CC0) doublerait le poids de la peau. À voir en V2.1.7.
+- **Taille des fichiers** : 55 Mo de personnages (24 Mo avant). Un joueur ne télécharge que les corps des personnes présentes, mais V2.1.7 doit compresser (Draco, KTX2).
+- **Un seul âge par classe** : un enfant de 3 ans a le corps d'un enfant de 7 ans à plus petite échelle. Même chose pour un ado de 11 ans, qui a le corps de 14 ans.
+- **Pas de transition animée** : le quartier ne reste pas ouvert pendant un anniversaire, donc le corps change à l'ouverture suivante.
+- **9 matériaux par corps** (budget : 6), comme les adultes : à réduire en V2.1.7.
+- **Bébés debout** : ils marchent comme des enfants. Bébé porté ou à quatre pattes : animation à faire (V2.2).
+
+---
+
 ## V2.1.5 Personnalisation (11 décembre 2026)
 
 **Verdict : critères atteints.** La personnalisation survit au lancement de la partie, à la sauvegarde et au rechargement. Les anciennes sauvegardes reçoivent une forme moyenne (`migrate3`).

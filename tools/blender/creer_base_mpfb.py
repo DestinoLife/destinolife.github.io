@@ -35,6 +35,21 @@ GENRE = option("--genre", "f")
 SORTIE = option("--sortie")
 # --coiffures DOSSIER : exporte à part chaque coiffure (V2.1.3), rattachée au même squelette que le corps
 COIFFURES_DIR = option("--coiffures")
+# --age ANS (V2.1.6) : âge du corps (25 par défaut) ; --prefixe : début du nom des coiffures (ex. « enfant_ »)
+AGE = float(option("--age", "25"))
+PREFIXE = option("--prefixe", "")
+# --garder a,b : n'exporte que ces coiffures (bébés : duvet « rase » seulement)
+COIF_GARDEES = option("--garder")
+COIF_GARDEES = set(COIF_GARDEES.split(",")) if COIF_GARDEES else None
+
+
+def age_macro(a):
+    """Âge en années → curseur « age » de MakeHuman (0 → 1 an, 0,1875 → 11 ans, 0,5 → 25 ans, 1 → 90 ans)."""
+    if a <= 11:
+        return max(0.0, (a - 1) / 10 * 0.1875)
+    if a <= 25:
+        return 0.1875 + (a - 11) / 14 * 0.3125
+    return min(1.0, 0.5 + (a - 25) / 65 * 0.5)
 if GENRE not in ("f", "h") or not (SORTIE or COIFFURES_DIR):
     print("Usage : ... -- --genre f|h --sortie fichier.glb [--blend fichier.blend] [--forcer]")
     sys.exit(2)
@@ -51,7 +66,7 @@ DONNEES = os.path.join(os.path.dirname(sys.modules["bl_ext.blender_org.mpfb"].__
 # 1. Humain adulte, morphologie moyenne (les variations viendront des morphs de personnalisation, V2.1.5)
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
-macro = {"gender": 0.0 if GENRE == "f" else 1.0, "age": 0.5, "muscle": 0.5, "weight": 0.5, "proportions": 0.5,
+macro = {"gender": 0.0 if GENRE == "f" else 1.0, "age": age_macro(AGE), "muscle": 0.5, "weight": 0.5, "proportions": 0.5,
          "height": 0.5, "cupsize": 0.5, "firmness": 0.5, "race": {"asian": 0.33, "caucasian": 0.34, "african": 0.33}}
 corps = HumanService.create_human(macro_detail_dict=macro)
 corps.name = "corps_" + GENRE
@@ -76,14 +91,50 @@ STYLISATION = {
           "nose/nose-scale-horiz-decr": 0.2, "nose/nose-point-width-decr": 0.25, "nose/nose-volume-decr": 0.2,
           "cheek/l-cheek-volume-incr": 0.15, "cheek/r-cheek-volume-incr": 0.15},
 }
-if "--sans-stylisation" not in args:
+
+
+def styliser(h):
+    if "--sans-stylisation" in args:
+        return 0
     cibles = dict(STYLISATION["commun"], **STYLISATION[GENRE])
     racine_cibles = os.path.join(DONNEES, "targets")
     for nom, poids in cibles.items():
         dossier, fichier = nom.split("/")
-        TargetService.load_target(corps, os.path.join(racine_cibles, dossier, fichier + ".target.gz"), weight=poids, name="style_" + fichier)
-    print("Stylisation : %d cibles" % len(cibles))
+        TargetService.load_target(h, os.path.join(racine_cibles, dossier, fichier + ".target.gz"), weight=poids, name="style_" + fichier)
+    return len(cibles)
+
+
+print("Stylisation : %d cibles" % styliser(corps))
 TargetService.bake_targets(corps)  # la morphologie (et la stylisation) devient la forme de base
+
+# 1 ter. Vieillesse (V2.1.6) : le même humain à 78 ans (curseur d'âge MakeHuman), en clé de forme du corps adulte ;
+# le jeu la règle selon l'âge (visage et silhouette qui s'affaissent), vêtements et pilosité la suivent
+if AGE >= 18 and "--sans-vieillesse" not in args:
+    vieux = HumanService.create_human(macro_detail_dict=dict(macro, age=age_macro(78)))
+    styliser(vieux)
+    TargetService.bake_targets(vieux)
+    if len(vieux.data.vertices) == len(corps.data.vertices):
+        if not corps.data.shape_keys:
+            corps.shape_key_add(name="Basis", from_mix=False)
+        cle_v = corps.shape_key_add(name="vieillesse", from_mix=False)
+        # Même taille que l'adulte : la clé ne garde que l'affaissement des traits et de la silhouette (les
+        # articulations restent sur les os) ; le tassement est réglé dans le jeu (échelle selon l'âge)
+        hj = max(v.co.z for v in corps.data.vertices) - min(v.co.z for v in corps.data.vertices)
+        zb = min(v.co.z for v in vieux.data.vertices)
+        hv = max(v.co.z for v in vieux.data.vertices) - zb
+        k = hj / hv
+        zj = min(v.co.z for v in corps.data.vertices)
+        for i, v in enumerate(vieux.data.vertices):
+            cle_v.data[i].co = Vector((v.co.x * k, v.co.y * k, zj + (v.co.z - zb) * k))
+        print("Vieillesse : taille ramenée de %.3f à %.3f m" % (hv, hj))
+        cle_v.value = 0.0
+        print("Vieillesse : clé ajoutée (78 ans)")
+    else:
+        print("⚠ Vieillesse : topologie différente, clé ignorée")
+    me_v = vieux.data
+    bpy.data.objects.remove(vieux)
+    bpy.data.meshes.remove(me_v)
+    bpy.context.view_layer.objects.active = corps
 
 # 2. Expressions : unités d'expression MakeHuman → shape keys aux noms ARKit (src/3d/characters/conventions.js)
 UNITES = os.path.join(DONNEES, "targets", "expression", "units", "caucasian")
@@ -319,7 +370,7 @@ def activer(o):
     bpy.context.view_layer.objects.active = o
 
 
-def reporter(source, cible, cles_source):
+def reporter(source, cible, cles_source, seulement=None):
     """Reporte les expressions de source sur cible : chaque sommet de la cible prend le point le plus proche
     de la source (au repos) et reçoit le déplacement de chaque expression, interpolé sur le triangle trouvé."""
     src = source.data
@@ -327,7 +378,9 @@ def reporter(source, cible, cles_source):
     tri_idx = [tuple(t.vertices) for t in src.loop_triangles]
     base = [v.co.copy() for v in cles_source[0].data]
     arbre = BVHTree.FromPolygons(base, tri_idx)
-    noms = [k.name for k in cles_source[1:]]
+    noms = [k.name for k in cles_source[1:] if seulement is None or k.name in seulement]
+    if not noms:
+        return
     deltas = {n: [cles_source[n].data[i].co - base[i] for i in range(len(base))] for n in noms}
     mw = source.matrix_world.inverted() @ cible.matrix_world
     activer(cible)
@@ -359,10 +412,15 @@ def amplitudes(o):
 
 
 tris = triangles_de(corps)
+# Vêtements et chaussures : seulement la vieillesse (la silhouette change dessous)
+VETEMENTS_CLES = ("vieillesse",)
 if tris <= BUDGET:
     for conv in ("sourcils", "cils"):
         if conv in ajouts:
             reporter(corps, ajouts[conv], corps.data.shape_keys.key_blocks)
+    for conv in ("tenue", "chaussures"):
+        if conv in ajouts:
+            reporter(corps, ajouts[conv], corps.data.shape_keys.key_blocks, VETEMENTS_CLES)
 else:
     avant = amplitudes(corps)
     cles = corps.data.shape_keys.key_blocks
@@ -382,6 +440,9 @@ else:
     for conv in ("sourcils", "cils"):
         if conv in ajouts:
             reporter(corps, ajouts[conv], cles)
+    for conv in ("tenue", "chaussures"):
+        if conv in ajouts:
+            reporter(corps, ajouts[conv], cles, VETEMENTS_CLES)
     reporter(corps, leger, cles)
     arm = leger.modifiers.new("armature", "ARMATURE")
     arm.object = squelette
@@ -393,6 +454,30 @@ else:
     print("Allègement : %d → %d triangles, expressions reportées : %d" % (tris, triangles_de(corps), len(expressions)))
     apres = amplitudes(corps)
     print("Amplitude des expressions (mm, avant → après) :", ", ".join("%s %s → %s" % (n, avant[n], apres.get(n)) for n in expressions))
+
+# 5 ter. Yeux et vieillesse (V2.1.6) : les globes sont rigides ; chaque œil se déplace comme les paupières qui
+# l'entourent (moyenne du déplacement de la peau à moins de 3,5 cm de son centre), sinon il « flotte » au-dessus
+if "yeux" in ajouts and corps.data.shape_keys and "vieillesse" in corps.data.shape_keys.key_blocks:
+    yeux = ajouts["yeux"]
+    kb = corps.data.shape_keys.key_blocks
+    mc, my = corps.matrix_world, yeux.matrix_world
+    if not yeux.data.shape_keys:
+        yeux.shape_key_add(name="Basis", from_mix=False)
+    cle_y = yeux.shape_key_add(name="vieillesse", from_mix=False)
+    cle_y.value = 0.0
+    rot_y = my.to_3x3().inverted()
+    for cote in (1, -1):
+        idx = [v.index for v in yeux.data.vertices if (my @ v.co).x * cote > 0]
+        if not idx:
+            continue
+        centre = sum((my @ yeux.data.vertices[i].co for i in idx), Vector()) / len(idx)
+        proches = [i for i in range(len(kb[0].data)) if ((mc @ kb[0].data[i].co) - centre).length < 0.035]
+        if not proches:
+            continue
+        d = sum(((mc.to_3x3() @ (kb["vieillesse"].data[i].co - kb[0].data[i].co)) for i in proches), Vector()) / len(proches)
+        for i in idx:
+            cle_y.data[i].co = yeux.data.vertices[i].co + rot_y @ d
+        print("Vieillesse, œil %s : %.1f mm" % ("gauche" if cote > 0 else "droit", d.length * 1000))
 
 # 5 bis. Matériaux des vêtements, cheveux, sourcils, cils et yeux
 # Logos : la bible interdit logos et marques. Certaines tenues du paquet portent le logo MakeHuman sur le devant
@@ -490,6 +575,10 @@ if COIFFURES_DIR:
     import accessoires_tete  # noqa: E402
     _, originaux = accessoires_tete.creer(corps, ajouts["yeux"], GENRE, reporter, [o for k, o in ajouts.items() if k == "tenue"])
     print("Créations originales :", ", ".join("%s (%d tri.)" % (k, sum(len(o.data.polygons) for o in v)) for k, v in originaux.items()))
+    # Vieillesse (V2.1.6) : coiffures MakeHuman et originales suivent le crâne qui change (les barbes l'ont déjà)
+    if corps.data.shape_keys and "vieillesse" in corps.data.shape_keys.key_blocks:
+        for o in list(coif_objs.values()) + [o for k, v in originaux.items() if k not in ("trois", "barbe", "moustache", "bouc") for o in v]:
+            reporter(corps, o, corps.data.shape_keys.key_blocks, ("vieillesse",))
 if option("--blend"):
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(option("--blend")))
 ok = True
@@ -499,12 +588,14 @@ if COIFFURES_DIR:
     for c in coif_objs.values():
         c.hide_set(True)
     for cle, nom in COIFFURES[GENRE].items():
-        if cle not in originaux:
-            exporter_objets(os.path.join(COIFFURES_DIR, "%s_%s.glb" % (GENRE, cle)), squelette, [coif_objs[nom]])
+        if cle not in originaux and (COIF_GARDEES is None or cle in COIF_GARDEES):
+            exporter_objets(os.path.join(COIFFURES_DIR, "%s%s_%s.glb" % (PREFIXE, GENRE, cle)), squelette, [coif_objs[nom]])
     for cle, objets in originaux.items():
         barbe = cle in ("trois", "barbe", "moustache", "bouc")
+        if (barbe and AGE < 16) or (COIF_GARDEES is not None and cle not in COIF_GARDEES):
+            continue  # pas de barbe avant 16 ans
         dossier = os.path.join(COIFFURES_DIR, "..", "barbes") if barbe else COIFFURES_DIR
-        exporter_objets(os.path.normpath(os.path.join(dossier, "%s_%s.glb" % (GENRE, cle))), squelette, objets)
+        exporter_objets(os.path.normpath(os.path.join(dossier, "%s%s_%s.glb" % (PREFIXE, GENRE, cle))), squelette, objets)
         for o in objets:
             o.hide_set(True)
 sys.exit(0 if ok else 1)

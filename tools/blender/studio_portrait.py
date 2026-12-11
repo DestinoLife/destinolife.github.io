@@ -96,6 +96,13 @@ for m in bpy.data.materials:
     elif m.name.startswith(("haut", "bas", "chemise", "cravate", "chaussures")):  # vêtements neutralisés (V2.1.4)
         teinter(m, lin(opt("--" + m.name.split(".")[0].split("_")[0], {"haut": "#3e6fc4", "bas": "#34497d", "chemise": "#f3f3f7", "cravate": "#8e1d3a", "chaussures": "#ececf2"}[m.name.split(".")[0].split("_")[0]])))
 
+# --cles "vieillesse=0.8" : règle des clés de forme sur tous les objets qui les ont (V2.1.6)
+for paire in [c for c in opt("--cles", "").split(",") if "=" in c]:
+    k, v = paire.split("=")
+    for o in sc.objects:
+        if o.type == "MESH" and o.data.shape_keys and k in o.data.shape_keys.key_blocks:
+            o.data.shape_keys.key_blocks[k].value = float(v)
+
 ACCESSOIRES = [o for o in sc.objects if o.name.startswith(("coif_", "barbe_", "chignon_"))]
 
 

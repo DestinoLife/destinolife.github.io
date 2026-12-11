@@ -3,7 +3,7 @@
 import { Perso } from '../perso.js';
 import { Bibliotheque } from './bibliotheque.js';
 import { PersoGltf } from './persoGltf.js';
-import { accessoiresPour, coupe3d, modelePour, tenueDe } from './catalogue.js';
+import { accessoiresPour, coupe3d, coupePour, modelePour, tenueDe } from './catalogue.js';
 
 // mode : modèle forcé (nom de TESTS, ou 'off') ; par défaut celui de l'adresse (?perso3d=…)
 export function creerFabrique(scene, { base = '/', mode } = {}) {
@@ -15,7 +15,7 @@ export function creerFabrique(scene, { base = '/', mode } = {}) {
     async creer(mat, def, ombres, { repli = true } = {}) {
       const m = mode === undefined ? modelePour(def) : modelePour(def, mode);
       if (m) {
-        const coupe = coupe3d(tenueDe(def));
+        const coupe = coupePour(m, coupe3d(tenueDe(def)));
         const [modele, ...accessoires] = await Promise.all([
           biblio.charger(base + m.url.replace('{genre}', def.genre).replace('{tenue}', coupe)),
           ...accessoiresPour(m, def).map((u) => biblio.charger(base + u, { analyse: false })),

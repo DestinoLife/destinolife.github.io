@@ -5,11 +5,11 @@
 import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
-import { Corps, echelleAge, OS } from '../perso.js';
+import { Corps, echelleAge, grisAge, OS } from '../perso.js';
 import { PARENT_PROC, versGltfQ, versGltfV } from './correspondance.js';
 import { Visage } from './visage.js';
 import { TEINTES_MATERIAUX } from './conventions.js';
-import { tenueDe } from './catalogue.js';
+import { tenueDe, vieillesse } from './catalogue.js';
 
 // Matériaux reconnus par leur nom (conventions.js)
 const TEINTES = TEINTES_MATERIAUX;
@@ -27,10 +27,13 @@ export class PersoGltf extends Corps {
     const g = modele.gabarit;
     // Taille (look.forme.taille, V2.1.5) : ±4,5 % ; corpulence : carrure (largeur et profondeur)
     const forme = def.look?.forme || {};
-    const ech = echelleAge(def.age, def.genre) * (1 + 0.045 * Math.max(-1, Math.min(1, +forme.taille || 0)));
+    // Vieillesse (V2.1.6) : traits et silhouette qui s'affaissent, léger tassement (jusqu'à −3 %)
+    const vieux = vieillesse(def.age);
+    const ech = echelleAge(def.age, def.genre) * (1 + 0.045 * Math.max(-1, Math.min(1, +forme.taille || 0))) * (1 - 0.03 * vieux);
     super(def, { ech, kh: 1.07, age: def.age ?? 30 });
     this.gabarit = g;
     this.source = 'gltf';
+    this.url = modele.url;
     this.root = new TransformNode('pg_' + def.id, scene);
     this.root.scaling.setAll(ech * g.sNorm);
     const carrure = { mince: 0.94, costaud: 1.08 }[def.look?.corpulence] || 1;
@@ -56,7 +59,7 @@ export class PersoGltf extends Corps {
     this.accessoires = accessoires.map((a, i) => this.attacher(a, def.id + '|a' + i + '|', prefixe)).filter(Boolean);
     const look = def.look || {};
     const O = tenueDe(def);
-    const gris = (def.age ?? 30) > 55 ? Math.min(1, ((def.age ?? 30) - 55) / 22) : 0;
+    const gris = grisAge(def.age);
     const chev = Color3.Lerp(Color3.FromHexString(look.cheveuxC || '#2b1b11'), Color3.FromHexString('#cfcfd4'), gris).toLinearSpace();
     const COUL = { peau: lin(look.peau || '#d9a782'), cheveux: chev, haut: lin(O.top || '#c0603f'), bas: lin(O.basC || '#34497d'), chaussures: lin(O.shoes || '#eeeeee'), foulard: lin(look.foulardC || '#4b3a78'),
       // couches intérieures (V2.1.4) : chemise sous la veste, cravate (couleur de la chemise s'il n'y en a pas)
@@ -99,6 +102,8 @@ export class PersoGltf extends Corps {
     }
     this.visage = new Visage(this.meshes);
     this.visage.formes(forme);
+    this.visage.vieillir(vieux);
+    this.vieux = vieux;
 
     // Tampons réutilisés à chaque image
     this.G = Array.from({ length: NB }, () => new Quaternion());

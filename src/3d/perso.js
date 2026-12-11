@@ -39,6 +39,12 @@ export function echelleAge(age, genre) {
   return base * (genre === 'f' ? 0.955 : 1);
 }
 
+// Cheveux qui grisonnent (V2.1.6) : premiers fils blancs vers 45 ans, tout blancs vers 80 ans
+export function grisAge(age) {
+  const t = Math.max(0, Math.min(1, ((age ?? 30) - 45) / 35));
+  return t * t * (3 - 2 * t);
+}
+
 const LONGUES = new Set(['hoodie', 'blazer', 'uniforme', 'manteau', 'blouse', 'gilet']);
 
 // ---------- Construction ----------
@@ -54,7 +60,7 @@ function construire(def) {
 
   // Couleurs
   const peauH = look.peau || '#d9a782';
-  const gris = age > 55 ? Math.min(1, (age - 55) / 22) : 0;
+  const gris = grisAge(age);
   const chevH = look.cheveuxC || '#2b1b11';
   const PEAU = col(peauH), PEAU2 = sombre(peauH, 0.9);
   const JOUE = melange(peauH, '#e77f72', 0.12);
