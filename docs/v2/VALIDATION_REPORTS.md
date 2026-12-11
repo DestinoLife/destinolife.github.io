@@ -36,6 +36,32 @@ Défauts restants (signalés, non masqués) :
 
 ---
 
+## V2.1.4 Vêtements (11 décembre 2026)
+
+**Verdict : critères atteints pour les personnages de test (`?perso3d=mpfb`), pas encore activés pour les joueurs (V2.1.7).**
+
+Chaque tenue du jeu (`OUTFITS`, 18) est portée en 3D avec ses propres couleurs. Les tenues sont regroupées en 7 coupes : tee-shirt, bermuda, manches longues, chemise, veste, costume et salopette (`coupe3d` dans `catalogue.js`). Il y a un corps habillé par coupe et par genre (14 fichiers). Dans Blender, `tools/blender/vetements.py` découpe chaque tenue MakeHuman en couches nommées : haut, bas, chemise (sous la veste) et cravate. Leurs textures sont neutralisées en niveaux de gris, région par région, avec le contraste adouci. Le jeu les teint ensuite avec la couleur de la tenue, chaussures comprises. Plis, coutures, grain du jean et de la laine restent visibles. Le bermuda est un jean coupé au-dessus du genou, le long d'une ligne de niveau. La peau des mollets est gardée, et sa limite passe sous l'ourlet.
+
+| Vérification | Résultat |
+|---|---|
+| Galerie en jeu (`node scripts/galerie-vetements.mjs`) : 18 tenues × 2 genres, golden hour | 36/36 corps glTF chargés, couleurs haut, bas et chaussures conformes à `OUTFITS` ; 0 échec de chargement, 0 erreur |
+| Marche et assis (7 coupes) | aucune traversée visible (peau sous les vêtements supprimée, bermuda sans jour au genou) |
+| Fichiers (`scripts/verifier-glb.mjs`) | 52 os, 7 expressions, 24 600 à 36 000 triangles, 1,3 à 1,6 Mo |
+| anticheat / sim / business-audit / build / verifier-3d | 58/58 ; 300 vies, 0 avertissement ; OK ; OK ; 38/38 |
+
+Captures : `docs/v2/captures/2026-12-11-v2.1.4-vetements/` (planche-f.jpg, planche-h.jpg, planche-mouvement.jpg).
+
+Défauts connus :
+
+- **7 à 9 matériaux par corps** (budget : 6). Chaque couche coûte un appel de dessin. En V2.1.7, ce sera un seul matériau de tenue : un code de couche par sommet et les couleurs passées en paramètres.
+- Pas de manteau ni de sweat à capuche : les tenues `hoodie` passent en manches longues, `manteau` et `blouse` en veste.
+- La couche « gilet » (fluo de l'ouvrier) n'existe pas encore.
+- Il manque des accessoires : casquette, béret, chaîne en or, numéro de maillot.
+- Pas de jogging : le jean est teint de la couleur du bas.
+- La chemise de costume et le chemisier féminin gardent un léger motif rayé (texture d'origine).
+- Les chaussures sont teintes en entier, semelles comprises.
+- Vêtements MakeHuman d'homme portés par le corps féminin : l'ajustement est correct, mais la coupe reste masculine.
+
 ## V2.1.3 Coiffures et barbes (11 décembre 2026)
 
 **Verdict : critères techniques remplis, passe artistique partielle.** Les 10 coiffures du jeu (`HAIRSTYLES`, plus « chauve ») et les 4 barbes (`BEARDS`) existent en 3D et suivent le personnage : `look.coiffure` et `look.barbe` choisissent les fichiers, qui ne dépendent plus du style vestimentaire.

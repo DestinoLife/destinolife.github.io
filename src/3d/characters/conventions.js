@@ -43,7 +43,9 @@ export const normMorph = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 export const TEINTES_MATERIAUX = {
   peau: ['peau', 'skin', 'body'],
   cheveux: ['cheveux', 'hair', 'sourcils', 'brows'],
-  haut: ['haut', 'top', 'shirt'],
+  haut: ['haut', 'top'],
+  chemise: ['chemise', 'shirt'],
+  cravate: ['cravate', 'tie'],
   bas: ['bas', 'pants', 'bottom'],
   chaussures: ['chaussures', 'shoes'],
   foulard: ['foulard', 'scarf'],

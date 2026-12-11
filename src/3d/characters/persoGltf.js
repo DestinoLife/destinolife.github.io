@@ -6,10 +6,10 @@ import { TransformNode } from '@babylonjs/core/Meshes/transformNode';
 import { Quaternion, Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { Color3 } from '@babylonjs/core/Maths/math.color';
 import { Corps, echelleAge, OS } from '../perso.js';
-import { OUTFITS } from '../../data/look.js';
 import { PARENT_PROC, versGltfQ, versGltfV } from './correspondance.js';
 import { Visage } from './visage.js';
 import { TEINTES_MATERIAUX } from './conventions.js';
+import { tenueDe } from './catalogue.js';
 
 // Matériaux reconnus par leur nom (conventions.js)
 const TEINTES = TEINTES_MATERIAUX;
@@ -50,10 +50,12 @@ export class PersoGltf extends Corps {
     this.meshes = racine.getChildMeshes(false);
     this.accessoires = accessoires.map((a, i) => this.attacher(a, def.id + '|a' + i + '|', prefixe)).filter(Boolean);
     const look = def.look || {};
-    const O = { ...(OUTFITS[def.outfit] || OUTFITS[look.style] || OUTFITS.casual), ...(def.tenue || {}) };
+    const O = tenueDe(def);
     const gris = (def.age ?? 30) > 55 ? Math.min(1, ((def.age ?? 30) - 55) / 22) : 0;
     const chev = Color3.Lerp(Color3.FromHexString(look.cheveuxC || '#2b1b11'), Color3.FromHexString('#cfcfd4'), gris).toLinearSpace();
-    const COUL = { peau: lin(look.peau || '#d9a782'), cheveux: chev, haut: lin(O.top || '#c0603f'), bas: lin(O.basC || '#34497d'), chaussures: lin(O.shoes || '#eeeeee'), foulard: lin(look.foulardC || '#4b3a78') };
+    const COUL = { peau: lin(look.peau || '#d9a782'), cheveux: chev, haut: lin(O.top || '#c0603f'), bas: lin(O.basC || '#34497d'), chaussures: lin(O.shoes || '#eeeeee'), foulard: lin(look.foulardC || '#4b3a78'),
+      // couches intérieures (V2.1.4) : chemise sous la veste, cravate (couleur de la chemise s'il n'y en a pas)
+      chemise: lin(O.shirt || O.accent || '#ece8e0'), cravate: lin(O.tie || O.shirt || '#ece8e0') };
     const vus = new Set();
     for (const m of this.meshes) {
       m.isPickable = false;

@@ -3,7 +3,7 @@
 import { Perso } from '../perso.js';
 import { Bibliotheque } from './bibliotheque.js';
 import { PersoGltf } from './persoGltf.js';
-import { accessoiresPour, modelePour } from './catalogue.js';
+import { accessoiresPour, coupe3d, modelePour, tenueDe } from './catalogue.js';
 
 export function creerFabrique(scene, { base = '/' } = {}) {
   const biblio = new Bibliotheque(scene);
@@ -13,9 +13,9 @@ export function creerFabrique(scene, { base = '/' } = {}) {
     async creer(mat, def, ombres) {
       const m = modelePour(def);
       if (m) {
-        const style = ['casual', 'chic', 'sport', 'street'].includes(def.look?.style) ? def.look.style : 'casual';
+        const coupe = coupe3d(tenueDe(def));
         const [modele, ...accessoires] = await Promise.all([
-          biblio.charger(base + m.url.replace('{genre}', def.genre).replace('{style}', style)),
+          biblio.charger(base + m.url.replace('{genre}', def.genre).replace('{tenue}', coupe)),
           ...accessoiresPour(m, def).map((u) => biblio.charger(base + u, { analyse: false })),
         ]);
         if (modele) {

@@ -93,6 +93,8 @@ for m in bpy.data.materials:
         teinter(m, lin(opt("--cheveux", "#5b3a22")))
     elif m.name.startswith("foulard"):
         teinter(m, lin(opt("--foulard", "#7a2f45")))
+    elif m.name.startswith(("haut", "bas", "chemise", "cravate", "chaussures")):  # vêtements neutralisés (V2.1.4)
+        teinter(m, lin(opt("--" + m.name.split(".")[0].split("_")[0], {"haut": "#3e6fc4", "bas": "#34497d", "chemise": "#f3f3f7", "cravate": "#8e1d3a", "chaussures": "#ececf2"}[m.name.split(".")[0].split("_")[0]])))
 
 ACCESSOIRES = [o for o in sc.objects if o.name.startswith(("coif_", "barbe_", "chignon_"))]
 
@@ -192,10 +194,10 @@ for nom, a in AMBIANCES.items():
     sc.render.filepath = os.path.join(SORTIE, "%s-visage-%s.png" % (NOM, nom))
     bpy.ops.render.render(write_still=True)
     print("Rendu :", sc.render.filepath)
-    if nom == "golden":
+    if nom == "golden" or "--pied" in args:
         cam_data.lens = 50
         cam.location = Vector((0.9, -3.6, tete.z * 0.55))
         viser(cam, Vector((0, 0, tete.z * 0.52)))
-        sc.render.filepath = os.path.join(SORTIE, "%s-pied-golden.png" % NOM)
+        sc.render.filepath = os.path.join(SORTIE, "%s-pied-%s.png" % (NOM, nom))
         bpy.ops.render.render(write_still=True)
         print("Rendu :", sc.render.filepath)

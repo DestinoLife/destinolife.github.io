@@ -121,6 +121,7 @@ bpy.context.view_layer.objects.active = corps
 
 # 3 bis. Habillage (MPFB ajuste vêtements et cheveux sur le corps, géométries d'aide comprises : avant leur suppression)
 HABILLE = "--nu" not in args
+COUPE = None
 TENUES = {
     "f": {"tenue": "female_casualsuit01", "chaussures": "shoes01", "cheveux": "bob02", "sourcils": "eyebrow001"},
     "h": {"tenue": "male_casualsuit03", "chaussures": "shoes02", "cheveux": "short02", "sourcils": "eyebrow002"},
@@ -165,6 +166,19 @@ if HABILLE:
             coif_objs[nom] = o
         print("Coiffures ajustées :", ", ".join(coif_objs))
     print("Habillage :", {k: CHOIX.get(k, "") for k in ajouts})
+    # --bermuda : pantalon coupé au-dessus du genou (shorts de sport, plage) ; la peau des mollets est gardée
+    COUPE = None
+    if "--bermuda" in args and "tenue" in ajouts:
+        genou = next(b for b in squelette.data.bones if b.name.split(":")[-1] == "LeftLeg")
+        COUPE = (squelette.matrix_world @ genou.head_local).z + 0.06
+        import bmesh  # noqa: E402
+        bm = bmesh.new()
+        bm.from_mesh(ajouts["tenue"].data)
+        from accessoires_tete import decouper  # noqa: E402  (coupe nette le long d'une ligne de niveau)
+        decouper(bm, valeurs={v: v.co.z - COUPE for v in bm.verts})
+        bm.to_mesh(ajouts["tenue"].data)
+        bm.free()
+        print("Bermuda : jambes coupées à %.2f m" % COUPE)
     bpy.context.view_layer.objects.active = corps
 
 # 3 ter. Géométries d'aide supprimées (sauf dents et langue, et yeux si pas d'habillage), ainsi que la peau
@@ -187,7 +201,8 @@ bpy.ops.object.mode_set(mode="EDIT")
 bpy.ops.mesh.select_all(action="DESELECT")
 bpy.ops.object.mode_set(mode="OBJECT")
 ic = {corps.vertex_groups[n].index for n in caches if n in corps.vertex_groups}
-cache = {v.index for v in corps.data.vertices if any(g.group in ic and g.weight > 0.5 for g in v.groups)}
+cache = {v.index for v in corps.data.vertices if any(g.group in ic and g.weight > 0.5 for g in v.groups)
+         and not (HABILLE and COUPE and v.co.z < COUPE + 0.05)}  # peau gardée jusque sous l'ourlet
 print("Peau cachée sous les vêtements : %d sommets retirés" % len(cache))
 for v in corps.data.vertices:
     v.select = v.index not in role or v.index in cache
@@ -385,6 +400,7 @@ def eclaircir(img):
         px[k * 4] = px[k * 4 + 1] = px[k * 4 + 2] = v
     img.pixels[:] = px
     img.update()
+    img.pack()
 for conv, o in list(ajouts.items()) + [("cheveux", c) for c in coif_objs.values()]:
     for i, slot in enumerate(o.material_slots):
         if not slot.material:
@@ -419,6 +435,16 @@ for conv, o in list(ajouts.items()) + [("cheveux", c) for c in coif_objs.values(
                     eclaircir(img)
     for p in o.data.polygons:
         p.use_smooth = True
+
+# 5 ter. Couleurs paramétrables (V2.1.4) : tenue découpée en haut / bas / chemise, textures neutralisées
+if "tenue" in ajouts:
+    import vetements  # noqa: E402
+    hanches = next(b for b in squelette.data.bones if b.name.split(":")[-1] == "Hips")
+    z_hanches = (squelette.matrix_world @ hanches.head_local).z
+    print("Tenue en couleurs :", vetements.preparer_tenue(ajouts["tenue"], CHOIX["tenue"], z_hanches))
+if "chaussures" in ajouts:
+    import vetements  # noqa: E402
+    vetements.neutraliser_chaussures(ajouts["chaussures"])
 
 # 6. Lissage des normales et export
 for p in corps.data.polygons:

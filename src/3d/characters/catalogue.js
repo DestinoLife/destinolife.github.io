@@ -1,10 +1,12 @@
+import { OUTFITS } from '../../data/look.js';
+
 // Catalogue des personnages modélisés (glTF). Vide tant que la V2.1.1 n'a pas livré de corps : tout le
 // monde reste procédural et aucun fichier n'est téléchargé. Chaque entrée doit être inscrite au registre
 // des assets (docs/v2/ASSET_REGISTRY.md) avec sa licence.
 //
 // Forme d'une entrée : { url, genres: ['f'|'h'], ages: [min, max] }
 //   url   : chemin relatif à public/ (ex. '3d/personnages/adulte_f.glb') ; {genre} est remplacé par f ou h,
-//           {style} par le style vestimentaire du personnage (casual, chic, sport, street ; casual par défaut)
+//           {tenue} par la coupe 3D de sa tenue (coupe3d)
 //   genres, ages : à qui ce corps convient (les enfants gardent le corps procédural jusqu'à la V2.1.6)
 export const MODELES = [];
 
@@ -15,7 +17,8 @@ export const TESTS = {
   echec: { url: '3d/test/introuvable.glb', genres: ['f', 'h'], ages: [16, 120] },
   // Corps de base MPFB (tools/blender/creer_base_mpfb.py), avant validation artistique
   mpfb: {
-    url: '3d/personnages/adulte_{genre}_{style}.glb', genres: ['f', 'h'], ages: [16, 120],
+    // Une coupe par silhouette de vêtement (V2.1.4), couleurs de la tenue appliquées par le jeu
+    url: '3d/personnages/adulte_{genre}_{tenue}.glb', genres: ['f', 'h'], ages: [16, 120],
     // Coiffures à part (V2.1.3), rattachées au squelette du corps : une par coiffure du jeu (HAIRSTYLES)
     coiffure: '3d/personnages/coiffures/{genre}_{coiffure}.glb',
     coiffures: ['court', 'fade', 'boucles', 'afro', 'long', 'queue', 'tresses', 'chignon', 'rase', 'foulard'],
@@ -24,6 +27,24 @@ export const TESTS = {
     barbes: ['trois', 'barbe', 'moustache', 'bouc'],
   },
 };
+
+// Tenue du personnage : celle de son métier ou de la scène (def.outfit), sinon son style, puis les couleurs
+// propres au passant (def.tenue)
+export const tenueDe = (def) => ({ ...(OUTFITS[def.outfit] || OUTFITS[def.look?.style] || OUTFITS.casual), ...(def.tenue || {}) });
+
+// Coupe 3D d'une tenue (OUTFITS) : la silhouette de vêtement la plus proche parmi celles modélisées
+// (tools/blender/variantes.sh) ; les couleurs (haut, bas, chemise, cravate, chaussures) viennent de la tenue
+export const COUPES = ['tshirt', 'short', 'manches', 'chemise', 'veste', 'costume', 'salopette'];
+export function coupe3d(O) {
+  switch (O.type) {
+    case 'hoodie': return 'manches';
+    case 'blazer': return 'costume';
+    case 'uniforme': return 'chemise';
+    case 'gilet': return 'salopette';
+    case 'blouse': case 'manteau': return 'veste';
+    default: return O.bas === 'short' ? 'short' : 'tshirt';
+  }
+}
 
 // Accessoires du personnage pour ce modèle (chemins relatifs à public/) : coiffure selon look.coiffure
 // (« chauve » : aucune), barbe selon look.barbe
