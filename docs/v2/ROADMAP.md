@@ -191,7 +191,7 @@ Un monde qui vit sans le joueur.
 
 Une interface aussi travaillée que le monde.
 
-- **UI** : moderne, panneaux élégants, espacements généreux, typographie lisible, icônes cohérentes, ombres fines, transparences légères, animations douces, accents rose et violet Destino, couleurs chaudes. Pas d'accumulation de cartes, badges, dégradés et effets de verre.
+- **UI** : moderne, panneaux élégants, espacements généreux, typographie lisible, icônes cohérentes, ombres fines, transparences légères, animations douces, accent vermillon Destino et fond sombre comme la 2D (ni rose, ni lavande, ni violet), couleurs chaudes. Pas d'accumulation de cartes, badges, dégradés et effets de verre.
 - **HUD** : portrait, nom, âge, métier, argent, humeur, besoins, heure, saison, lieu, téléphone, carte, actions contextuelles. Le monde reste l'élément principal.
 - **Contextuel** : personnage sélectionné (portrait, relation, humeur, actions, infos) ; bâtiment sélectionné (nom, horaires, services, actions, accès).
 - **Téléphone** : celui de la V1, intégré sans être refait.

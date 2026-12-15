@@ -23,20 +23,24 @@ Six planches fournies par l'équipe. Ce sont des **inspirations**, pas des asset
 
 | Couleur | Hex | Usage |
 |---|---|---|
-| Crème | `#F4E6D4` | Surfaces douces |
+| Crème | `#F4E6D4` | Surfaces douces du décor |
 | Sable chaud | `#E7B590` | Architecture, bois |
-| Terracotta | `#CD826C` | Façades, accents |
-| Rose poudré | `#DDA6B5` | Décoration, interface |
+| Terracotta | `#CD826C` | Façades |
 | Vert sauge | `#A5BD9A` | Végétation, mobilier |
 | Bleu ciel | `#9FBFD5` | Atmosphère |
-| Lavande | `#A394CF` | Identité Destino |
-| Blanc chaud | `#FFF8EE` | Panneaux, lumière |
-| Violet Destino | `#8B5CF6` | Accents interactifs |
-| Rose Destino | `#EC4899` | Identité de marque |
+| Ambre | `#F0B649` | Lumières, avertissements |
 
-Base de travail, pas une contrainte rigide. Chaque quartier a sa propre teinte dominante dans l'harmonie globale. Couleurs riches mais naturelles, jamais « jouet en plastique ».
+Interface et identité Destino, **communes à la 2D et à la 3D** (`:root` de `src/style.css`, variables `--q-*` de `src/3d/style-3d.css`) :
 
-Écart actuel : l'interface 3D (v0.13.1) utilise crème `#FFF8EF`, terracotta `#E07A4F` et sauge `#5F8F73`. Le violet et le rose Destino ne sont pas encore présents ; à intégrer comme accents interactifs au chantier V2.8.
+| Couleur | Hex | Usage |
+|---|---|---|
+| Fond | `#101A1C` | Fond, panneaux (`#17262A`) |
+| Texte | `#F6ECDA` | Texte principal |
+| Vermillon Destino | `#C8452A` | Identité de marque, boutons principaux, sélection |
+| Corail | `#EE6C4D` | Accents, texte d'accent sur fond sombre |
+| Sarcelle | `#5FA39B` | Accent secondaire, relations |
+
+Règles (décision de Samy, 15 décembre 2026) : **pas de rose, de lavande ni de violet de marque, pas de mélange rose/orange/violet, pas de dégradé dans l'interface.** Les panneaux sont sombres et translucides, pas crème. Dans le monde, couleurs riches mais naturelles, jamais « jouet en plastique » ; chaque quartier garde sa teinte dominante. Un ciel de crépuscule peut rester rosé : c'est la lumière, pas la marque.
 
 ## 3. Personnages
 
@@ -75,7 +79,7 @@ Règles : bloom discret, reflets maîtrisés, tone mapping ACES, étalonnage cha
 
 ## 7. Interface
 
-- Panneaux crème légèrement translucides, coins arrondis généreux, ombres fines, typographies Sora (titres) et Inter (texte).
+- Panneaux sombres légèrement translucides (comme la 2D), coins arrondis généreux, ombres fines, accent vermillon, aucun dégradé ; typographies Sora (titres) et Inter (texte).
 - Le monde 3D reste au premier plan ; l'interface est contextuelle.
 - Animations courtes et douces (transform et opacity uniquement), réduites si l'utilisateur le demande.
 - À bannir : empilement de cartes, badges et effets de verre, interfaces génériques.
@@ -88,6 +92,6 @@ Règles : bloom discret, reflets maîtrisés, tone mapping ACES, étalonnage cha
 | Environnement | Correct | Formes simples, peu de détails de vie, un seul petit quartier |
 | Personnages | **Insuffisant** | Corps générés par le code : silhouettes propres mais visages simples, pas de matière, pas de doigts, cheveux en volumes pleins |
 | Animation | Correct pour une base | Procédurale ; pas de vraies animations capturées, glissement des pieds possible |
-| Interface | Bonne base | Manque violet et rose Destino, accessibilité réglable, audio |
+| Interface | Bonne base | Couleurs de la 2D appliquées (15 décembre 2026) ; manque accessibilité réglable, audio |
 
 Le premier chantier artistique est donc logiquement **V2.1 Character Studio**.

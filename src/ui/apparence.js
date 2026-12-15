@@ -57,12 +57,19 @@ const couleurs = (titre, k, liste, val, libre = true) => {
 const segments = (a, l, on) => `<div class="segs" role="tablist">${l.map(([k, t]) => `<button role="tab" aria-selected="${on === k}" class="${on === k ? 'on' : ''}" data-a="${a}" data-v="${k}">${t}</button>`).join('')}</div>`;
 
 /** Formulaire d'une rubrique. o : { look, genre, age, rub, fam, piece, lieu } */
+// Vignettes déjà dessinées : un clic ne redessine que celles qui changent (l'éditeur ramait)
+const CACHE_VIG = new Map();
+const memo = (cle, fn) => {
+  let v = CACHE_VIG.get(cle);
+  if (v === undefined) { v = fn(); if (CACHE_VIG.size > 1500) CACHE_VIG.clear(); CACHE_VIG.set(cle, v); }
+  return v;
+};
 export function editeurHTML(o) {
   const { genre, lieu } = o, age = o.age ?? 24, f = genre === 'f', look = L.lookComplet(o.look, genre), t = look.tenue;
   const vAge = Math.max(age, lieu ? age : 24);
   const nu = { ...look, acc: look.acc.filter((k) => !['yeux', 'tete'].includes(L.ACCS.find((a) => a[0] === k)?.[2])) };
-  const mini = (d, base = nu) => miniAvatarSVG({ look: { ...base, ...d }, genre, age: vAge }, 'v');
-  const pied = (d) => avatarSVG({ look: { ...look, ...d }, genre, age: vAge, outfit: 'perso' }, 'v');
+  const mini = (d, base = nu) => { const lk = { ...base, ...d }; return memo('m' + contoursBDActifs() + genre + vAge + JSON.stringify(lk), () => miniAvatarSVG({ look: lk, genre, age: vAge }, 'v')); };
+  const pied = (d) => { const lk = { ...look, ...d }; return memo('p' + contoursBDActifs() + genre + vAge + JSON.stringify(lk), () => avatarSVG({ look: lk, genre, age: vAge, outfit: 'perso' }, 'v')); };
   const permis = (cat, i) => cat.filter((x) => vAge >= (x[i] ?? 0));
   const choix = (titre, k, cat, vb = TETE, cls = '') => grille(titre, cat.map(([v, n]) => vig(k, v, n, look[k] === v, vb, mini({ [k]: v }))).join(''), cls);
   const rubs = rubriquesDe(genre, lieu), rub = rubs.some(([k]) => k === o.rub) ? o.rub : rubs[0][0];

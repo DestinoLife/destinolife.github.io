@@ -395,7 +395,7 @@ export function creerMonde(scene, M, amb, q, col) {
   instancier(scene, 'fleurs', F.sphere(0.09, 6), M.fleur, fleurs, { couleurs: new Float32Array(fc) });
 
   // Fanions colorés au-dessus de la rue, d'un réverbère à l'autre (fête de quartier)
-  const tonsFanions = ['#cd826c', '#dda6b5', '#a5bd9a', '#f4e6d4', '#a394cf', '#f2c14e', '#e7b590'].map(lin);
+  const tonsFanions = ['#c8452a', '#5fa39b', '#a5bd9a', '#f4e6d4', '#ee6c4d', '#f2c14e', '#e7b590'].map(lin);
   for (const [[ax, az], [bx, bz]] of [[[-12, -6.15], [-17, 6.15]], [[12, -6.15], [3.5, 6.15]], [[30, -6.15], [21, 6.15]]]) {
     const L = Math.hypot(bx - ax, bz - az), n = Math.round(L / 0.42), yaw = Math.atan2(bx - ax, bz - az);
     const hA = 4.75, fleche = 0.45; // accrochés au sommet des réverbères, au-dessus de la caméra de suivi

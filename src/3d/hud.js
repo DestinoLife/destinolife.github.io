@@ -20,9 +20,9 @@ export const ICONES = {
   maison: P('<path d="M4 11l8-6.5 8 6.5M6.5 9.5V20h11V9.5"/>'),
 };
 
-const AVATARS = [['#f2b661', '#e07a4f'], ['#9cc3a5', '#5f8f73'], ['#f0a7a0', '#c96a72'], ['#a9b8e8', '#6a7ec4'], ['#e8c39a', '#b3804f']];
+const AVATARS = ['#c8452a', '#3f7f78', '#a87420', '#4f6b75', '#8a5a3a'];
 const teinte = (nom) => AVATARS[[...nom].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATARS.length];
-const avatar = (nom, taille = 40) => { const [a, b] = teinte(nom); return `<span class="q-av" style="width:${taille}px;height:${taille}px;background:linear-gradient(145deg,${a},${b})">${nom.slice(0, 1).toUpperCase()}</span>`; };
+const avatar = (nom, taille = 40) => `<span class="q-av" style="width:${taille}px;height:${taille}px;background:${teinte(nom)}">${nom.slice(0, 1).toUpperCase()}</span>`;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function creerHud(racine, cb) {

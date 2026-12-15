@@ -78,8 +78,8 @@ export function creerPanneaux(racine, { tactile, dev, controle, monde, col, pers
     if (!g) return;
     const point = (x, z, coul, r, nom) => `<circle cx="${x.toFixed(2)}" cy="${z.toFixed(2)}" r="${r}" fill="${coul}" stroke="#fff" stroke-width="0.25">${nom ? `<title>${esc(nom)}</title>` : ''}</circle>`;
     const y = joueur.yaw, jx = joueur.pos.x, jz = joueur.pos.z;
-    g.innerHTML = persos.map((p) => point(p.c.pos.x, p.c.pos.z, p.def.rid ? '#8b5cf6' : '#5f6b7a', 0.55, `${p.def.prenom} · ${p.def.lien || ''}`)).join('')
-      + `<path d="M${(jx + Math.sin(y) * 1.4).toFixed(2)} ${(jz + Math.cos(y) * 1.4).toFixed(2)} L${(jx + Math.sin(y + 2.5) * 0.9).toFixed(2)} ${(jz + Math.cos(y + 2.5) * 0.9).toFixed(2)} L${(jx + Math.sin(y - 2.5) * 0.9).toFixed(2)} ${(jz + Math.cos(y - 2.5) * 0.9).toFixed(2)} Z" fill="#ec4899" stroke="#fff" stroke-width="0.3"/>`;
+    g.innerHTML = persos.map((p) => point(p.c.pos.x, p.c.pos.z, p.def.rid ? '#ee6c4d' : '#5f6b7a', 0.55, `${p.def.prenom} · ${p.def.lien || ''}`)).join('')
+      + `<path d="M${(jx + Math.sin(y) * 1.4).toFixed(2)} ${(jz + Math.cos(y) * 1.4).toFixed(2)} L${(jx + Math.sin(y + 2.5) * 0.9).toFixed(2)} ${(jz + Math.cos(y + 2.5) * 0.9).toFixed(2)} L${(jx + Math.sin(y - 2.5) * 0.9).toFixed(2)} ${(jz + Math.cos(y - 2.5) * 0.9).toFixed(2)} Z" fill="#c8452a" stroke="#fff" stroke-width="0.3"/>`;
   }
 
   pan.addEventListener('click', (e) => {
