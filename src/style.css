@@ -43,7 +43,7 @@ input, select { font: inherit; color: var(--text); }
 .fade-in { animation: fadein 0.45s ease both; }
 @keyframes fadein { from { opacity: 0; } }
 /* Respiration et clignement par petits paliers (un demi-pixel) : le SVG n'est redessiné que quelques fois par seconde au lieu de 60 */
-.idle { animation: breathe 3.4s steps(6) infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.idle { transform-box: fill-box; transform-origin: 50% 100%; } /* respiration retirée : en 6 pas, elle donnait un mouvement saccadé (« 2 images/s ») */
 .blink { animation: blink 4.6s steps(3) infinite; transform-box: fill-box; transform-origin: 50% 50%; }
 .rain { animation: rain 0.7s linear infinite; }
 @keyframes breathe { 50% { transform: scaleY(1.01); } }
