@@ -6,7 +6,7 @@ import { migrate3 } from '../src/engine/life2.js';
 import { migrate, createBusiness, businessAction, businessTick, BUSINESS } from '../src/engine/economy.js';
 
 const N = Number(process.argv[2] || 120);
-const SECT = ['resto', 'kebab', 'vetements', 'garage', 'salle', 'label', 'hotel', 'agence', 'boite', 'club'];
+const SECT = ['resto', 'kebab', 'vetements', 'garage', 'salle', 'label', 'hotel', 'agence', 'boite', 'club', 'casino'];
 const STRATS = {
   bas: ['prix:bas'], moyen: [], haut: ['prix:haut'],
 };
@@ -21,6 +21,7 @@ const EXTRA = {
   agence: { negociateur: ['sx:neg'] },
   boite: { hiphop_sans_secu: ['sx:prog:hiphop', 'sx:secu:0'], dj: [] },
   club: { recrute: [] },
+  casino: { machines: ['sx:offre:machines'], tables_hautes: ['sx:offre:tables', 'sx:limites:hautes'], sans_surveillance: ['sx:surv:0'], responsable: ['sx:responsable'], spectacle: [] },
 };
 const res = {};
 for (const t of SECT) {
@@ -42,6 +43,7 @@ for (const t of SECT) {
         if (nom === 'signe' && b.sx.art.length < 3) businessAction(s, b.uid, 'sx:signer');
         if (nom === 'renove' && b.sx.etat < 50) businessAction(s, b.uid, 'sx:renover');
         if (nom === 'recrute') businessAction(s, b.uid, 'sx:recruter');
+        if (nom === 'spectacle') businessAction(s, b.uid, 'sx:show');
         s.age++;
         businessTick(s);
         s.queue = [];

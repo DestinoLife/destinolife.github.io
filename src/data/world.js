@@ -38,6 +38,7 @@ export const BUSINESS = {
   hotel: { nom: 'Hôtel', prix: 450000, base: 0, mb: 0, fixe: 190000, marge: 0.1, lav: 80000, emp: 12, scene: 'villa', desc: 'Chambres, occupation, avis' },
   agence: { nom: 'Agence immobilière', prix: 80000, base: 0, mb: 0, fixe: 70000, marge: 0.15, lav: 40000, emp: 3, scene: 'bureau', desc: 'Mandats, commissions, négociateurs' },
   boite: { nom: 'Boîte de nuit', prix: 250000, base: 0, mb: 0, fixe: 230000, marge: 0.1, lav: 120000, emp: 10, scene: 'casino', desc: 'Programmation, DJ, sécurité' },
+  casino: { nom: 'Casino', prix: 3000000, base: 0, mb: 0, fixe: 0, marge: 0.08, lav: 250000, emp: 70, scene: 'casino', desc: 'Machines, tables, gros joueurs', cond: (s) => (s.justice.casier.length ? 'L’autorité des jeux refuse toute licence avec un casier judiciaire.' : s.age < 25 ? 'Il faut avoir 25 ans pour diriger un casino.' : true) },
   club: { nom: 'Club sportif', prix: 400000, base: 0, mb: 0, fixe: 40000, marge: 0.05, lav: 60000, emp: 25, scene: 'stade', desc: 'Effectif, divisions, sponsors' },
   startup: { nom: 'Start-up tech', prix: 30000, base: 0, marge: 0, lav: 25000, emp: 3, scene: 'bureau', desc: 'Utilisateurs, levées de fonds, licorne ?', startup: true },
 };

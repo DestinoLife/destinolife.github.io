@@ -4,6 +4,7 @@ Version actuelle : **v1.4**. Ces notes sont aussi visibles dans le jeu (écran t
 
 ## v1.4 · Nouveaux personnages, vraies vies et pouvoir
 
+- Ouvre ton propre casino (dès 25 ans, casier vierge) : offre de jeux, limites de mise, gros joueurs qui peuvent faire sauter la banque, surveillance anti-triche, jeu responsable et spectacles
 - Enfance et adolescence refaites : 61 nouveaux moments de la crèche au lycée (premier jour de sixième, colo, classe verte, premier bisou, oral du bac, blocus, premier job d’été…), dont quatre récits qui reviennent à l’âge adulte
 - Dix nouvelles activités pour les jeunes : cabane, jeux vidéo, lecture, club (judo, danse, théâtre, échecs…), aider à la maison, sortie avec un parent, soirée pyjama, traîner avec les potes, skate, petit boulot d’été
 - Plus cohérent avec l’âge : pas d’onglet Crime avant 11 ans, réseau du quartier à 16 ans, Instapic et rencontres en ligne plus tard ; ce qui n’est pas de ton âge n’apparaît plus

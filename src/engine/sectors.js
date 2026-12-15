@@ -266,6 +266,63 @@ export const SECTEURS = {
       { id: 'dj', nom: 'Réserver un DJ star cette année', cout: 0, aide: '30 000 € · affluence et réputation ▲', off: b.sx.dj ? 'Déjà réservé' : null },
     ],
   },
+  // Casino : le produit brut des jeux (ce que les joueurs perdent) est lourdement taxé par l'État.
+  // Les tables à hautes limites attirent les gros joueurs : plus de revenus, mais un soir, l'un d'eux peut faire sauter la banque.
+  casino: {
+    unite: 'visiteurs',
+    noPrix: true,
+    init: (b) => Object.assign(b, { sx: { offre: 'equilibre', limites: 'normales', surv: 1, responsable: false, show: false } }),
+    annee(s, b, E) {
+      const x = b.sx, n = b.niveau;
+      const O = { machines: { attire: 1.08, depense: 44, staff: 0.88 }, equilibre: { attire: 1, depense: 50, staff: 1 }, tables: { attire: 0.86, depense: 62, staff: 1.2 } }[x.offre];
+      const hautes = x.limites === 'hautes';
+      const visiteurs = Math.round(Math.min(260000 * n, 118000 * n ** 0.85 * attrait(b, E) * O.attire * (x.show ? 1.07 : 1) * (hautes ? 0.94 : 1) * bruit()));
+      const pbj = visiteurs * O.depense * (hautes ? 1.2 : 1);
+      const bar = visiteurs * 6;
+      const lignes = [
+        ligne('Prélèvements de l’État sur les jeux', pbj * 0.42),
+        ligne('Croupiers, accueil, personnel', 1950000 * O.staff * n ** 0.9 * (b.salaires || 1)),
+        ligne('Bâtiment, énergie, machines', 1150000 * n ** 0.9),
+        ligne('Bar et restaurant', bar * 0.55),
+        ...(x.surv ? [ligne(`Surveillance (${x.surv} niveau${x.surv > 1 ? 'x' : ''})`, x.surv * 90000)] : []),
+        ...(x.responsable ? [ligne('Programme de jeu responsable', 110000)] : []),
+      ];
+      let ca = pbj + bar, extra = '';
+      if (x.show) {
+        lignes.push(ligne('Spectacle de la saison', 400000));
+        b.rep = clamp(b.rep + 3);
+        x.show = false;
+      }
+      // Gros joueur : la maison gagne le plus souvent, pas toujours
+      if (hautes && chance(0.4)) {
+        const m = rnd(250, 900) * 1000;
+        if (chance(0.55)) { ca += m; extra = `un gros joueur a perdu ${euros(m)}`; addLog(s, `${b.nom} : un gros joueur repart les poches vides. ${euros(m)} pour la maison.`); }
+        else { lignes.push(ligne('Gros joueur gagnant', m)); extra = `un gros joueur a gagné ${euros(m)}`; addLog(s, `${b.nom} : un gros joueur fait sauter la banque et repart avec ${euros(m)}.`); }
+      }
+      // Tricheurs : la surveillance les arrête avant qu'ils ne coûtent cher
+      if (chance([0.55, 0.3, 0.14, 0.05][x.surv])) {
+        const m = rnd(200, 500) * 1000;
+        lignes.push(ligne('Pertes : équipe de tricheurs', m));
+        b.rep = clamp(b.rep - 4);
+        addLog(s, `${b.nom} : une équipe de tricheurs a vidé des tables pendant des semaines avant d’être repérée.`);
+      }
+      // Joueur ruiné : sans jeu responsable, le scandale tombe sur le casino
+      if (!x.responsable && chance(0.1)) {
+        lignes.push(ligne('Amende de l’autorité des jeux', 180000));
+        b.rep = clamp(b.rep - 12);
+        addLog(s, `Scandale : un joueur ruiné témoigne à la télévision. ${b.nom} n’a jamais limité ses mises. Amende de 180 000 €.`);
+      } else if (x.responsable) b.rep = clamp(b.rep + 2);
+      return { ventes: visiteurs, cap: 260000 * n, ca, lignes, extra };
+    },
+    kpis: (b) => [['Offre', { machines: 'Surtout des machines', equilibre: 'Équilibrée', tables: 'Surtout des tables' }[b.sx.offre]], ['Limites de mise', b.sx.limites === 'hautes' ? 'Hautes (gros joueurs)' : 'Normales'], ['Surveillance', b.sx.surv ? `Niveau ${b.sx.surv}` : 'Aucune'], ['Jeu responsable', b.sx.responsable ? 'Oui' : 'Non'], ['Spectacle réservé', b.sx.show ? 'Oui' : 'Non']],
+    decisions: (b) => [
+      { id: 'offre', nom: 'Offre de jeux', choix: [['machines', 'Machines'], ['equilibre', 'Équilibrée'], ['tables', 'Tables']], val: b.sx.offre },
+      { id: 'limites', nom: 'Limites de mise', choix: [['normales', 'Normales'], ['hautes', 'Hautes']], val: b.sx.limites },
+      { id: 'surv', nom: 'Surveillance anti-triche', choix: [['0', 'Aucune'], ['1', '1'], ['2', '2'], ['3', '3']], val: String(b.sx.surv) },
+      { id: 'responsable', nom: b.sx.responsable ? 'Arrêter le jeu responsable' : 'Lancer un programme de jeu responsable', cout: 0, aide: '110 000 €/an · évite les scandales, réputation ▲' },
+      { id: 'show', nom: 'Réserver un spectacle cette année', cout: 0, aide: '400 000 € · affluence et réputation ▲', off: b.sx.show ? 'Déjà réservé' : null },
+    ],
+  },
   club: {
     unite: 'matchs',
     init: (b) => Object.assign(b, { sx: { div: 4, eq: 45 + rnd(0, 10), classement: null } }),
@@ -344,6 +401,11 @@ export function decisionSecteur(s, b, id, v) {
     case 'prog': x.prog = v; return res('Nouvelle programmation annoncée.');
     case 'secu': x.secu = Number(v); return res('Sécurité ajustée.');
     case 'dj': x.dj = true; return res('Un DJ star est réservé pour cette saison.');
+    case 'offre': x.offre = v; return res(v === 'tables' ? 'Plus de tables : moins de monde, mais de plus grosses mises.' : v === 'machines' ? 'Rangées de machines : du monde, des petites mises.' : 'Une offre équilibrée entre machines et tables.');
+    case 'limites': x.limites = v; return res(v === 'hautes' ? 'Les gros joueurs sont les bienvenus. La banque peut aussi sauter.' : 'Limites normales : moins de risques.');
+    case 'surv': x.surv = Number(v); return res('Surveillance ajustée.');
+    case 'responsable': x.responsable = !x.responsable; return res(x.responsable ? 'Limites de mise, auto-exclusion, écoute : ton casino protège ses joueurs.' : 'Le programme de jeu responsable s’arrête.');
+    case 'show': x.show = true; return res('Un grand spectacle est réservé pour la saison.');
     case 'recruter': x.eq = clamp(x.eq + 6); return res('Nouvelle recrue : l’effectif progresse.');
     case 'vendre_joueur': {
       const m = 40000 * (5 - x.div);
