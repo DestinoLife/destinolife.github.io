@@ -2,8 +2,34 @@
 
 Version actuelle : **v1.4**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
 
-## v1.4 · Caméra qui suit et visages retravaillés
+## v1.4 · Nouveaux personnages, vraies vies et pouvoir
 
+- Enfance et adolescence refaites : 61 nouveaux moments de la crèche au lycée (premier jour de sixième, colo, classe verte, premier bisou, oral du bac, blocus, premier job d’été…), dont quatre récits qui reviennent à l’âge adulte
+- Dix nouvelles activités pour les jeunes : cabane, jeux vidéo, lecture, club (judo, danse, théâtre, échecs…), aider à la maison, sortie avec un parent, soirée pyjama, traîner avec les potes, skate, petit boulot d’été
+- Plus cohérent avec l’âge : pas d’onglet Crime avant 11 ans, réseau du quartier à 16 ans, Instapic et rencontres en ligne plus tard ; ce qui n’est pas de ton âge n’apparaît plus
+- Correctif : un gros découvert ne grossit plus à l’infini ; la Banque de France propose un dossier de surendettement
+- Nouvelle identité : couleurs plus mûres et chaleureuses, nouveau logo, et un menu principal où les destins possibles défilent en plein écran
+- Décors refaits : chaque scène a son vrai lieu (mairie, cimetière, tribunal, restaurant, hôpital, intérieurs selon ton logement) et les personnages ont enfin la bonne taille
+- Maire ou président : règle chaque impôt (jusqu’à zéro, façon Dubaï), le budget, les grands projets et l’attractivité de ta ville ou de ton pays
+- Pouvoir absolu : prends les pleins pouvoirs, garde l’armée de ton côté et fais la guerre, ou la paix, avec six pays imaginaires
+- Toutes les carrières vont plus loin : nouveaux échelons au sommet, trois gestes propres à chaque métier, une trentaine de situations de métier, un renom qui augmente ton salaire et une consécration en fin de carrière
+- Les métiers s’accordent au féminin (cheffe, directrice, avocate…)
+- Tenues du moment : manteau et écharpe en hiver, tenue légère en été, habits de mariage, de deuil et de nuit
+- Écran de fin : l’album de ta vie à plusieurs âges, ses grands moments, et une image à garder ou partager
+- Sons d’interface et d’ambiance, à couper depuis le menu
+- Personnages redessinés de zéro : proportions réelles (fini les crânes énormes), visages expressifs, cheveux, mains et vêtements détaillés, ombres nettes. Ta partie en cours est convertie automatiquement
+- Ils grandissent et vieillissent année après année : bébé, enfant, ado, adulte, cheveux qui grisonnent, rides. Leur visage suit leur moral
+- Nouvel éditeur avec de vraies vignettes : 39 coiffures, 10 barbes, forme du visage, des yeux, du nez et de la bouche, maquillage, vêtements pièce par pièce, 24 accessoires, tatouages, couleurs libres et aperçu à tous les âges
+- Change de tête pendant ta vie : coiffeur, boutique de vêtements, tatouage et piercing (onglet Activités), payés avec l’argent du jeu
+- Cohérence avec l’âge : ni tatouage, ni piercing, ni barbe, ni maquillage, ni teinture sur un enfant
+- Tout le catalogue redessiné dans un style illustration : les 39 coiffures, les 10 barbes, chaque haut, robe, veste, bas et chaussure, les tenues de métier, les couvre-chefs, lunettes et bijoux. Ombres et reflets en trois tons, plis, coutures, poches, cheveux qui se fondent dans la peau et ne dépassent plus des chapeaux
+- Trait d’encre autour des personnages par défaut ; le réglage « Contours BD » permet de l’enlever
+- Vraies vies : 384 nouveaux scénarios inspirés de situations réelles (couple, enfants, parents qui vieillissent, voisinage, argent, travail, santé, retraite, grand âge), dont 12 récits qui reviennent des années plus tard
+- Une vie se répète beaucoup moins, surtout après 45 ans : les demandes des proches s’espacent et chaque deuil a son propre texte selon la personne disparue
+- Rencontres, mariages et bébés arrivent plus régulièrement au fil d’une vie
+- Équilibrage de l’argent : plus tu gagnes, plus la vie coûte cher (sorties, enfants, gros compte à entretenir). Le train de vie Modeste, Normal ou Flambeur devient un vrai choix
+- Équilibrage du karma : il monte moins vite quand il est haut, s’use avec le temps et un faux pas coûte plus cher. Être quelqu’un de bien se mérite
+- Correctif : un récit en attente pouvait bloquer tous les autres après un passage en prison
 - Quartier 3D : la caméra suit ton personnage quand tu marches (plus besoin du clic droit), et le zoom est supprimé pour éviter les cadrages bizarres
 - Coulisses du chantier V2.1 : visages des personnages 3D retravaillés dans Blender (yeux expressifs avec reflets, lèvres, sourcils marqués, peau détaillée) et huit tenues et coiffures selon le style ; pas encore visibles dans le jeu, en attendant l’optimisation
 

@@ -33,8 +33,9 @@ Lire la feuille de route V2 et le rapport de validation du chantier concerné av
 ## Vérifications avant livraison
 
 ```
-npm run anticheat        # 58 tests du coffre et de l'économie (CI en Node 22)
+npm run anticheat        # 67 tests du coffre, de l'économie et de l'apparence (CI en Node 22)
 npm run sim              # 300 vies simulées, 0 avertissement attendu
+npm run scenarios        # scénarios « Vraies vies » : 0 problème attendu
 npm run business-audit   # équilibrage des entreprises
 npm run build
 npm run verifier-3d      # 3D : chargeur glTF, os, expressions, repli, collisions, caméra (serveur de dev lancé)
@@ -43,6 +44,24 @@ node scripts/mesure-gpu.mjs [--qualite=moyen]                  # images/s sur la
 ```
 
 Le coffre (`src/engine/hitman.js`) : toute action passe par `begin`/`end` ; les actions purement visuelles vont dans `UI_ONLY` ; le rendu n'écrit jamais l'état.
+
+## Structure 2D (v1.4)
+
+- Écran titre `src/ui/titre.js` + `src/style-titre.css` (carrousel des destins) ; sons synthétisés `src/ui/son.js` (WebAudio, aucun fichier) ; palette dans `:root` de `src/style.css` (fond `#101a1c`, accent vermillon `#c8452a`, pas de dégradé, pas de violet ni de rose).
+- Décors : `src/render/decors/{kit,ville,lieux,interieurs}.js` assemblés par `src/render/scene.js` ; lieu de chaque événement dans `src/data/lieux.js` (id, puis catégorie) et tenue d'occasion (`occasion`).
+- Pouvoir (maire, président, régime, guerres) : données `src/data/pouvoir.js`, moteur `src/engine/pouvoir.js` (`s.pouvoir`, `pouvoirTick` chaque année, `pouvoirValide` à la sauvegarde), panneau `src/ui/pouvoir.js`. Événements `pouvoir_*`/`guerre_*` tirés seulement par `pouvoirTick` (poids nul).
+- Métiers : `src/data/metiers.js` (gestes, but d'une vie, échelons ajoutés **à la fin** des grilles, titres au féminin), `src/data/metiers-evenements.js` (tirés par `metierTick`), moteur `src/engine/metiers.js` (`s.renoms`, prime +5 % par palier), section « Ton métier » `src/ui/metier.js`.
+- Tenues du moment (météo, dedans/dehors, mariage, deuil, nuit, sport) : `tenueDuMoment` dans `src/data/look.js`, dessin seulement. Planche : `node scripts/galerie-2d.mjs moments`.
+- Jeunesse : `src/data/scenarios/grandir.js` (0-17 ans, récits `gr_*_b/c` qui reviennent adulte), activités d'enfance à la fin de `src/data/activities.js`. Les activités hors de l'âge (plus d'un an avant) sont masquées, onglet Crime à partir de 11 ans.
+- Écran de fin `src/ui/fin.js` : album (`s.mem.photos`, pris à 6, 16, 25, 40, 60 et 80 ans), grands moments tirés du journal, image souvenir dessinée en local (canvas). Doit tenir dans 1366 × 768.
+
+## Personnages 2D
+
+- `src/render/avatar.js` assemble `perso/visage.js`, `perso/cheveux.js` et `perso/corps.js` (SVG, pieds à y = 0, adulte ≈ 345). Catalogue et règles d'âge : `src/data/look.js` (`lookAge` filtre ce qui est visible à cet âge : jamais de tatouage, piercing, barbe, maquillage ou teinture sur un enfant).
+- Style de 2e génération : tout le catalogue y est passé. `coiffures.js` et `cheveux.js` (cheveux), `visage.js` (barbes), `tenues.js` (sweat à capuche, jean, chemise, blazer, outils partagés), `hauts.js`, `vestes.js`, `bas.js` (pantalons et chaussures), `accessoires.js` (bijoux, écharpe, cravate, couvre-chefs, lunettes) ; `corps.js` assemble. Règles : courbes de Bézier seulement, calques arrière et avant, trois tons, plis en `meche`, dégradés cheveux/peau, contour `#231F20` 1,8 dehors et 0,8 dedans (`traitFin`). Les formes rondes (perles, boutons, verres) passent par `galet` ou `bouton`, pas par `<circle>`.
+- Éditeur unique `src/ui/apparence.js` (création, coiffeur, boutique, tatoueur) ; achats validés par `src/engine/apparence.js`.
+- Après toute retouche : `node scripts/galerie-2d.mjs <coiffures|traits|accessoires|ages|tenues|vetements|metiers|humeurs> sortie.png [--sans-contours]` et regarder l'image.
+- Nouvelle coiffure ou barbe : compléter `COIF_3D` / `BARBE_3D` (`look3d`) pour que la 3D garde un modèle proche.
 
 ## Pièges connus (3D)
 

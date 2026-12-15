@@ -3,12 +3,20 @@ import './style.css';
 import './style-v2.css';
 import './style-v3.css';
 import './style-v4.css';
+import './style-titre.css';
+import { titreHTML, lancerDefile } from './ui/titre.js';
+import { pouvoirHTML, carteGouverner } from './ui/pouvoir.js';
+import { metierHTML } from './ui/metier.js';
+import { finHTML, imageSouvenir } from './ui/fin.js';
+import { reglerTaxe, reglerBudget, lancerProjet, decider, diplomatie, combattre } from './engine/pouvoir.js';
+import { jouer, ambiance, reveilSon, basculerSon, sonActif } from './ui/son.js';
+import { esc } from './ui/html.js';
 import { icon, logo, logoMark } from './ui/icons.js';
-import { sceneSVG } from './render/scene.js';
-import { avatarSVG, miniAvatarSVG } from './render/avatar.js';
-import { createLife, tpl, jobTitle, salary, career, partnerOf, lienNom, childrenOf, g, hitmanSanction } from './engine/core.js';
+import { sceneSVG, carSVG, DEDANS, PIEDS } from './render/scene.js';
+import { avatarSVG, miniAvatarSVG, setContoursBD, contoursBDActifs, cadreVisage } from './render/avatar.js';
+import { createLife, tpl, jobTitle, titreMetier, salary, career, partnerOf, lienNom, childrenOf, g, hitmanSanction } from './engine/core.js';
 import { randomConfig, baseConfig } from './engine/random.js';
-import { euros, pick } from './engine/rng.js';
+import { euros, pick, ans } from './engine/rng.js';
 import { fmtDate, fmtHeure, tod, saison } from './engine/time.js';
 import {
   ageUp, choose, choicesView, continueResult, doActivity, applyJob, enroll, relActions, relAction, housingOptions, moveTo,
@@ -17,9 +25,10 @@ import {
 import { canApply, DIPLOME_NOM } from './data/careers.js';
 import { impot, legalIncome, fiscalite, TRAIN, trainDeVie } from './engine/flow.js';
 import { ROLES } from './data/world.js';
+import { lieuEvenement, occasion } from './data/lieux.js';
+import { EV } from './data/events.js';
 import { HOUSING, SCENE_NOM, originScene } from './data/housing.js';
 import { ORIGINES, VILLES, MILIEUX, TRAITS, TALENTS, STATUTS } from './data/identity.js';
-import { SKINS, HAIR_COLORS, EYES, HAIRSTYLES, BEARDS, BUILDS, STYLES, ACCS, FOULARDS } from './data/look.js';
 import { save, load, clearSave, saveIssue, validerEtat } from './engine/save.js';
 import { migrate, buyAsset, sellAsset, createBusiness, businessAction, networkAction, travel, flee, roulette, slots, moveCity, readAll, bestCar, patrimoine, ASSETS , bourseAction } from './engine/economy.js';
 import { checkAchievements, achievementsSummary } from './engine/achievements.js';
@@ -30,10 +39,11 @@ import { TAB_AGE, UNLOCKS, energieMax } from './data/unlocks.js';
 import { instaComment } from './engine/life2.js';
 import { VERSION, CHANGELOG } from './data/changelog.js';
 import { nameFor } from './data/identity.js';
-import { randomLook, baseLook, baseHair, FORMES, formeDe } from './data/look.js';
+import { randomLook, baseLook, baseHair, formeDe, lookComplet, look3d, tenueStyle } from './data/look.js';
+import { editeurHTML, reglerLook, rubriquesDe, GROS_PLAN, boutonBD, apparenceHTML, salonHTML, apercuSalon, piedSalon } from './ui/apparence.js';
+import { accesLieu, changerLook } from './engine/apparence.js';
 import { introHTML, healthHTML, footHTML, expatHTML, destinLabel } from './ui/overlays3.js';
 import { migrate3, giveParentJobs, instaPost, sendMessage, bjStart, bjHit, bjStand, expatriate } from './engine/life2.js';
-import { carSVG } from './render/scene.js';
 import { advanceTime } from './engine/flow.js';
 import { SKINS as SK } from './data/look.js';
 import { pnjDetailHTML, arbreHTML, ambitionsHTML, bilanHTML, ligneProche } from './ui/family.js';
@@ -68,50 +78,63 @@ const dev = import.meta.env.DEV && location.search.includes('dev');
 
 // ---------- Monde (décor + perso) ----------
 const VB = '0 0 1000 560';
+// Taille d'un adulte dans le décor : une tête sous le haut des portes ; un peu plus près sur téléphone
+const echelle = () => (innerWidth < innerHeight ? 0.8 : 0.72);
 function worldHTML(sceneKey, env, av, uid = 'pl', fade = true) {
   return `<svg class="world" data-a="closeall" viewBox="${VB}" preserveAspectRatio="xMidYMax slice" role="img" aria-label="${SCENE_NOM[sceneKey] || 'Scène'}">
     <g id="bg" class="${fade ? 'fade-in' : ''}">${sceneSVG(sceneKey, env)}</g>
     </svg><div class="rainfx ${env.meteo === 'pluie' ? 'on' : ''}" id="rain"></div>
     <svg class="world fg" data-a="closeall" viewBox="${VB}" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <g id="props"></g>
-    <g id="pl" transform="translate(500 506)">${av ? avatarSVG(av, uid) : ''}</g>
+    <g id="pl" transform="translate(500 ${PIEDS}) scale(${echelle()})">${av ? avatarSVG(av, uid) : ''}</g>
     </svg>`;
 }
 let lastBg = '', lastAv = '', lastProps = '';
-const INDOOR = ['casino', 'bureau', 'studio', 'prison'];
 const GUARD = { peau: SK[5], coiffure: 'rase', cheveuxC: '#0e0907', yeux: '#3b2414', barbe: 'trois', corpulence: 'costaud', style: 'chic', acc: ['lunettes'] };
-const OUT = ['rue', 'cite', 'appart', 'maison', 'villa', 'pays', 'commissariat', 'hopital', 'ecole', 'chantier', 'caserne', 'bidonville', 'stade', 'studio'];
+// Place de ta voiture devant chaque lieu : x, y des roues, échelle
+const PARKING = { rue: [850, 536, 1.25], cite: [850, 536, 1.25], appart: [850, 536, 1.25], maison: [812, 512, 1.15], villa: [866, 478, 1.05], bidonville: [830, 516, 1.15], ecole: [860, 530, 1.2], chantier: [850, 548, 1.2], stade: null };
 function propsSVG(sc) {
   if (!S.vivant || inPrison(S)) return { key: 'none', svg: '' };
   let svg = '';
   const car = bestCar(S);
   const home = !S.voyage && !S.cavale;
-  if (car && home && OUT.includes(sc) && sc !== 'studio') svg += carSVG(800, 500, ASSETS[car.id].car.c, 0.95, ASSETS[car.id].car.type);
+  const pk = PARKING[sc], ech = echelle();
+  if (car && home && pk) svg += carSVG(pk[0], pk[1], ASSETS[car.id].car.c, pk[2], ASSETS[car.id].car.type);
   if (S.securite && ['villa', 'maison', 'appart'].includes(sc) && home)
-    (S.avec.length ? [140, 950] : [250, 690]).slice(0, Math.min(2, S.securite)).forEach((x, i) => (svg += `<g transform="translate(${x} 506) scale(.93)">${avatarSVG({ look: GUARD, genre: 'h', age: 35, outfit: 'garde' }, 'gd' + i)}</g>`));
-  const pos = [[365, 0.97], [640, 0.97], [290, 0.95]];
+    (S.avec.length ? [140, 950] : [250, 690]).slice(0, Math.min(2, S.securite)).forEach((x, i) => (svg += `<g transform="translate(${x} ${PIEDS - 12}) scale(${(ech * 0.94).toFixed(3)})">${avatarSVG({ look: GUARD, genre: 'h', age: 35, outfit: 'garde' }, 'gd' + i)}</g>`));
+  const pos = [[500 - 128 * ech, 0.98], [500 + 128 * ech, 0.98], [500 - 250 * ech, 0.95]];
   const avec = S.avec.length ? S.avec : S.age < 4 ? S.relations.filter((r) => r.vivant && (r.lien === 'mere' || r.lien === 'pere')).map((r) => r.id) : [];
   avec.map((id) => S.relations.find((r) => r.id === id && r.vivant)).filter((r) => r && r.look).slice(0, 3).forEach((r, i) => {
-    svg += `<g transform="translate(${pos[i][0]} 506) scale(${pos[i][1]})">${avatarSVG({ look: r.look, genre: r.genre, age: r.age, outfit: r.age < 3 ? 'bebe' : sc === 'plage' ? 'plage' : r.look.style || 'casual' }, 'av' + r.id)}</g>`;
+    svg += `<g transform="translate(${Math.round(pos[i][0])} ${PIEDS - 2 - i}) scale(${(ech * pos[i][1]).toFixed(3)})">${avatarSVG({ look: r.look, genre: r.genre, age: r.age, outfit: r.age < 3 ? 'bebe' : sc === 'plage' ? 'plage' : r.look.style || 'casual', moment: momentDe(sc, r.lien) }, 'av' + r.id)}</g>`;
   });
-  return { key: `${sc}|${car?.id}|${S.securite}|${avec.join(',')}|${S.age}|${home}|${tod(S.t)}`, svg };
+  return { key: `${sc}|${car?.id}|${S.securite}|${avec.join(',')}|${S.age}|${home}|${tod(S.t)}|${ech}|${S.meteo.temp}|${evVu()}`, svg };
 }
+/** Pendant un événement, on est là où il se passe ; sinon, au lieu du moment. */
+const lieuVu = () => (S.vivant && lieuEvenement(S, EV[S.current?.id || S.result?.ev])) || currentScene(S);
+const evVu = () => S.current?.id || S.result?.ev;
+/** Météo, dedans ou dehors, occasion : ce que chacun porte à cet instant (le dessin seulement). */
+const momentDe = (sc, proche) => {
+  const o = occasion(evVu(), sc);
+  return { temp: S.meteo.temp, dehors: !DEDANS.has(sc), occasion: o === 'mariage' && proche && !['partenaire', 'conjoint'].includes(proche) ? 'invite' : o };
+};
+const habille = (sc) => (['bebe', 'prison', 'sdf', 'plage'].includes(outfitOf(S, sc)) || !occasion(evVu(), sc) ? outfitOf(S, sc) : S.look.style || 'casual');
 function updateWorld() {
-  const sc = currentScene(S);
+  const sc = lieuVu();
   const env = { tod: tod(S.t), meteo: S.meteo.type };
   const mx = Math.max(...Object.values(S.addic || { a: 0 }));
-  const etat = { cernes: S.stats.sante < 45 || S.stats.bonheur < 28 || mx > 45 ? 1 : 0, pale: S.stats.sante < 30 || mx > 65, blesse: S.blessure === S.age, muscle: S.stats.forme >= 70, ventre: S.stats.forme < 25 && S.age >= 30 };
-  const av = { look: S.look, genre: S.id.genre, age: S.age, outfit: outfitOf(S), etat };
+  const etat = { cernes: S.stats.sante < 45 || S.stats.bonheur < 28 || mx > 45 ? 1 : 0, pale: S.stats.sante < 30 || mx > 65, blesse: S.blessure === S.age, muscle: S.stats.forme >= 70 && S.age >= 16, ventre: S.stats.forme < 25 && S.age >= 30, humeur: Math.max(-1, Math.min(1, Math.round((S.stats.bonheur - 45) / 10) / 4)) };
+  const av = { look: S.look, genre: S.id.genre, age: S.age, outfit: habille(sc), etat, moment: momentDe(sc) };
   const bgKey = `${sc}|${env.tod}|${env.meteo}`;
-  const avKey = JSON.stringify([av.look, av.genre, Math.min(av.age, 80), av.outfit, av.age >= 56, av.age >= 72, etat]);
+  const avKey = JSON.stringify([av.look, av.genre, av.age, av.outfit, etat, av.moment]);
   const bg = document.getElementById('bg');
   if (!bg) return;
+  ambiance(sc, env.tod, env.meteo);
   if (bgKey !== lastBg) {
     bg.classList.remove('fade-in');
     void bg.getBoundingClientRect();
     bg.innerHTML = sceneSVG(sc, env);
     bg.classList.add('fade-in');
-    document.getElementById('rain').classList.toggle('on', env.meteo === 'pluie' && !INDOOR.includes(sc));
+    document.getElementById('rain').classList.toggle('on', env.meteo === 'pluie' && !DEDANS.has(sc));
     lastBg = bgKey;
   }
   const pr = propsSVG(sc);
@@ -125,8 +148,8 @@ function updateWorld() {
   }
 }
 
-const miniAv = (look, genre, id) =>
-  look ? `<svg viewBox="-56 -62 112 112" width="38" height="38">${miniAvatarSVG({ look, genre, age: 30 }, 'm' + id)}</svg>` : '';
+const miniAv = (look, genre, id, age = 30) =>
+  look ? `<svg viewBox="-56 -62 112 112" width="38" height="38">${miniAvatarSVG({ look, genre, age }, 'm' + id)}</svg>` : '';
 
 // ---------- Utilitaires UI ----------
 function toast(txt, kind = '') {
@@ -140,6 +163,7 @@ function toast(txt, kind = '') {
     box.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;';
     document.body.appendChild(box);
   }
+  jouer(kind.includes('err') ? 'mal' : /[+] ?[\d\s]+ ?€/.test(txt) ? 'argent' : kind.includes('good') || kind === 'ach' ? 'bien' : '');
   const el = document.createElement('div');
   el.className = `toast glass ${kind}`;
   el.textContent = txt;
@@ -147,7 +171,6 @@ function toast(txt, kind = '') {
   while (box.children.length > 3) box.firstChild.remove();
   setTimeout(() => el.remove(), 3300);
 }
-const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const bar = (label, v, color) => `<div class="bar-s"><div class="t">${label}<span>${Math.round(v)}</span></div><div class="tr"><i style="width:${Math.max(2, v)}%;background:${color}"></i></div></div>`;
 const gF = (s, h, f) => (s.id.genre === 'f' ? f : h);
 
@@ -158,36 +181,22 @@ function bugURL() {
   const lines = [`Version : ${VERSION}`, `Écran : ${innerWidth}×${innerHeight} · ${navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome|Safari)\/[\d.]+/)?.[0] || 'navigateur inconnu'}${/Mobi/.test(navigator.userAgent) ? ' · mobile' : ''}`];
   if (derniereErreur) lines.push(`Dernière erreur : ${derniereErreur}`);
   if (S && screen === 'game') {
-    lines.push(`Perso : ${S.age} ans · ${S.id.genre === 'f' ? 'femme' : 'homme'} · ${S.id.origine} · ${S.id.ville} · génération ${S.gen}`,
+    lines.push(`Perso : ${ans(S.age)} · ${S.id.genre === 'f' ? 'femme' : 'homme'} · ${S.id.origine} · ${S.id.ville} · génération ${S.gen}`,
       `Situation : ${jobTitle(S) || 'sans métier'} · ${euros(S.money)} · logement ${S.logement}${S.chezParents ? ' (chez les parents)' : ''}${inPrison(S) ? ` · prison ${S.justice.prison} an(s)` : ''}${S.vivant ? '' : ` · mort (${S.mort?.cause})`}`,
       `Événement en cours : ${S.current?.id || (S.result ? 'résultat affiché' : 'aucun')} · file : ${(S.queue || []).join(', ') || 'vide'} · agenda : ${(S.plans || []).map((p) => p.id).join(', ') || 'vide'}`,
       `Onglet : ${tab || 'aucun'} · panneau : ${OV ? OV.t + (OV.app ? '/' + OV.app : '') : 'aucun'}`,
-      'Derniers événements du journal :', ...S.log.slice(-6).map((l) => `  [${l.age} ans] ${l.txt}`));
+      'Derniers événements du journal :', ...S.log.slice(-6).map((l) => `  [${ans(l.age)}] ${l.txt}`));
   }
   const q = new URLSearchParams({ template: 'bug.yml', title: '[Bug] ', infos: lines.join('\n').slice(0, 1800), appareil: /Mobi/.test(navigator.userAgent) ? 'Téléphone' : 'Ordinateur' });
   return `${REPO}/issues/new?${q}`;
 }
 
 function renderTitle() {
-  const cfg = randomConfig();
   const saved = load();
   const ach = achievementsSummary();
-  const env = { tod: pick(['soir', 'nuit']), meteo: 'soleil' };
-  app.innerHTML = `<div class="title">${worldHTML(pick(['rue', 'appart', 'cite']), env, { look: cfg.look, genre: cfg.genre, age: 26, outfit: cfg.look.style }, 'tt')}
-    <div class="title-box">${logo(54)}
-      <p class="tagline">Une vie. <b>Mille destins.</b><br>Chaque choix te mène quelque part : la villa, la rue, la gloire ou la cellule.</p>
-      <div class="menu">
-        ${saved && saved.vivant ? `<button class="btn primary" data-a="continue">${icon('play', 18)} Continuer la vie de ${esc(saved.id.prenom)}</button>` : ''}
-        <button class="btn ${saved && saved.vivant ? '' : 'primary'}" data-a="new">${icon('user', 18)} Créer mon personnage</button>
-        <button class="btn" data-a="random">${icon('dice', 18)} Vie aléatoire</button>
-        <button class="btn btn-3d" data-a="quartier3d">${icon('pin', 18)} Le quartier en 3D <em>Aperçu</em></button>
-        <button class="btn" data-a="ach">${icon('trophy', 18)} Défis & Succès (${ach.count}/${ach.total})</button>
-      </div>
-      <div class="save-io">${saved ? `<button class="ver" data-a="export">${icon('save', 13)} Exporter ma sauvegarde</button>` : ''}<button class="ver" data-a="import">${icon('file', 13)} Importer une sauvegarde</button></div>
-      <div class="badge18"><b>18+</b> Violence, drogue, crime. Contenu destiné aux adultes.</div>
-      <button class="ver" data-a="changelog">${VERSION} · Notes de mise à jour</button>
-      <button class="ver" data-a="bug">Signaler un bug ou proposer une idée</button>
-    </div><div id="overlay"></div></div>`;
+  app.innerHTML = titreHTML({ saved, ach, son: sonActif(), metier: saved?.vivant ? jobTitle(saved) : '' });
+  lancerDefile();
+  ambiance('appart', 'soir', 'soleil');
   if (OV?.t === 'ach') document.getElementById('overlay').innerHTML = achievementsModalHTML(ach);
 }
 
@@ -200,10 +209,35 @@ function showChangelog() {
   document.body.appendChild(box);
 }
 
+// ---------- Réglage « Contours BD » (mémorisé sur l'appareil, hors sauvegarde) ----------
+try { setContoursBD(localStorage.getItem('destino.bd') !== '0'); } catch { /* stockage indisponible */ }
+function basculerBD() {
+  setContoursBD(!contoursBDActifs());
+  try { localStorage.setItem('destino.bd', contoursBDActifs() ? '1' : '0'); } catch { /* stockage indisponible */ }
+  lastAv = lastProps = '';
+  return screen === 'creator' ? refreshCreator() : updateGame();
+}
+
 // ---------- Créateur ----------
+// Onglets de l'éditeur d'apparence et âge de l'aperçu (rien de tout cela ne part dans la partie)
+let ed = { rub: 'silhouette', fam: null, piece: 'style', age: 24 };
+const AGES_APERCU = [1, 7, 14, 24, 50, 78];
+const avCreateur = () => ({ look: C.look, genre: C.genre, age: ed.age, outfit: ed.age < 3 ? 'bebe' : 'perso' });
+// La caméra avance : décor et personnage grossissent ensemble, il garde sa taille d'humain dans la rue
+function cadrerCreateur() {
+  const pl = app.querySelector('.creator #pl');
+  if (!pl || C.step) return;
+  const gros = cTab === 'apparence' && GROS_PLAN.includes(ed.rub), c = cadreVisage(avCreateur());
+  // Partie du décor réellement visible (il est rogné par le haut quand la fenêtre est large et basse)
+  const { clientWidth: w, clientHeight: h } = pl.ownerSVGElement, vu = h / Math.max(w / 1000, h / 560) || 560;
+  // Pieds toujours au sol (y = PIEDS) : seule l'échelle s'adapte, pour garder la tête dans le cadre
+  const k = gros ? Math.min(1.75, vu / 190) / c.k : Math.min(1.08, (vu - 66) / (70 * c.k - c.y)), y = gros ? Math.round(560 - vu * 0.46 - c.y * k) : PIEDS, q = k / 0.72;
+  pl.style.transform = `translate(500px, ${y}px) scale(${k.toFixed(3)})`;
+  app.querySelector('.creator #bg').style.transform = `translate(500px, ${y}px) scale(${q.toFixed(3)}) translate(-500px, ${-PIEDS}px)`;
+}
 const creatorScene = () => (C.statut !== 'ne_france' ? originScene(C.origine) : HOUSING[MILIEUX[C.milieu].logement].scene);
 function renderGenrePick() {
-  const card = (g, t) => `<button class="gpick" data-a="cgenre" data-v="${g}"><svg viewBox="-85 -318 170 332" aria-hidden="true">${avatarSVG({ look: baseLook(g), genre: g, age: 24, outfit: 'casual' }, 'gp' + g)}</svg><b>${t}</b></button>`;
+  const card = (g, t) => `<button class="gpick" data-a="cgenre" data-v="${g}"><svg viewBox="-85 -356 170 372" aria-hidden="true">${avatarSVG({ look: baseLook(g), genre: g, age: 24, outfit: 'casual' }, 'gp' + g)}</svg><b>${t}</b></button>`;
   app.innerHTML = `<div class="creator">
     <div class="preview">${worldHTML(HOUSING[MILIEUX.moyenne.logement].scene, { tod: 'soir', meteo: 'soleil' }, null, 'cr', false)}<div class="logo-wrap">${logo(34)}</div></div>
     <div class="panel"><div class="form gstep"><h2>Qui veux-tu incarner ?</h2><p class="hint">Tu pars d’une base neutre, puis tu personnalises tout : apparence, origines, caractère.</p>
@@ -214,19 +248,20 @@ function renderGenrePick() {
 function renderCreator() {
   if (C.step) return renderGenrePick();
   const sc = creatorScene();
-  const av = { look: C.look, genre: C.genre, age: 24, outfit: C.look.style };
+  const av = avCreateur();
   app.innerHTML = `<div class="creator">
-    <div class="preview${ap3dEl ? ' en3d' : ''}" data-sc="${sc}">${worldHTML(sc, { tod: 'soir', meteo: 'soleil' }, av, 'cr', false)}<div class="logo-wrap">${logo(34)}</div>
-      <button class="btn ap3d-btn ${ap3dEl ? 'on' : ''}" data-a="ap3d" aria-pressed="${!!ap3dEl}">${ap3dEl ? 'Vue 2D' : 'Aperçu 3D'}</button></div>
+    <div class="preview avec-ages${ap3dEl ? ' en3d' : ''}" data-sc="${sc}">${worldHTML(sc, { tod: 'soir', meteo: 'soleil' }, av, 'cr', false)}<div class="logo-wrap">${logo(34)}</div>
+      <button class="btn ap3d-btn ${ap3dEl ? 'on' : ''}" data-a="ap3d" aria-pressed="${!!ap3dEl}">${ap3dEl ? 'Vue 2D' : 'Aperçu 3D'}</button>
+      <div class="ages" role="group" aria-label="Voir le personnage à un autre âge">${AGES_APERCU.map((a) => `<button class="${a === ed.age ? 'on' : ''}" data-a="edage" data-v="${a}" aria-pressed="${a === ed.age}">${a} an${a > 1 ? 's' : ''}</button>`).join('')}</div></div>
     <div class="panel">
       <div class="tabs">${[['identite', 'Identité'], ['origines', 'Origines'], ['apparence', 'Apparence'], ['perso', 'Personnalité']].map(([k, t]) => `<button class="${cTab === k ? 'on' : ''}" data-a="ctab" data-v="${k}">${t}</button>`).join('')}</div>
       <div class="form">${creatorForm()}</div>
       <div class="panel-foot"><button class="btn" data-a="back">Retour</button><button class="btn" data-a="reroll" title="Tout aléatoire">${icon('dice', 18)}</button><button class="btn primary" data-a="start">Commencer ma vie ${icon('chevron', 16)}</button></div>
     </div><div class="toasts" id="toasts"></div></div>`;
   if (ap3dEl) app.querySelector('.preview').appendChild(ap3dEl);
+  cadrerCreateur();
 }
 const chip = (k, v, label, on, off) => `<button class="chip ${on ? 'on' : ''} ${off ? 'off' : ''}" data-a="cset" data-k="${k}" data-v="${esc(v)}" ${off ? 'disabled' : ''}>${label}</button>`;
-const sw = (k, color, on, title) => `<button class="sw ${on ? 'on' : ''}" style="background:${color}" data-a="cset" data-k="${k}" data-v="${color}" title="${title || ''}" aria-label="${title || color}"></button>`;
 function creatorForm() {
   const f = C.genre === 'f';
   if (cTab === 'identite')
@@ -244,39 +279,20 @@ function creatorForm() {
     <div><span class="lbl">Statut à la naissance</span><div class="chips">${chip('statut', 'ne_france', gF({ id: { genre: C.genre } }, 'Né en France', 'Née en France'), C.statut === 'ne_france')}${chip('statut', 'titre', 'Arrivée enfant (titre de séjour)', C.statut === 'titre', fr)}${chip('statut', 'sans_papiers', 'Arrivée sans papiers', C.statut === 'sans_papiers', fr)}</div>
     <p class="hint">${C.statut === 'ne_france' ? 'Tu as la nationalité française dès la naissance.' : C.statut === 'titre' ? 'Tu nais au pays et ta famille s’installe en France pendant ton enfance, avec des papiers.' : 'Tu nais au pays et tu arrives en France sans papiers : pas de travail déclaré, peur des contrôles, régularisation possible.'}</p></div>`;
   }
-  if (cTab === 'apparence') {
-    const fo = formeDe(C.look);
-    return `<div><span class="lbl">Préréglages</span><div class="chips">${PRESETS.map(([k, h, fe]) => chip('preset', k, f ? fe : h, false)).join('')}<button class="chip" data-a="lookrand" title="Apparence au hasard, cohérente avec tes origines">${icon('dice', 14)} Au hasard</button></div></div>
-    <div><span class="lbl">Peau</span><div class="chips">${SKINS.map((c) => sw('look.peau', c, C.look.peau === c)).join('')}</div></div>
-    <div><span class="lbl">Coiffure</span><div class="chips">${HAIRSTYLES.filter(([k]) => f || k !== 'foulard').map(([k, t]) => chip('look.coiffure', k, t, C.look.coiffure === k)).join('')}</div></div>
-    ${C.look.coiffure === 'foulard' ? `<div><span class="lbl">Couleur du foulard</span><div class="chips">${FOULARDS.map((c) => sw('look.foulardC', c, C.look.foulardC === c)).join('')}</div></div>` : `<div><span class="lbl">Couleur des cheveux</span><div class="chips">${HAIR_COLORS.map(([c, t]) => sw('look.cheveuxC', c, C.look.cheveuxC === c, t)).join('')}</div></div>`}
-    <div><span class="lbl">Yeux</span><div class="chips">${EYES.map(([c, t]) => sw('look.yeux', c, C.look.yeux === c, t)).join('')}</div></div>
-    ${f ? '' : `<div><span class="lbl">Barbe</span><div class="chips">${BEARDS.map(([k, t]) => chip('look.barbe', k, t, C.look.barbe === k)).join('')}</div></div>`}
-    <div><span class="lbl">Corpulence</span><div class="chips">${BUILDS.map(([k, t]) => chip('look.corpulence', k, t, C.look.corpulence === k)).join('')}</div></div>
-    <div><span class="lbl">Style</span><div class="chips">${STYLES.map(([k, t]) => chip('look.style', k, t, C.look.style === k)).join('')}</div></div>
-    <div><span class="lbl">Accessoires</span><div class="chips">${ACCS.map(([k, t]) => chip('acc', k, t, C.look.acc.includes(k))).join('')}</div></div>
-    <div><span class="lbl">Visage et silhouette</span><div class="formes">${FORMES.map(([k, t]) => `<label class="forme"><span>${t}</span><input type="range" min="-1" max="1" step="0.1" value="${fo[k]}" data-forme="${k}" aria-label="${t}"></label>`).join('')}</div>
-    <p class="hint">Visibles dans l’aperçu 3D (taille, nez, mâchoire, lèvres, joues).</p></div>`;
-  }
+  if (cTab === 'apparence') return editeurHTML({ look: C.look, genre: C.genre, rub: ed.rub, fam: ed.fam, piece: ed.piece }) + `<div><span class="lbl">Style du dessin</span><div class="chips">${boutonBD()}</div></div>`;
   return `<div><span class="lbl">Traits de caractère (2 max)</span><div class="chips">${Object.entries(TRAITS).map(([k, t]) => chip('trait', k, f ? t.f : t.nom, C.traits.includes(k))).join('')}</div>
     <p class="hint">${C.traits.map((k) => `${f ? TRAITS[k].f : TRAITS[k].nom} : ${TRAITS[k].desc.toLowerCase()}`).join(' · ') || 'Choisis jusqu’à deux traits.'}</p></div>
     <div><span class="lbl">Talent caché</span><div class="chips">${Object.entries(TALENTS).map(([k, t]) => chip('talent', k, t, C.talent === k)).join('')}</div>
     <p class="hint">Ton talent débloque des événements : centre de formation, freestyle filmé, casting, galerie…</p></div>`;
 }
 function creatorSet(k, v) {
-  if (k === 'acc') {
-    const a = C.look.acc;
-    C.look.acc = a.includes(v) ? a.filter((x) => x !== v) : [...a, v];
-  } else if (k === 'trait') {
+  if (k === 'trait') {
     C.traits = C.traits.includes(v) ? C.traits.filter((x) => x !== v) : [...C.traits, v].slice(-2);
-  } else if (k === 'preset') {
-    const p = PRESETS.find((x) => x[0] === v)[3](C.genre === 'f');
-    C.look = { ...C.look, ...p, acc: p.acc ?? C.look.acc };
-  } else if (k.startsWith('look.')) C.look[k.slice(5)] = v;
-  else C[k] = v;
+  } else C[k] = v;
   if (k === 'genre') {
     C.prenom = nameFor(C.origine, v);
-    C.look = { ...C.look, coiffure: baseHair(v), barbe: 'none', acc: C.look.acc.filter((a) => v === 'f' || a !== 'boucles') };
+    C.look = { ...C.look, coiffure: baseHair(v), barbe: 'none', maquillage: 'aucun', tenue: tenueStyle(C.look.style, v), acc: C.look.acc.filter((a) => v === 'f' || !['boucles', 'creoles', 'perles'].includes(a)) };
+    if (!rubriquesDe(v).some(([x]) => x === ed.rub)) ed.rub = 'silhouette';
     C.attirance = v === 'f' ? 'h' : 'f';
   }
   if (k === 'origine') {
@@ -288,24 +304,51 @@ function creatorSet(k, v) {
 function refreshCreator() {
   const form = app.querySelector('.form');
   if (!form) return renderCreator();
-  const top = form.scrollTop;
+  const top = form.scrollTop, segs = [...form.querySelectorAll('.segs')].map((x) => x.scrollLeft);
   const pv = app.querySelector('.preview');
   const sc = creatorScene();
   if (pv.dataset.sc !== sc) { pv.querySelector('#bg').innerHTML = sceneSVG(sc, { tod: 'soir', meteo: 'soleil' }); pv.dataset.sc = sc; }
-  pv.querySelector('#pl').innerHTML = avatarSVG({ look: C.look, genre: C.genre, age: 24, outfit: C.look.style }, 'cr');
+  pv.querySelector('#pl').innerHTML = avatarSVG(avCreateur(), 'cr');
+  pv.querySelectorAll('.ages button').forEach((b) => { const on = +b.dataset.v === ed.age; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+  cadrerCreateur();
   apercuMaj();
   form.innerHTML = creatorForm();
   form.scrollTop = top;
+  form.querySelectorAll('.segs').forEach((x, i) => (x.scrollLeft = segs[i] || 0));
 }
 
-// Préréglages d'apparence : [clé, nom masculin, nom féminin, réglages(f)]
-const PRESETS = [
-  ['naturel', 'Naturel', 'Naturelle', (f) => ({ coiffure: f ? 'long' : 'court', style: 'casual', barbe: 'none', acc: [] })],
-  ['sport', 'Sportif', 'Sportive', (f) => ({ coiffure: f ? 'queue' : 'fade', style: 'sport', barbe: 'none', acc: [] })],
-  ['chic', 'Élégant', 'Élégante', (f) => ({ coiffure: f ? 'chignon' : 'court', style: 'chic', barbe: f ? 'none' : 'trois', acc: f ? ['boucles'] : [] })],
-  ['street', 'Street', 'Street', (f) => ({ coiffure: f ? 'tresses' : 'fade', style: 'street', barbe: f ? 'none' : 'bouc', acc: ['chaine'] })],
-  ['boheme', 'Bohème', 'Bohème', (f) => ({ coiffure: 'boucles', style: 'casual', barbe: f ? 'none' : 'barbe', acc: f ? ['boucles'] : ['lunettes'] })],
-];
+// Un réglage d'apparence : à la création, il s'applique ; chez un commerçant, il reste un brouillon jusqu'au paiement
+function reglerApparence(k, v, leger) {
+  if (screen === 'creator') {
+    C.look = reglerLook(C.look, C.genre, k, v);
+    const pl = app.querySelector('.creator #pl');
+    if (pl) pl.innerHTML = avatarSVG(avCreateur(), 'cr');
+    if (!leger) differer(() => screen === 'creator' && refreshCreator());
+    return;
+  }
+  if (OV?.t !== 'look') return;
+  OV.look = reglerLook(OV.look, S.id.genre, k, v);
+  majSalon(true);
+  if (!leger) differer(() => OV?.t === 'look' && majSalon());
+}
+// Le personnage change tout de suite ; les vignettes suivent une fois l'écran à jour
+let minuteurVig = 0;
+function differer(fn) {
+  clearTimeout(minuteurVig);
+  minuteurVig = setTimeout(fn, 60);
+}
+function majSalon(leger) {
+  const form = document.getElementById('salon-form');
+  if (!form) return updateGame();
+  const rubs = rubriquesDe(S.id.genre, OV.lieu), rub = rubs.some(([x]) => x === OV.rub) ? OV.rub : rubs[0][0];
+  document.getElementById('salon-ap').innerHTML = apercuSalon(S, OV, rub);
+  document.getElementById('salon-pied').innerHTML = piedSalon(S, OV);
+  if (leger) return;
+  const top = form.scrollTop, segs = [...form.querySelectorAll('.segs')].map((x) => x.scrollLeft);
+  form.innerHTML = editeurHTML({ look: OV.look, genre: S.id.genre, age: S.age, rub, fam: OV.fam, piece: OV.piece, lieu: OV.lieu });
+  form.scrollTop = top;
+  form.querySelectorAll('.segs').forEach((x, i) => (x.scrollLeft = segs[i] || 0));
+}
 
 // Aperçu 3D : ouvert à la demande, suit chaque réglage, fermé en quittant l'éditeur
 async function basculerApercu() {
@@ -330,7 +373,7 @@ async function basculerApercu() {
     ap3dChargement = false;
   }
 }
-const apercuDef = () => ({ genre: C.genre, age: 24, look: JSON.parse(JSON.stringify(C.look)) });
+const apercuDef = () => ({ genre: C.genre, age: 24, look: look3d(JSON.parse(JSON.stringify(C.look))) });
 function apercuMaj() {
   if (ap3d && C?.look) ap3d.maj(apercuDef()).catch((e) => console.warn('Aperçu 3D :', e));
 }
@@ -411,20 +454,21 @@ function updateGame() {
 function updateGame0() {
   if (!S) return;
   updateWorld();
-  const sc = currentScene(S);
+  const sc = lieuVu();
   const m = S.meteo;
   const wIcon = m.type === 'pluie' ? 'rain' : m.type === 'nuages' ? 'cloud' : tod(S.t) === 'nuit' ? 'moon' : 'sun';
   const wTxt = { soleil: tod(S.t) === 'nuit' ? 'Ciel dégagé' : 'Ensoleillé', nuages: 'Nuageux', pluie: 'Pluie' }[m.type];
   const ville = (S.lieu === 'pays' && S.id.statut !== 'au_pays' ? S.id.pays : null) || S.voyage?.ville || S.cavale?.ville || S.id.ville;
-  const where = S.cavale && !S.lieu ? 'Planque' : S.voyage && !S.lieu ? 'En voyage' : SCENE_NOM[sc] || sc;
+  const where = S.cavale && !S.lieu ? 'Planque' : S.voyage && !S.lieu && sc === currentScene(S) ? 'En voyage' : SCENE_NOM[sc] || sc;
   document.getElementById('hudtl').innerHTML = `<div class="hud-place">${icon('pin', 15)} ${esc(ville)} · ${where}${S.cavale ? ' · <span style="color:var(--bad)">en cavale</span>' : ''}</div>
     <div class="hud-time"><span class="h">${fmtHeure(S.t)}</span><span class="hud-meteo">${icon(wIcon, 17)} ${m.temp} °C · ${wTxt}</span></div>
     <div class="hud-date">${fmtDate(S.t)} · ${saison(S.t)}</div>`;
   const job = inPrison(S) && S.flags.perpetuite ? `Détenu${S.id.genre === 'f' ? 'e' : ''} · perpétuité` : inPrison(S) ? `Détenu${S.id.genre === 'f' ? 'e' : ''} · ${S.justice.prison} an${S.justice.prison > 1 ? 's' : ''} restant${S.justice.prison > 1 ? 's' : ''}` : jobTitle(S) || (S.age < 3 ? 'Bébé' : S.age < 6 ? 'Maternelle' : S.etudes.cursus ? (S.etudes.cursus === 'ecole' ? (S.age < 11 ? 'Élève en primaire' : 'Élève au collège') : S.etudes.cursus === 'lycee' ? 'Lycéen' + (S.id.genre === 'f' ? 'ne' : '') : S.etudes.cursus === 'cap' ? 'En lycée pro' : gF(S, 'Étudiant', 'Étudiante')) : S.age < 16 ? 'Enfant' : 'Sans emploi');
   const stars = S.justice.recherche ? `<span class="pill glass" title="Niveau de recherche"><span class="stars">${[1, 2, 3, 4, 5].map((i) => icon('star', 13, i <= S.justice.recherche ? 'on' : '')).join('')}</span></span>` : '';
   document.getElementById('hudtr').innerHTML = `<div class="id-card glass"><b>${esc(S.id.prenom)} ${esc(S.id.nom)}</b><span>${S.age} an${S.age > 1 ? 's' : ''} · ${esc(job)}</span></div>
-    <div class="pills">${stars}<span class="pill glass ${S.money < 0 ? 'neg' : 'money'}" title="${S.age < 18 ? 'Argent de poche' : 'Compte en banque'}">${icon('euro', 15)} ${S.age < 18 ? 'Poche · ' : ''}${euros(S.money)}</span><button class="pill glass q3d-btn" data-a="quartier3d" title="Explorer ton quartier en 3D">${icon('pin', 15)} 3D</button>${energieMax(S.age) ? `<span class="pill glass" title="Énergie : ${S.energie} action${S.energie > 1 ? 's' : ''} restante${S.energie > 1 ? 's' : ''} cette année"><span class="energy">${Array.from({ length: Math.max(energieMax(S.age), S.energie) }, (_, i) => `<i class="${i < S.energie ? 'on' : ''}"></i>`).join('')}</span></span>` : ''}</div>`;
+    <div class="pills">${stars}<span class="pill glass ${S.money < 0 ? 'neg' : 'money'}" title="${S.age < 18 ? 'Argent de poche' : 'Compte en banque'}">${icon('euro', 15)} ${S.age < 18 ? 'Poche · ' : ''}${euros(S.money)}</span><button class="pill glass q3d-btn" data-a="quartier3d" title="Explorer ton quartier en 3D">${icon('pin', 15)} 3D</button><button class="pill glass" data-a="son" aria-pressed="${sonActif()}" title="${sonActif() ? 'Couper le son' : 'Remettre le son'}">${icon(sonActif() ? 'son' : 'muet', 16)}</button>${energieMax(S.age) ? `<span class="pill glass" title="Énergie : ${S.energie} action${S.energie > 1 ? 's' : ''} restante${S.energie > 1 ? 's' : ''} cette année"><span class="energy">${Array.from({ length: Math.max(energieMax(S.age), S.energie) }, (_, i) => `<i class="${i < S.energie ? 'on' : ''}"></i>`).join('')}</span></span>` : ''}</div>`;
   const tabs = [['vie', 'Vie', 'user'], ['act', 'Activités', 'zap'], ['pro', S.age < 16 ? 'École' : 'Carrière', 'briefcase'], ['crime', 'Crime', 'mask'], ['rel', 'Relations', 'heart'], ['biens', 'Biens', 'home']].filter(([k]) => S.age >= TAB_AGE[k] || inPrison(S));
+  if (S.age < 11 && tabs.some(([k]) => k === 'crime')) tabs.splice(tabs.findIndex(([k]) => k === 'crime'), 1); // pas d'onglet Crime avant 11 ans
   if (tab && !tabs.some(([k]) => k === tab)) tab = null;
   const nouv = (k) => (S.newTabs?.[k] ? '<i class="new-dot"></i>' : '');
   const blocked = busy(S) || !S.vivant;
@@ -452,6 +496,8 @@ function updateGame0() {
   const mk = S.current ? S.current.id : S.result ? 'r' : '';
   if (mk && mk === lastModal) document.querySelector('#modal .modal')?.classList.add('still');
   lastSheet = tab; lastOvKey = OV ? `${OV.t}|${OV.app}|${OV.conv}|${OV.itab}` : ''; lastModal = mk;
+  // Panneau de pouvoir sur mobile : l'onglet actif reste visible dans la bande d'onglets
+  if (OV?.t === 'gv') document.querySelector('.gv-on .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (OV?.t === 'guide') requestAnimationFrame(() => OV?.t === 'guide' && positionGuide(S, OV.step || 0));
   const unlocked = checkAchievements(S);
   unlocked.forEach((a) => toast(`🏆 Défi débloqué : ${a.nom} (+${a.pts} pts)`, 'ach'));
@@ -474,7 +520,7 @@ const JOURNAL_NOM = {
 function journalHTML() {
   const j = (S.compta?.j || []).slice(-12).reverse();
   if (!j.length) return '';
-  const ligne = (e) => `<dt>${e.age} ans · ${JOURNAL_NOM[e.a] || 'Action'}</dt><dd style="color:var(--${e.m >= 0 ? 'good' : 'bad'})">${e.m >= 0 ? '+' : ''}${euros(e.m)}${e.b ? ` <small>(bourse ${e.b > 0 ? '+' : ''}${euros(e.b)})</small>` : ''}</dd>`;
+  const ligne = (e) => `<dt>${ans(e.age)} · ${JOURNAL_NOM[e.a] || 'Action'}</dt><dd style="color:var(--${e.m >= 0 ? 'good' : 'bad'})">${e.m >= 0 ? '+' : ''}${euros(e.m)}${e.b ? ` <small>(bourse ${e.b > 0 ? '+' : ''}${euros(e.b)})</small>` : ''}</dd>`;
   return `<div class="sec"><h3>Journal financier</h3><dl class="kv">${j.map(ligne).join('')}</dl><p class="hint">Chaque mouvement d’argent est justifié par l’action qui l’a causé. Une somme sans justification déclenche Hitman.</p></div>`;
 }
 function hitmanHTML() {
@@ -504,32 +550,29 @@ function overlayHTML() {
   if (OV.t === 'pc') return pcHTML(S, OV.uid);
   if (OV.t === 'arbre') return arbreHTML(S, miniAv);
   if (OV.t === 'credit') return creditHTML(S, OV);
+  if (OV.t === 'gv') return pouvoirHTML(S, OV);
+  if (OV.t === 'look') return salonHTML(S, OV);
   return '';
 }
 
+// Espaces insécables : « », ? et ! ne passent jamais seuls à la ligne
+const fr = (t) => esc(t).replace(/« /g, '«\u00a0').replace(/ (?=[»?!:;€])/g, '\u00a0');
 function modalHTML() {
   if (S.current) {
     const c = S.current;
     const tag = c.major ? `<span class="ev-tag major"><span class="dot"></span>Décision majeure · ${c.major === 1 ? 'se joue dans la journée' : `se joue sur ${c.major} jours`}</span>` : `<span class="ev-tag"><span class="dot"></span>${esc(c.cat)}</span>`;
-    if (c.sms) return `<div class="modal glass" role="dialog" aria-live="polite"><div class="notif"><span class="notif-app">${icon('mail', 14)}</span><div class="grow"><div class="notif-h"><b>${esc(c.sms)}</b><small>maintenant</small></div><p>${esc(c.txt)}</p></div></div><span class="ev-tag"><span class="dot"></span>${esc(c.cat)} · que réponds-tu ?</span>
-      <div class="choices">${choicesView(S).map((x) => `<button class="choice ${x.ok ? '' : 'off'}" data-a="choose" data-v="${x.i}" ${x.ok ? '' : 'disabled'}><span>${esc(x.t)}</span>${x.h ? `<small>${esc(x.h)}</small>` : ''}</button>`).join('')}</div></div>`;
-    return `<div class="modal glass" role="dialog" aria-live="polite">${c.major ? `<span class="ev-tag" style="margin-right:10px">${esc(c.cat)}</span>` : ''}${tag}<p class="ev-txt">${esc(c.txt)}</p>
-      <div class="choices">${choicesView(S).map((x) => `<button class="choice ${x.ok ? '' : 'off'}" data-a="choose" data-v="${x.i}" ${x.ok ? '' : 'disabled'}><span>${esc(x.t)}</span>${x.h ? `<small>${esc(x.h)}</small>` : ''}</button>`).join('')}</div></div>`;
+    if (c.sms) return `<div class="modal glass" role="dialog" aria-live="polite"><div class="notif"><span class="notif-app">${icon('mail', 14)}</span><div class="grow"><div class="notif-h"><b>${esc(c.sms)}</b><small>maintenant</small></div><p>${fr(c.txt)}</p></div></div><span class="ev-tag"><span class="dot"></span>${esc(c.cat)} · que réponds-tu ?</span>
+      <div class="choices">${choicesView(S).map((x) => `<button class="choice ${x.ok ? '' : 'off'}" data-a="choose" data-v="${x.i}" ${x.ok ? '' : 'disabled'}><span>${fr(x.t)}</span>${x.h ? `<small>${esc(x.h)}</small>` : ''}</button>`).join('')}</div></div>`;
+    return `<div class="modal glass" role="dialog" aria-live="polite">${c.major ? `<span class="ev-tag" style="margin-right:10px">${esc(c.cat)}</span>` : ''}${tag}<p class="ev-txt">${fr(c.txt)}</p>
+      <div class="choices">${choicesView(S).map((x) => `<button class="choice ${x.ok ? '' : 'off'}" data-a="choose" data-v="${x.i}" ${x.ok ? '' : 'disabled'}><span>${fr(x.t)}</span>${x.h ? `<small>${esc(x.h)}</small>` : ''}</button>`).join('')}</div></div>`;
   }
-  if (S.result) return `<div class="modal glass"><span class="ev-tag"><span class="dot"></span>${esc(S.result.cat)}</span><p class="result">${esc(S.result.txt)}</p><button class="btn primary" style="width:100%" data-a="cont">Continuer</button></div>`;
+  if (S.result) return `<div class="modal glass"><span class="ev-tag"><span class="dot"></span>${esc(S.result.cat)}</span><p class="result">${fr(S.result.txt)}</p><button class="btn primary" style="width:100%" data-a="cont">Continuer</button></div>`;
   return '';
 }
 
 function deathHTML() {
-  const m = S.mort;
-  const kids = childrenOf(S).filter((c) => c.vivant);
-  const birthY = new Date(S.birthT).getUTCFullYear();
-  const deathY = new Date(m.t).getUTCFullYear();
-  return `<div class="death"><div class="card glass">${logoMark(44, 'dl')}
-    <h1>${esc(S.id.prenom)} ${esc(S.id.nom)}</h1><p class="cause">${birthY} – ${deathY} · ${esc(m.cause)}</p>
-    <dl class="kv"><dt>Âge</dt><dd>${m.age} ans</dd><dt>Patrimoine</dt><dd>${euros(S.money + patrimoine(S))}</dd><dt>Dernier métier</dt><dd>${esc(jobTitle(S) || '—')}</dd><dt>Casier</dt><dd>${S.justice.casier.length ? `${S.justice.casier.length} mention${S.justice.casier.length > 1 ? 's' : ''}` : 'Vierge'}</dd><dt>Enfants</dt><dd>${childrenOf(S).length}</dd><dt>Génération</dt><dd>${S.gen}</dd>${bilanHTML(S)}</dl>
-    <div class="menu">${kids.map((k) => `<button class="btn primary" data-a="heir" data-v="${k.id}">${icon('play', 16)} Continuer avec ${esc(k.prenom)} (${k.age} ans)</button>`).join('')}
-    <button class="btn" data-a="new">${icon('user', 16)} Nouvelle vie</button><button class="btn" data-a="random">${icon('dice', 16)} Vie aléatoire</button></div><button class="ver" data-a="bug">Signaler un bug</button></div></div>`;
+  const kids = childrenOf(S);
+  return finHTML(S, { kids: { total: kids.length, vivants: kids.filter((c) => c.vivant) }, bilan: `<div class="fin-bilan"><dl>${bilanHTML(S)}</dl></div>`, patrimoine: S.money + patrimoine(S), metier: jobTitle(S) });
 }
 
 // ---------- Onglets ----------
@@ -546,23 +589,23 @@ function sheetHTML() {
   const st = S.stats;
   if (tab === 'vie') {
     const o = ORIGINES[S.id.origine];
-    return head(`${esc(S.id.prenom)} ${esc(S.id.nom)}`, `${S.age} ans · Génération ${S.gen}`) + `<div class="sheet-b">
+    return head(`${esc(S.id.prenom)} ${esc(S.id.nom)}`, `${ans(S.age)} · Génération ${S.gen}`) + `<div class="sheet-b">
       <button class="bug-row" data-a="bug">${icon('alert', 15)}<span><b>Un bug, un truc bizarre ?</b><small>Signale-le en 1 clic : les infos de ta partie sont jointes automatiquement.</small></span>${icon('chevron', 14)}</button>
-      <div class="sec"><h3>État</h3><div class="bars">${bar('Bonheur', st.bonheur, '#ffd36e')}${bar('Santé', st.sante, '#4fd18b')}${bar('Intelligence', st.intel, '#6fb4ff')}${bar('Apparence', st.apparence, '#c59bff')}</div></div>
-      <div class="sec"><h3>Compétences</h3><div class="bars">${bar('Forme physique', st.forme, '#5ff5d0')}${bar('Talent artistique', st.art, '#ff9f5a')}${bar('Charisme', st.charisme, '#ff6fa1')}${bar('Savoir-faire criminel', st.crime, '#ff5470')}</div></div>
-      <div class="sec"><h3>Réputation</h3><div class="bars">${bar('Image publique', S.rep?.public ?? 50, '#7fd1ff')}${S.carriere ? bar(`Réputation · ${CAREERS[S.carriere.id].nom}`, repMilieu(S), '#4fd18b') : ''}${bar('Réputation de rue', st.reputation, '#ff6fa1')}${bar('Karma', st.karma, '#9a7bff')}${bar('Notoriété', st.notoriete, '#ffd36e')}</div></div>
+      <div class="sec"><h3>État</h3><div class="bars">${bar('Bonheur', st.bonheur, '#f0b649')}${bar('Santé', st.sante, '#6fbf8a')}${bar('Intelligence', st.intel, '#7fb8c4')}${bar('Apparence', st.apparence, '#7fb8c4')}</div></div>
+      <div class="sec"><h3>Compétences</h3><div class="bars">${bar('Forme physique', st.forme, '#7cc7b4')}${bar('Talent artistique', st.art, '#e58f4a')}${bar('Charisme', st.charisme, '#e58f6f')}${bar('Savoir-faire criminel', st.crime, '#f2604f')}</div></div>
+      <div class="sec"><h3>Réputation</h3><div class="bars">${bar('Image publique', S.rep?.public ?? 50, '#7fb8c4')}${S.carriere ? bar(`Réputation · ${CAREERS[S.carriere.id].nom}`, repMilieu(S), '#6fbf8a') : ''}${bar('Réputation de rue', st.reputation, '#e58f6f')}${bar('Karma', st.karma, '#5fa39b')}${bar('Notoriété', st.notoriete, '#f0b649')}</div></div>
       ${ambitionsHTML(S)}
       ${healthHTML(S)}
       <div class="sec"><h3>Justice</h3><dl class="kv"><dt>Niveau de recherche</dt><dd>${S.justice.recherche}/5${S.justice.motif && S.justice.recherche ? ` · ${esc(S.justice.motif)}` : ''}</dd><dt>Casier judiciaire</dt><dd>${S.justice.casier.length ? '' : 'Vierge'}</dd></dl>
-        ${S.justice.casier.length ? `<div class="list" style="margin-top:8px">${S.justice.casier.slice(-6).reverse().map((c) => `<div class="li"><div class="grow"><b>${esc(c.motif)}</b><small>${c.age} ans · ${esc(c.peine)}</small></div></div>`).join('')}</div>` : ''}</div>
+        ${S.justice.casier.length ? `<div class="list" style="margin-top:8px">${S.justice.casier.slice(-6).reverse().map((c) => `<div class="li"><div class="grow"><b>${esc(c.motif)}</b><small>${ans(c.age)} · ${esc(c.peine)}</small></div></div>`).join('')}</div>` : ''}</div>
       <div class="sec"><h3>Identité</h3><dl class="kv"><dt>Origine</dt><dd>${o.nom}${S.id.origine !== 'france' ? ` (${esc(S.id.pays)})` : ''}</dd><dt>Statut</dt><dd>${STATUTS[S.id.statut][S.id.genre === 'f' ? 1 : 0]}</dd><dt>Milieu d’origine</dt><dd>${MILIEUX[S.milieu].nom}</dd><dt>Diplôme</dt><dd>${DIPLOME_NOM[S.etudes.niveau]}</dd><dt>Logement</dt><dd>${S.chezParents ? 'Chez tes parents' : HOUSING[S.logement]?.nom || '—'}</dd><dt>Traits</dt><dd>${S.traits.map((t) => (S.id.genre === 'f' ? TRAITS[t].f : TRAITS[t].nom)).join(', ')}</dd><dt>Talent</dt><dd>${TALENTS[S.talent]}</dd></dl></div>
-      <div class="sec"><h3>Journal</h3><div class="journal">${S.log.slice(-60).reverse().map((l) => `<div><b>${l.age} ans</b><span>${esc(l.txt)}</span></div>`).join('')}</div></div>
+      <div class="sec"><h3>Journal</h3><div class="journal">${S.log.slice(-60).reverse().map((l) => `<div><b>${ans(l.age)}</b><span>${esc(l.txt)}</span></div>`).join('')}</div></div>
       <div class="vie-foot"><button class="btn sm" data-a="ach">${icon('trophy', 16)} Défis (${achievementsSummary().count}/${achievementsSummary().total})</button><button class="btn sm" data-a="guideopen">${icon('sparkle', 16)} Revoir le guide</button><button class="btn sm" data-a="export">${icon('file', 16)} Exporter ma sauvegarde</button><button class="btn sm" data-a="quit">${icon('save', 16)} Sauvegarder et quitter</button></div></div>`;
   }
   if (tab === 'act' || tab === 'crime') {
     const list = ACTIVITIES.filter((a) => (inPrison(S) ? a.tab === 'prison' : a.tab === tab));
     const warn = tab === 'crime' && !inPrison(S) ? `<div class="note warn">Chaque délit peut augmenter ton niveau de recherche. Plus il est haut, plus la police risque de frapper à ta porte.</div>` : '';
-    return head(inPrison(S) ? 'Vie en détention' : tab === 'act' ? 'Activités' : 'Crime', `Énergie : ${S.energie}/${energieMax(S.age)} · chaque action fait avancer le temps`) + `<div class="sheet-b">${tab === 'crime' && !inPrison(S) ? crimeHubHTML(S) : ''}${warn}${tab === 'crime' && !inPrison(S) && S.justice.recherche ? `<div class="note warn">Recherché${S.id.genre === 'f' ? 'e' : ''} : ${S.justice.recherche}/5 · ${esc(S.justice.motif || '')}</div>` : ''}${actsBlock(list)}${tab === 'act' && !inPrison(S) ? loisirsHTML(S) : ''}</div>`;
+    return head(inPrison(S) ? 'Vie en détention' : tab === 'act' ? 'Activités' : 'Crime', `Énergie : ${S.energie}/${energieMax(S.age)} · chaque action fait avancer le temps`) + `<div class="sheet-b">${tab === 'crime' && !inPrison(S) ? crimeHubHTML(S) : ''}${warn}${tab === 'crime' && !inPrison(S) && S.justice.recherche ? `<div class="note warn">Recherché${S.id.genre === 'f' ? 'e' : ''} : ${S.justice.recherche}/5 · ${esc(S.justice.motif || '')}</div>` : ''}${actsBlock(list)}${tab === 'act' && !inPrison(S) ? loisirsHTML(S) + apparenceHTML(S) : ''}</div>`;
   }
   if (tab === 'pro') return head('Carrière et études', DIPLOME_NOM[S.etudes.niveau]) + `<div class="sheet-b">${footHTML(S)}${proHTML()}</div>`;
   if (tab === 'rel') return head('Relations', partnerOf(S) ? `En couple avec ${esc(partnerOf(S).prenom)}` : 'Célibataire') + `<div class="sheet-b">${relHTML()}</div>`;
@@ -570,9 +613,10 @@ function sheetHTML() {
     const inc = yearlyIncome(S), dep = yearlyCosts(S);
     const creditOk = new Set(housingOptions(S, true).filter((h) => h.ok && h.achat).map((h) => h.id));
     const fz = fiscalite(S);
+    const train = S.age >= 18 && !inPrison(S) ? trainDeVie(S, inc - dep - fz.total) : 0;
     const taux = inc + fz.fortuneNette > 0 && fz.total ? Math.round((fz.total / Math.max(1, legalIncome(S))) * 100) : 0;
     const REG = { normal: '', optimise: 'Optimisation fiscale légale : −20 % environ', offshore: 'Montage offshore : tu paies peu… tant que le fisc ne regarde pas', exil: 'Exil fiscal : presque plus d’impôts en France' };
-    const housing = `<div class="sec"><h3>Budget annuel estimé</h3><dl class="kv"><dt>Revenus</dt><dd style="color:var(--good)">${euros(inc)}</dd><dt>Dépenses (logement, vie, enfants)</dt><dd style="color:var(--bad)">${euros(dep)}</dd><dt>Impôts et cotisations</dt><dd style="color:var(--bad)">${euros(fz.total)}</dd><dt>Train de vie (${TRAIN[S.trainDeVie || 'normal'].nom.toLowerCase()})</dt><dd style="color:var(--bad)">${euros(trainDeVie(S, inc))}</dd><dt>Bilan</dt><dd>${euros(inc - dep - fz.total - trainDeVie(S, inc))}</dd></dl>${S.age >= 18 ? `<div class="chips">${Object.entries(TRAIN).map(([k, t]) => `<button class="chip ${(S.trainDeVie || 'normal') === k ? 'on' : ''}" data-a="train" data-v="${k}" title="${esc(t.desc)}">${t.nom}</button>`).join('')}</div><p class="hint">Plus tu gagnes, plus ton entourage, tes sorties et tes voitures coûtent cher. ${esc(TRAIN[S.trainDeVie || 'normal'].desc)}</p>` : ''}</div>
+    const housing = `<div class="sec"><h3>Budget annuel estimé</h3><dl class="kv"><dt>Revenus</dt><dd style="color:var(--good)">${euros(inc)}</dd><dt>Dépenses (logement, vie, enfants)</dt><dd style="color:var(--bad)">${euros(dep)}</dd><dt>Impôts et cotisations</dt><dd style="color:var(--bad)">${euros(fz.total)}</dd><dt>Train de vie (${TRAIN[S.trainDeVie || 'normal'].nom.toLowerCase()})</dt><dd style="color:var(--bad)">${euros(train)}</dd><dt>Bilan</dt><dd>${euros(inc - dep - fz.total - train)}</dd></dl>${S.age >= 18 ? `<div class="chips">${Object.entries(TRAIN).map(([k, t]) => `<button class="chip ${(S.trainDeVie || 'normal') === k ? 'on' : ''}" data-a="train" data-v="${k}" title="${esc(t.desc)}">${t.nom}</button>`).join('')}</div><p class="hint">Une partie de ce qu’il te reste file en sorties, cadeaux et imprévus, et un gros compte coûte cher à entretenir. ${esc(TRAIN[S.trainDeVie || 'normal'].desc)}</p>` : ''}</div>
       <div class="sec"><h3>Tes impôts</h3>${S.age < 18 ? '<div class="note">Pas d’impôts avant 18 ans.</div>' : `<dl class="kv"><dt>Impôt sur le revenu · ${String(fz.parts).replace('.', ',')} part${fz.parts > 1 ? 's' : ''}</dt><dd>${euros(fz.revenu)}</dd>${fz.societes ? `<dt>Impôt sur les sociétés</dt><dd>${euros(fz.societes)}</dd>` : ''}${fz.social ? `<dt>Cotisations sociales (indépendant)</dt><dd>${euros(fz.social)}</dd>` : ''}${fz.fonciere ? `<dt>Taxe foncière</dt><dd>${euros(fz.fonciere)}</dd>` : ''}${fz.fortune ? `<dt>Impôt sur la fortune · ${euros(fz.fortuneNette)} de patrimoine</dt><dd>${euros(fz.fortune)}</dd>` : ''}<dt><b>Total</b>${taux ? ` · ${taux} % de tes revenus légaux` : ''}</dt><dd><b>${euros(fz.total)}</b></dd></dl>${REG[fz.regime] ? `<div class="note warn">${REG[fz.regime]}</div>` : ''}<p class="hint">Se marier et avoir des enfants donne des parts en plus. Au-delà de 1,3 M€ de patrimoine, l’impôt sur la fortune s’applique. L’argent sale n’est pas déclaré… mais un train de vie trop élevé attire le fisc.</p>`}</div>
       <div class="sec"><h3>Logement actuel</h3><div class="note">${S.chezParents ? 'Tu vis chez tes parents (gratuit).' : `${HOUSING[S.logement]?.nom}${S.proprio ? ' · propriétaire' : ''}`}</div>${confortHTML(S)}</div>${vehiculesHTML(S)}
       <div class="sec"><h3>Déménager</h3><div class="list">${housingOptions(S).map((h) => `<div class="li ${h.ok ? '' : 'off'}"><div class="grow"><b>${h.nom}</b><small>${h.ok ? [h.loyer ? `Loyer ${euros(h.loyer)}/an` : h.achat ? '' : 'Gratuit', h.achat ? `Achat ${euros(h.achat)}` : ''].filter(Boolean).join(' · ') : esc(h.why)}</small></div>
@@ -584,6 +628,10 @@ function sheetHTML() {
 
 // Actions qui viennent de se débloquer (ex. « Tourner un clip » en devenant rappeur) : en haut, jusqu'au premier essai
 function actsBlock(list) {
+  // Ce qui n'est pas de ton âge n'apparaît pas : un enfant ne voit pas le réseau du quartier, un adulte ne voit plus « Jouer dehors »
+  list = list.filter((a) => !a.age || (S.age >= a.age[0] - 1 && S.age <= a.age[1]));
+  // Enfant ou ado : les activités propres à son âge passent en premier
+  if (S.age < 18) list = [...list].sort((a, b) => (b.age?.[1] <= 17) - (a.age?.[1] <= 17));
   const dispo = list.filter((a) => canDo(S, a) === true);
   S.knownActs ||= {};
   S.wasLocked ||= {};
@@ -608,7 +656,9 @@ function proHTML() {
   const c = career(S);
   if (S.carriere) {
     const k = S.carriere;
-    h += `<div class="job-card"><span class="lbl" style="margin:0">${esc(c.nom)}</span><b>${esc(jobTitle(S))}</b><dl class="kv">${c.cat === 'crime' ? `<dt>Gains</dt><dd>Variables · argent sale</dd>` : `<dt>Salaire</dt><dd>${euros(salary(S))} / mois</dd>`}<dt>Ancienneté</dt><dd>${k.annees} an${k.annees > 1 ? 's' : ''}</dd><dt>Échelon</dt><dd>${k.niveau + 1} / ${c.niveaux.length}</dd></dl>${emploiHTML(S)}${c.fame ? bar('Notoriété', S.stats.notoriete, '#ffd36e') : bar('Performance', k.perf, '#6fb4ff')}</div>`;
+    h += `<div class="job-card"><span class="lbl" style="margin:0">${esc(c.nom)}</span><b>${esc(jobTitle(S))}</b><dl class="kv">${c.cat === 'crime' ? `<dt>Gains</dt><dd>Variables · argent sale</dd>` : `<dt>Salaire</dt><dd>${euros(salary(S))} / mois</dd>`}<dt>Ancienneté</dt><dd>${k.annees} an${k.annees > 1 ? 's' : ''}</dd><dt>Échelon</dt><dd>${k.niveau + 1} / ${c.niveaux.length}</dd></dl>${emploiHTML(S)}${c.fame ? bar('Notoriété', S.stats.notoriete, '#f0b649') : bar('Performance', k.perf, '#7fb8c4')}</div>`;
+    h += carteGouverner(S);
+    h += metierHTML(S, actCard);
     h += entHTML(S);
   } else h += `<div class="note">${inPrison(S) ? 'Tu es en prison.' : S.age < 16 ? 'Trop jeune pour travailler. Concentre-toi sur l’école.' : 'Tu n’as pas de travail pour le moment.'}</div>`;
   const pro = ACTIVITIES.filter((a) => a.tab === 'pro');
@@ -629,7 +679,7 @@ function proHTML() {
     const jobs = Object.entries(CAREERS).filter(([, x]) => x.apply !== false);
     h += `<div class="sec"><h3>Offres d’emploi</h3><div class="list">${jobs.map(([id, x]) => {
       const ok = canApply(S, id);
-      return `<div class="li ${ok === true ? '' : 'off'}"><div class="grow"><b>${x.niveaux[0][0]}</b><small>${ok === true ? `${euros(x.niveaux[0][1])} / mois · ${x.nom}` : esc(ok)}</small></div>${ok === true ? `<button class="btn sm" data-a="apply" data-v="${id}">Postuler</button>` : ''}</div>`;
+      return `<div class="li ${ok === true ? '' : 'off'}"><div class="grow"><b>${titreMetier(id, 0, S.id.genre)}</b><small>${ok === true ? `${euros(x.niveaux[0][1])} / mois · ${x.nom}` : esc(ok)}</small></div>${ok === true ? `<button class="btn sm" data-a="apply" data-v="${id}">Postuler</button>` : ''}</div>`;
     }).join('')}</div></div>`;
   }
   return h;
@@ -644,14 +694,14 @@ function relHTML() {
   const carte = (r) => {
     const open = openRel === r.id;
     const acts = open ? relActions(S, r) : [];
-    return `<div><div class="li ${r.vivant ? '' : 'dead'}" data-a="openrel" data-v="${r.id}" style="cursor:pointer"><div class="av">${miniAv(r.look, r.genre, r.id)}</div><div class="grow"><b>${esc(r.prenom)} ${esc(r.nom)}</b><small>${lienNom(r)} · ${r.vivant ? `${r.age} ans` : 'Décédé' + (r.genre === 'f' ? 'e' : '')}${r.destin ? ` · ${esc(destinLabel(r))}` : ''}${ligneProche(r)}</small>${r.vivant ? `<div class="duo"><span>Affection</span><div class="mini-bar"><i style="width:${r.rel}%;background:${r.rel > 60 ? 'var(--good)' : r.rel > 30 ? 'var(--warn)' : 'var(--bad)'}"></i></div><span>Confiance</span><div class="mini-bar"><i style="width:${r.conf ?? 50}%;background:#6fb4ff"></i></div></div>` : ''}</div>${icon('chevron', 16)}</div>
+    return `<div><div class="li ${r.vivant ? '' : 'dead'}" data-a="openrel" data-v="${r.id}" style="cursor:pointer"><div class="av">${miniAv(r.look, r.genre, r.id, r.age)}</div><div class="grow"><b>${esc(r.prenom)} ${esc(r.nom)}</b><small>${lienNom(r)} · ${r.vivant ? `${ans(r.age)}` : 'Décédé' + (r.genre === 'f' ? 'e' : '')}${r.destin ? ` · ${esc(destinLabel(r))}` : ''}${ligneProche(r)}</small>${r.vivant ? `<div class="duo"><span>Affection</span><div class="mini-bar"><i style="width:${r.rel}%;background:${r.rel > 60 ? 'var(--good)' : r.rel > 30 ? 'var(--warn)' : 'var(--bad)'}"></i></div><span>Confiance</span><div class="mini-bar"><i style="width:${r.conf ?? 50}%;background:#7fb8c4"></i></div></div>` : ''}</div>${icon('chevron', 16)}</div>
       ${open ? pnjDetailHTML(S, r) : ''}${open && acts.length ? `<div class="rel-acts">${acts.map((a) => `<button class="btn sm ${a.ok ? '' : 'off'}" data-a="relact" data-v="${r.id}" data-x="${a.a}" ${a.ok ? '' : 'disabled'}>${a.t}</button>`).join('')}</div>` : ''}</div>`;
   };
   h += `<div class="list">${rels.map(carte).join('') || '<div class="note">Personne pour l’instant.</div>'}</div>`;
   const elargie = S.relations.filter((r) => ELARGIE.includes(r.lien) && r.vivant).sort((a, b) => ELARGIE.indexOf(a.lien) - ELARGIE.indexOf(b.lien) || b.age - a.age);
   if (elargie.length) h += `<div class="sec"><h3>Famille élargie (${elargie.length})</h3><div class="list">${elargie.map(carte).join('')}</div></div>`;
   const pros = S.relations.filter((r) => r.lien === 'contact' && r.vivant);
-  h += `<div class="sec"><h3>Contacts pro (${pros.length})</h3><div class="list">${pros.map((r) => `<div><div class="li" data-a="openrel" data-v="${r.id}" style="cursor:pointer"><div class="av">${miniAv(r.look, r.genre, r.id)}</div><div class="grow"><b>${esc(r.prenom)} ${esc(r.nom)}</b><small>${ROLES[r.role].nom} · tarif ×${r.tarif} · ${ROLES[r.role].desc}</small></div>${icon('chevron', 16)}</div>${openRel === r.id ? `<div class="rel-acts">${relActions(S, r).map((a) => `<button class="btn sm ${a.ok ? '' : 'off'}" data-a="relact" data-v="${r.id}" data-x="${a.a}" ${a.ok ? '' : 'disabled'}>${a.t}</button>`).join('')}</div>` : ''}</div>`).join('') || '<div class="note">Aucun contact pro. Onglet Crime : « Chercher un contact ».</div>'}</div></div>`;
+  h += `<div class="sec"><h3>Contacts pro (${pros.length})</h3><div class="list">${pros.map((r) => `<div><div class="li" data-a="openrel" data-v="${r.id}" style="cursor:pointer"><div class="av">${miniAv(r.look, r.genre, r.id, r.age)}</div><div class="grow"><b>${esc(r.prenom)} ${esc(r.nom)}</b><small>${ROLES[r.role].nom} · tarif ×${r.tarif} · ${ROLES[r.role].desc}</small></div>${icon('chevron', 16)}</div>${openRel === r.id ? `<div class="rel-acts">${relActions(S, r).map((a) => `<button class="btn sm ${a.ok ? '' : 'off'}" data-a="relact" data-v="${r.id}" data-x="${a.a}" ${a.ok ? '' : 'disabled'}>${a.t}</button>`).join('')}</div>` : ''}</div>`).join('') || '<div class="note">Aucun contact pro. Onglet Crime : « Chercher un contact ».</div>'}</div></div>`;
   return h;
 }
 
@@ -774,7 +824,7 @@ function handle(a, v, el) {
 }
 
 function handle0(a, v, el) {
-  if (S && busy(S) && ['act', 'apply', 'enroll', 'move', 'buy', 'relact', 'rel3d', 'agent', 'agentoff', 'dating', 'loisir', 'permis', 'amenager', 'travel', 'flee', 'buyasset', 'openbiz', 'biz', 'net', 'city', 'cplay'].includes(a)) return toast('Réponds d’abord à l’événement en cours.', 'err');
+  if (S && busy(S) && ['act', 'apply', 'enroll', 'move', 'buy', 'relact', 'rel3d', 'agent', 'agentoff', 'dating', 'loisir', 'permis', 'amenager', 'travel', 'flee', 'buyasset', 'openbiz', 'biz', 'net', 'city', 'cplay', 'look', 'lookpay', 'gv', 'gvtaxe', 'gvbudget', 'gvproj', 'gvdec', 'gvdip', 'gvfront'].includes(a)) return toast('Réponds d’abord à l’événement en cours.', 'err');
   switch (a) {
     case 'new':
       C = { step: 'genre' };
@@ -783,6 +833,7 @@ function handle0(a, v, el) {
       return renderCreator();
     case 'cgenre':
       C = baseConfig(v);
+      ed = { rub: 'silhouette', fam: null, piece: 'style', age: 24 };
       cTab = 'apparence';
       screen = 'creator';
       return renderCreator();
@@ -812,6 +863,48 @@ function handle0(a, v, el) {
       C = randomConfig();
       renderCreator();
       return apercuMaj();
+    case 'lk':
+      // Choix affiché aussitôt (les cases à cocher multiples attendent le rafraîchissement)
+      if (!['acc', 'details', 'tatouages', 'preset'].includes(el.dataset.k)) el.parentNode.querySelectorAll('.on').forEach((b) => b.classList.remove('on'));
+      if (el.dataset.k !== 'preset') el.classList.toggle('on', !['acc', 'details', 'tatouages'].includes(el.dataset.k) || !el.classList.contains('on'));
+      return reglerApparence(el.dataset.k, v);
+    case 'lksub':
+    case 'lkfam':
+    case 'lkpiece': {
+      const e = screen === 'creator' ? ed : OV;
+      if (!e) return;
+      e[{ lksub: 'rub', lkfam: 'fam', lkpiece: 'piece' }[a]] = v;
+      if (a === 'lksub') { e.fam = null; e.piece = 'style'; }
+      if (screen === 'creator') refreshCreator();
+      else majSalon();
+      const f = document.querySelector('.creator .form, #salon-form');
+      if (a === 'lksub' && f) f.scrollTop = 0;
+      // On centre l'onglet choisi dans sa barre, sans faire défiler le reste de la page
+      f?.querySelectorAll('.segs .on').forEach((b) => (b.parentNode.scrollLeft += b.getBoundingClientRect().left - b.parentNode.getBoundingClientRect().left - (b.parentNode.clientWidth - b.offsetWidth) / 2));
+      return;
+    }
+    case 'edage':
+      ed.age = AGES_APERCU.includes(+v) ? +v : 24;
+      return refreshCreator();
+    case 'bd':
+      return basculerBD();
+    case 'look': {
+      const ok = accesLieu(S, v);
+      if (ok !== true) return toast(ok, 'err');
+      OV = { t: 'look', lieu: v, look: JSON.parse(JSON.stringify(lookComplet(rawOf(S).look, S.id.genre))), rub: null, fam: null, piece: 'style' };
+      return updateGame();
+    }
+    case 'lkreset':
+      if (OV?.t !== 'look') return;
+      OV.look = JSON.parse(JSON.stringify(lookComplet(rawOf(S).look, S.id.genre)));
+      return majSalon();
+    case 'lookpay': {
+      if (OV?.t !== 'look') return;
+      const r = changerLook(S, OV.lieu, OV.look);
+      toast(r.r, r.err ? 'err' : 'good');
+      if (!r.err) OV = null;
+      return updateGame();
+    }
     case 'lookrand':
       C.look = randomLook(C.genre, C.origine);
       return refreshCreator();
@@ -855,6 +948,39 @@ function handle0(a, v, el) {
       toast(r.r, r.err ? 'err' : 'good');
       return updateGame();
     }
+    case 'closeov':
+      OV = null;
+      return updateGame();
+    case 'gv':
+      if (!S.pouvoir) return;
+      OV = { t: 'gv', v };
+      return updateGame();
+    case 'gvtaxe':
+    case 'gvbudget':
+      (a === 'gvtaxe' ? reglerTaxe : reglerBudget)(S, v, Number(el.value));
+      return updateGame();
+    case 'gvproj':
+    case 'gvdec':
+    case 'gvdip':
+    case 'gvfront': {
+      if (!S.pouvoir) return;
+      const r = a === 'gvproj' ? lancerProjet(S, v) : a === 'gvdec' ? decider(S, v) : a === 'gvdip' ? diplomatie(S, el.dataset.x, v) : combattre(S, v);
+      if (r.r) toast(tpl(r.r, S), r.err ? 'err' : r.good ? 'good' : '');
+      if (a === 'gvdip' && S.pouvoir.guerre) OV = { t: 'gv', v: 'monde' };
+      if (S.queue.length) OV = null; // un événement majeur prend toute la place
+      presentNext(S);
+      return updateGame();
+    }
+    case 'son': {
+      const on = basculerSon();
+      if (on) jouer('bien');
+      if (screen !== 'title') return updateGame();
+      el.innerHTML = `${icon(on ? 'son' : 'muet', 18)}<span>${on ? 'Son activé' : 'Son coupé'}</span>`;
+      return;
+    }
+    case 'souvenir':
+      el.disabled = true;
+      return void imageSouvenir(S, { metier: jobTitle(S) }).catch(() => toast('Impossible de créer l’image sur cet appareil.', 'err')).finally(() => { el.disabled = false; });
     case 'changelog':
       return showChangelog();
     case 'bug':
@@ -890,7 +1016,8 @@ function handle0(a, v, el) {
       if (busy(S) || !S.vivant) return;
       const rep = ageUp(S);
       if (rep) UNLOCKS.filter((u) => u.age === S.age).forEach((u) => { if (u.key) (S.newTabs ||= {})[u.key] = 1; toast(`Nouveau · ${u.txt}`, 'good'); });
-      if (rep) toast(`${S.age} ans${rep.revenus || rep.depenses ? ` · ${euros(rep.revenus - rep.depenses)} sur l’année` : ''}${rep.impots ? ` · dont ${euros(rep.impots)} d’impôts` : ''}`, rep.revenus - rep.depenses >= 0 ? 'good' : 'err');
+      if (rep) document.querySelector('.toast.annee')?.remove(); // avancer vite n'empile pas les années
+      if (rep) toast(`${ans(S.age)}${rep.revenus || rep.depenses ? ` · ${euros(rep.revenus - rep.depenses)} sur l’année` : ''}${rep.impots ? ` · dont ${euros(rep.impots)} d’impôts` : ''}`, rep.revenus - rep.depenses >= 0 ? 'good annee' : 'err annee');
       return updateGame();
     }
     case 'choose':
@@ -1216,20 +1343,33 @@ app.addEventListener('click', (e) => {
     const r = el.querySelector('.phone')?.getBoundingClientRect(), m = 40;
     if (r && e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m) return;
   }
+  reveilSon();
+  if (el.dataset.a !== 'son') jouer({ choose: 'choix', cont: 'page', tab: 'page', age: 'annee', phone: 'telephone' }[el.dataset.a] || 'clic');
   handle(el.dataset.a, el.dataset.v, el);
 });
 app.addEventListener('input', (e) => {
+  if (e.target.dataset.gv) { // le chiffre suit le doigt, le réglage est validé au relâchement
+    const o = e.target.parentElement.querySelector('output');
+    o.textContent = `${e.target.value.replace('.', ',')} ${e.target.dataset.u}`;
+    return;
+  }
   if (screen === 'creator' && e.target.dataset.forme) {
-    // curseurs du visage : réglés en direct dans l'aperçu 3D, sans reconstruire le formulaire
+    // curseurs du visage : réglés en direct dans l'aperçu 3D, sans reconstruire le formulaire (2D et 3D)
     C.look.forme = { ...formeDe(C.look), [e.target.dataset.forme]: Math.max(-1, Math.min(1, +e.target.value || 0)) };
+    const pl = app.querySelector('.creator #pl');
+    if (pl) pl.innerHTML = avatarSVG(avCreateur(), 'cr');
     return ap3d?.formes(C.look.forme);
   }
+  if (e.target.dataset.lkc) return reglerApparence(e.target.dataset.lkc, e.target.value, true);
   if (screen === 'creator' && e.target.dataset.k && e.target.tagName === 'INPUT') C[e.target.dataset.k] = e.target.value;
 });
 app.addEventListener('change', (e) => {
+  if (e.target.dataset.gv) return handle(e.target.dataset.gv === 'taxes' ? 'gvtaxe' : 'gvbudget', e.target.dataset.id, e.target);
+  if (e.target.dataset.lkc) return screen === 'creator' ? refreshCreator() : majSalon();
   if (screen === 'creator' && e.target.dataset.forme) return apercuMaj(); // taille : personnage reconstruit
   if (screen === 'creator' && e.target.tagName === 'SELECT') creatorSet(e.target.dataset.k, e.target.value);
 });
+window.addEventListener('resize', () => screen === 'creator' && cadrerCreateur(), { passive: true });
 document.addEventListener('keydown', (e) => {
   if (q3d) return; // la 3D gère son clavier
   if (e.key === 'Escape' && OV?.t === 'ach') {

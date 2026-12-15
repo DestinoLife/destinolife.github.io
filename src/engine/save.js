@@ -1,4 +1,5 @@
 // Sauvegarde locale (localStorage), signée par Hitman. Une base de données pourra remplacer ce module plus tard.
+import { pouvoirValide } from './pouvoir.js';
 import { sign, stringify, parse, comptaOk } from './hitman.js';
 import { ASSETS, BUSINESS } from '../data/world.js';
 import { CAREERS, DIPLOMES } from '../data/careers.js';
@@ -98,6 +99,7 @@ export function validerEtat(s) {
   if (!num(s.age, 0, 130)) return 'âge';
   if (s.energie != null && !num(s.energie, -1, 60)) return 'énergie';
   for (const k of Object.keys(s.stats)) if (!num(s.stats[k], -1, 101)) return `statistique ${k}`;
+  if (!pouvoirValide(s.pouvoir)) return 'pouvoir';
   if (s.etudes?.niveau != null && !DIPLOMES.includes(s.etudes.niveau)) return 'diplôme';
   if (s.carriere && !own(CAREERS, s.carriere.id)) return 'métier';
   for (const b of s.biens || []) if (!b || !own(ASSETS, b.id) || !num(b.valeur, 0, 1e9)) return 'patrimoine';
@@ -108,6 +110,8 @@ export function validerEtat(s) {
   for (const r of s.relations || []) if (r?.dette != null && !num(r.dette, 0, 1e7)) return 'dette d’un proche';
   // v0.12 : compétences connues et bornées, contrat de travail cohérent
   for (const [k, x] of Object.entries(s.comp || {})) if (!own(SKILLS, k) || !num(x, 0, 1500)) return 'compétence';
+  for (const [k, x] of Object.entries(s.renoms || {})) if (!own(CAREERS, k) || !num(x, 0, 100)) return 'renom';
+  if (s.mem?.photos != null && (!Array.isArray(s.mem.photos) || s.mem.photos.length > 8 || s.mem.photos.some((p) => !p || !num(p.a, 0, 130) || typeof p.o !== 'string'))) return 'album';
   if (s.carriere?.mult != null && !num(s.carriere.mult, 0.5, 1.8)) return 'salaire';
   // v0.14 : réputations bornées, contrat, agent et sponsors cohérents
   if (s.rep) {
@@ -130,7 +134,7 @@ export function validerEtat(s) {
   }
   if (s.permis != null && typeof s.permis !== 'boolean') return 'permis';
   if (s.confort && !num(s.confort.niv, 0, CONFORT.length - 1)) return 'logement';
-  if (s.fils && (s.fils.length > 8 || s.fils.some((f) => typeof f?.id !== 'string' || !num(f.min, 0, 60) || !num(f.max, 0, 60)))) return 'récits';
+  if (s.fils && (s.fils.length > 16 || s.fils.some((f) => typeof f?.id !== 'string' || !num(f.min, 0, 60) || !num(f.max, 0, 60)))) return 'récits';
   // v0.16 : repère historique cohérent
   if (s.histo && !num(s.histo.vu, 1900, 2300)) return 'époque';
   // v0.15 : profils de rencontre bornés

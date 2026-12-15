@@ -1,5 +1,6 @@
 // v0.15 « Digital Life » : applications du téléphone. Elles lisent l'état et réutilisent les actions
 // existantes (move, buy, credit, buyasset, apply, act, livret…) : aucune règle n'est réécrite ici.
+import { feminin } from '../data/metiers.js';
 import { icon } from './icons.js';
 import { euros } from '../engine/rng.js';
 import { ASSETS } from '../engine/economy.js';
@@ -15,12 +16,12 @@ const row = (titre, sous, droite = '', off = false) => `<div class="ph-row stati
 const btn = (a, v, t, off = false, x = '') => `<button class="btn sm ${off ? 'off' : ''}" data-a="${a}" data-v="${v}"${x ? ` data-x="${x}"` : ''} ${off ? 'disabled' : ''}>${t}</button>`;
 
 export const APPS_V15 = [
-  ['banque', 'Banque', 'euro', '#0a84ff', 18],
-  ['immo', 'Immo', 'home', '#ff9f0a', 18],
-  ['emploi', 'Emploi', 'briefcase', '#5e5ce6', 14],
-  ['rencontres', 'Rencontres', 'heart', 'linear-gradient(135deg,#ff6b8b,#ec4899)', 18],
-  ['mail', 'Mail', 'mail', '#64d2ff', 0],
-  ['sante', 'Santé', 'cross', '#ff375f', 0],
+  ['banque', 'Banque', 'euro', '#4c96a6', 18],
+  ['immo', 'Immo', 'home', '#e0a03c', 18],
+  ['emploi', 'Emploi', 'briefcase', '#4f7f95', 14],
+  ['rencontres', 'Rencontres', 'heart', '#c8452a', 18],
+  ['mail', 'Mail', 'mail', '#7fb8c4', 0],
+  ['sante', 'Santé', 'cross', '#d8503a', 0],
 ];
 
 // ---------- Banque : le compte de l'app d'origine + épargne, crédits, assurances ----------
@@ -60,7 +61,7 @@ export function emploiAppHTML(S) {
     const ok = canApply(S, id);
     return { id, x, ok };
   }).sort((a, b) => (a.ok === true ? 0 : 1) - (b.ok === true ? 0 : 1));
-  const html = offres.map(({ id, x, ok }) => row(esc(x.niveaux[0][0]), ok === true ? `${euros(x.niveaux[0][1])} / mois · ${esc(x.nom)}` : esc(ok), ok === true ? btn('apply', id, 'Postuler') : '', ok !== true)).join('');
+  const html = offres.map(({ id, x, ok }) => row(esc(S.id.genre === 'f' ? feminin(x.niveaux[0][0]) : x.niveaux[0][0]), ok === true ? `${euros(x.niveaux[0][1])} / mois · ${esc(x.nom)}` : esc(ok), ok === true ? btn('apply', id, 'Postuler') : '', ok !== true)).join('');
   const n = offres.filter((o) => o.ok === true).length;
   return `<div class="ph-pad">${actuel}<p class="ph-sec">${n} offre${n > 1 ? 's' : ''} pour ton profil</p><div class="ph-list">${html}</div>
     <p class="ph-hint">Compétences, formations et études : onglet Carrière.</p></div>`;
@@ -75,7 +76,7 @@ export function rencontresHTML(S) {
   const profils = S.dating?.profils || [];
   if (!profils.length) return '<div class="ph-pad"><p class="ph-empty">Plus de profils pour cette année. Reviens l’an prochain.</p></div>';
   return `<div class="ph-pad">${profils.map((p) => `<div class="ph-date">
-      <div class="ph-date-h"><span class="ph-av lg">${esc(p.prenom[0])}</span><div class="grow"><b>${esc(p.prenom)}, ${p.age} ans</b><small>à ${p.app.dist} km${p.app.match ? ' · <span style="color:#ec4899">Match ♥</span>' : ''}</small></div></div>
+      <div class="ph-date-h"><span class="ph-av lg">${esc(p.prenom[0])}</span><div class="grow"><b>${esc(p.prenom)}, ${p.age} ans</b><small>à ${p.app.dist} km${p.app.match ? ' · <span style="color:#c8452a">Match ♥</span>' : ''}</small></div></div>
       <p>« ${esc(p.app.bio.replace('{e}', p.genre === 'f' ? 'e' : ''))} »</p>
       <div class="ph-tags">${p.app.interets.map((t) => `<span>${esc(t)}</span>`).join('')}</div>
       <div class="ph-btns">${p.app.match ? `${btn('dating', p.id, 'Proposer un rendez-vous · 60 €', false, 'rdv')}` : `${btn('dating', p.id, 'Passer', false, 'passer')}${btn('dating', p.id, '♥ J’aime', false, 'like')}`}</div>
@@ -84,14 +85,14 @@ export function rencontresHTML(S) {
 
 // ---------- Mail : le courrier officiel de ta vie, tiré du journal ----------
 const EXPEDITEURS = [
-  [/impôt|fiscal|fisc|redressement/i, 'Finances publiques', '#5e5ce6'],
-  [/prêt|crédit|livret|découvert|agios|banque|fiché|surendett|assurance/i, 'Ta banque', '#0a84ff'],
-  [/contrat signé|agent|sponsor|partenariat|transfert/i, 'Ton agent', '#ff9f0a'],
-  [/diplôme|bac\b|inscri|brevet|licence|master|BTS/i, 'Scolarité', '#30d158'],
-  [/embauch|promotion|rétrograd|nouveau départ|licenci|tu quittes ton poste|stage/i, 'Ressources humaines', '#64d2ff'],
+  [/impôt|fiscal|fisc|redressement/i, 'Finances publiques', '#4f7f95'],
+  [/prêt|crédit|livret|découvert|agios|banque|fiché|surendett|assurance/i, 'Ta banque', '#4c96a6'],
+  [/contrat signé|agent|sponsor|partenariat|transfert/i, 'Ton agent', '#e0a03c'],
+  [/diplôme|bac\b|inscri|brevet|licence|master|BTS/i, 'Scolarité', '#5fa873'],
+  [/embauch|promotion|rétrograd|nouveau départ|licenci|tu quittes ton poste|stage/i, 'Ressources humaines', '#7fb8c4'],
   [/tribunal|condamn|casier|amende|garde à vue|prison|juge|police/i, 'Justice', '#ff453a'],
-  [/loyer|locataire|déménag|propriétaire|logement/i, 'Agence immobilière', '#ff9f0a'],
-  [/héritage|succession|testament|lègue/i, 'Office notarial', '#bf5af2'],
+  [/loyer|locataire|déménag|propriétaire|logement/i, 'Agence immobilière', '#e0a03c'],
+  [/héritage|succession|testament|lègue/i, 'Office notarial', '#8a6a4a'],
   [/mariage|naissance|naît|décès|meurt|est mort/i, 'État civil', '#8e8e93'],
 ];
 export function mailHTML(S) {
@@ -117,8 +118,8 @@ export function santeHTML(S) {
     ['sport', 'Séance de sport', 'Forme et santé', S.age >= 12],
     ['cure', 'Cure de désintoxication', 'Pour te libérer d’une addiction', add.length > 0],
   ].filter(([, , , ok]) => ok);
-  return `<div class="ph-pad"><div class="bars">${jauge('Santé', st.sante, '#ff375f')}${jauge('Forme', st.forme, '#30d158')}${jauge('Bonheur', st.bonheur, '#ffd60a')}</div>
+  return `<div class="ph-pad"><div class="bars">${jauge('Santé', st.sante, '#d8503a')}${jauge('Forme', st.forme, '#5fa873')}${jauge('Bonheur', st.bonheur, '#ffd60a')}</div>
     <p class="ph-sec">Symptômes</p>${sy.length ? `<div class="ph-list">${sy.map((t) => row(esc(t), /stade/.test(t) ? 'Sous traitement' : 'À surveiller')).join('')}</div>` : '<p class="ph-calm">Rien à signaler.</p>'}
-    ${add.length ? `<p class="ph-sec">Dépendances</p><div class="bars">${add.map(([k, v]) => jauge(ADDICTIONS[k]?.nom || k, v, '#ff9f0a')).join('')}</div>` : ''}
+    ${add.length ? `<p class="ph-sec">Dépendances</p><div class="bars">${add.map(([k, v]) => jauge(ADDICTIONS[k]?.nom || k, v, '#e0a03c')).join('')}</div>` : ''}
     <p class="ph-sec">Prendre soin de toi</p><div class="ph-list">${rdv.map(([id, t, d]) => row(t, d, btn('act', id, 'Y aller'))).join('')}</div></div>`;
 }

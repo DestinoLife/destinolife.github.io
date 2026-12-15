@@ -17,6 +17,9 @@ import { EVENTS8 } from './events8.js';
 import { EVENTS9 } from './events9.js';
 import { EVENTS10 } from './events10.js';
 import { EVENTS11 } from './events11.js';
+import { EVENTS_POUVOIR } from './pouvoir.js';
+import { EVENTS_METIER } from './metiers-evenements.js';
+import { SCENARIOS } from './scenarios/index.js';
 
 const P = (s) => s.justice.prison > 0;
 const job = (s, id) => s.carriere?.id === id;
@@ -104,7 +107,7 @@ export const EVENTS = [
     { t: 'Essayer', fx: { sante: -3, reputation: 3, flag: 'fumeur' }, r: 'Tu tousses à mort mais tu fais genre.' },
     { t: 'Non merci', fx: { sante: 1 }, r: 'Personne n’insiste.' },
   ] },
-  { id: 'guetteur', cat: 'Rue', age: [13, 17], once: 1, cond: (s) => precaire(s) && !s.carriere,
+  { id: 'guetteur', cat: 'Rue', age: [15, 17], once: 1, cond: (s) => precaire(s) && !s.carriere,
     txt: 'Un grand du quartier te propose 50 € par jour pour faire le guet en bas du bâtiment. « C’est rien, tu cries juste quand les keufs arrivent. »', ch: [
     { t: 'Accepter', h: 'Argent ▲ · Karma ▼', fx: { job: 'reseau', crime: 6, reputation: 8, karma: -6, money: 600 }, r: 'Premier billet. Tu fais désormais partie du réseau.' },
     { t: 'Refuser poliment', fx: { karma: 3 }, r: 'Il hausse les épaules. « La porte est ouverte. »' },
@@ -260,7 +263,7 @@ export const EVENTS = [
     { t: 'Proposer un rendez-vous', out: [{ p: (s) => 0.35 + st(s, 'apparence') / 250 + st(s, 'charisme') / 250, fx: { couple: true, bonheur: 10 }, r: 'Premier date parfait. Vous êtes ensemble.' }, { p: 1, fx: { bonheur: -5 }, r: 'Râteau poli. Ça pique.' }] },
     { t: 'Rester amis', fx: { charisme: 1 }, r: 'Vous échangez vos numéros.' },
   ] },
-  { id: 'demande_mariage', cat: 'Amour', age: [20, 75], cond: (s) => partner(s)?.lien === 'partenaire' && partner(s).rel > 70 && s.age - partner(s).depuis >= 2, txt: '{partenaire} et toi êtes ensemble depuis un moment. Le sujet du mariage revient souvent.', ch: [
+  { id: 'demande_mariage', cat: 'Amour', age: [20, 75], cond: (s) => partner(s)?.lien === 'partenaire' && partner(s).rel > 60 && s.age - partner(s).depuis >= 2, txt: '{partenaire} et toi êtes ensemble depuis un moment. Le sujet du mariage revient souvent.', ch: [
     { t: 'Faire ta demande', out: [{ p: 0.8, fx: { marier: true, bonheur: 15, money: -7000 }, r: 'Oui ! Grand mariage, toute la famille est là.' }, { p: 1, fx: { rel: { lien: 'partenaire', d: -10 }, bonheur: -8 }, r: '{partenaire} hésite… Gros malaise.' }] },
     { t: 'Pas maintenant', fx: { rel: { lien: 'partenaire', d: -8 } }, r: '{partenaire} encaisse mal.' },
   ] },
@@ -327,9 +330,9 @@ export const EVENTS = [
     { t: 'Rester encore deux ans', fx: { perf: 5, sante: -3 }, r: 'Tu n’es pas prêt{e} à décrocher.' },
   ] },
   { id: 'deuil', forced: 1, cat: 'Deuil', txt: 'Le décès de {deuil} te laisse un vide immense.', ch: [
-    { t: 'Te réfugier dans le travail', fx: { bonheur: -4, perf: 8 }, r: 'Tu avances, un jour après l’autre.' },
+    { t: 'Te réfugier dans le travail', hide: (s) => !s.carriere, fx: { bonheur: -4, perf: 8 }, r: 'Tu avances, un jour après l’autre.' },
     { t: 'Prendre du temps pour toi', fx: { bonheur: 3 }, r: 'Tu fais ton deuil, entouré{e}.', days: 14 },
-    { t: 'Noyer ton chagrin', fx: { sante: -6, bonheur: -2 }, r: 'Les soirées s’enchaînent. Ça ne règle rien.' },
+    { t: 'Noyer ton chagrin', hide: (s) => s.age < 18, fx: { sante: -6, bonheur: -2 }, r: 'Les soirées s’enchaînent. Ça ne règle rien.' },
   ] },
   { id: 'enfant_ennuis', cat: 'Famille', cond: (s) => s.relations.some((r) => r.lien === 'enfant' && r.vivant && r.age >= 13 && r.age <= 18), pre: (s) => (s.tmp.kid = s.relations.find((r) => r.lien === 'enfant' && r.vivant && r.age >= 13 && r.age <= 18).prenom),
     txt: 'Le lycée t’appelle : {kid} s’est fait prendre avec du shit dans son sac.', ch: [
@@ -597,7 +600,11 @@ function arrive(s, extra) {
   return extra;
 }
 
-EVENTS.push(...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11);
+EVENTS.push(...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...SCENARIOS,
+  // Pouvoir : tirés par pouvoirTick, jamais par le hasard de l'année (poids nul)
+  ...EVENTS_POUVOIR.map((e) => ({ w: 0, ...e })),
+  // Métiers : tirés par metierTick
+  ...EVENTS_METIER);
 // Un identifiant = un événement. Les anciennes versions en double étaient masquées par la dernière à l'affichage
 // mais restaient tirables avec leurs propres conditions : on ne garde que la plus récente.
 for (let i = EVENTS.length - 1, vus = new Set(); i >= 0; i--) {

@@ -5,7 +5,7 @@ import { rnd, clamp } from './rng.js';
 import { rand } from './hitman.js';
 import { registerFx, newPerson, apply } from './core.js';
 
-const MAX_FILS = 8;
+const MAX_FILS = 12;
 
 export function migrateStories(s) {
   if (!s.fils) s.fils = [];
@@ -23,7 +23,14 @@ export function planter(s, id, min, max, data = {}) {
 // Chaque année : au plus une suite, de plus en plus probable jusqu'à l'échéance maximale
 export function storiesTick(s) {
   migrateStories(s);
-  if (s.filActif || !s.vivant) return;
+  if (!s.vivant || s.justice.prison > 0) return;
+  // Suite écartée à l'affichage (prison, emploi perdu…) : le récit retente sa chance, puis s'éteint, sans bloquer les autres
+  if (s.filActif && !s.queue.includes(s.filActif.id)) {
+    const f = s.filActif;
+    s.filActif = null;
+    if (s.age - f.depuis <= f.max + 5) s.fils.push(f);
+  }
+  if (s.filActif) return;
   for (const f of s.fils) {
     const ecart = s.age - f.depuis;
     if (ecart < f.min) continue;

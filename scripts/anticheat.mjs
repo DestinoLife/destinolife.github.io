@@ -749,7 +749,7 @@ test('LS-2', 'une graine ressurgit au plus tard à son échéance, une seule sui
   stories.planter(s, 'gratitude', 2, 4, { nomFil: 'Nina', g: 'f' });
   stories.planter(s, 'hommage_prof', 2, 4, { nomFil: 'Marc', g: 'h' });
   for (let i = 0; i < 40; i++) stories.planter(s, 'x' + i, 1, 2);
-  if (s.fils.length > 8) return 'trop de graines';
+  if (s.fils.length > 12) return 'trop de graines';
   let vus = 0;
   for (let y = 0; y < 6; y++) {
     s.age++;
@@ -759,6 +759,27 @@ test('LS-2', 'une graine ressurgit au plus tard à son échéance, une seule sui
     if (s.filActif) { vus++; apply(s, { finFil: 1 }); }
   }
   return !s.fils.some((f) => f.id === 'gratitude' || f.id === 'hommage_prof') ? true : `suites restées en attente (${vus} vues)`;
+});
+test('LS-3', 'une suite écartée (prison…) revient plus tard et ne bloque pas les autres récits', () => {
+  const s = vie(20, 1000);
+  s.justice.prison = 0;
+  stories.planter(s, 'gratitude', 1, 1, { nomFil: 'Nina', g: 'f' });
+  s.age += 2;
+  s.queue = [];
+  stories.storiesTick(s);
+  if (s.filActif?.id !== 'gratitude') return 'suite non déclenchée';
+  s.queue = []; // écartée à l'affichage : le joueur est en prison
+  s.justice.prison = 2;
+  stories.storiesTick(s);
+  if (s.queue.length) return 'suite proposée en prison';
+  s.justice.prison = 0;
+  s.age += 2;
+  stories.storiesTick(s);
+  if (!s.queue.includes('gratitude')) return 'suite perdue';
+  s.queue = [];
+  s.age += 20;
+  stories.storiesTick(s);
+  return !s.filActif && !s.fils.length ? true : 'récit périmé toujours bloquant';
 });
 
 // ---------- Faux positifs : des vies honnêtes, jouées à travers le coffre-fort, ne déclenchent jamais Hitman ----------
@@ -824,6 +845,120 @@ test('HM-7', 'aucun faux positif sur 40 vies (héritages, ventes, casino, bourse
   }
   const ms = (performance.now() - t0) / annees;
   console.log(`  HM-7 : ${annees} années jouées à travers le coffre-fort, ${heritages} héritages, ${gros} variations > 1 M€, ${ms.toFixed(2)} ms par année`);
+  return true;
+});
+
+// ---------- Apparence (coiffeur, boutique, tatoueur) et dessin 2D ----------
+const { changerLook, devisLook } = await import('../src/engine/apparence.js');
+const LK = await import('../src/data/look.js');
+const { avatarSVG, miniAvatarSVG, setContoursBD } = await import('../src/render/avatar.js');
+test('APP-1', 'apparence : âge légal respecté (tatouage, piercing, teinture, barbe), refus en prison', () => {
+  const essai = (age, lieu, look) => { const s = vie(age, 5000); s.id.genre = 'h'; s.look = LK.baseLook('h'); const avant = JSON.stringify(s.look); const r = changerLook(s, lieu, { ...LK.baseLook('h'), ...look }); return r.err && s.money === 5000 && JSON.stringify(s.look) === avant; };
+  if (!essai(15, 'tatoueur', { acc: ['p_nez'] })) return 'piercing à 15 ans';
+  if (!essai(17, 'tatoueur', { tatouages: ['cou'] })) return 'tatouage à 17 ans';
+  if (!essai(13, 'coiffeur', { cheveuxC: '#d8467a' })) return 'teinture à 13 ans';
+  if (!essai(16, 'coiffeur', { barbe: 'longue' })) return 'barbe à 16 ans';
+  if (!essai(5, 'boutique', { tenue: { haut: 'pull' } })) return 'boutique à 5 ans';
+  const s = vie(30, 5000);
+  s.justice.prison = 3;
+  return changerLook(s, 'coiffeur', { coiffure: 'rase' }).err && s.money === 5000 ? true : 'accepté en prison';
+});
+test('APP-2', 'apparence : prix recalculé par le moteur, valeurs piégées refusées, rien de gratuit', () => {
+  const s = vie(30, 1000);
+  s.id.genre = 'h';
+  s.look = LK.baseLook('h');
+  const d = devisLook(s, 'coiffeur', { ...s.look, coiffure: 'fade', peau: '#000000', tatouages: ['cou'] });
+  if (d.total !== 30 || d.look.peau !== s.look.peau || d.look.tatouages.length) return 'le coiffeur change autre chose que la coiffure';
+  const r = changerLook(s, 'coiffeur', { ...s.look, coiffure: 'fade' });
+  if (r.err || s.money !== 970 || s.look.coiffure !== 'fade') return `coupe mal payée (${s.money})`;
+  for (const x of [...BAD, '"><img src=x onerror=1>', 'constructor']) for (const [lieu, look] of [['coiffeur', { coiffure: x, cheveuxC: x, barbe: x }], ['boutique', { tenue: { haut: x, hautC: x }, acc: [x] }], ['tatoueur', { tatouages: [x], acc: x }], [x, {}]]) {
+    const m = s.money;
+    changerLook(s, lieu, { ...LK.lookComplet(s.look, 'h'), ...look });
+    if (s.money > m || !Number.isFinite(s.money) || /img|constructor|NaN/.test(JSON.stringify(s.look))) return `valeur piégée acceptée : ${String(x)} (${String(lieu)})`;
+  }
+  s.money = 10;
+  return changerLook(s, 'tatoueur', { ...LK.lookComplet(s.look, 'h'), tatouages: ['bras_g'] }).err && s.money === 10 ? true : 'tatouage sans argent';
+});
+test('APP-3', 'dessin 2D : toutes les apparences, tous les âges, anciennes sauvegardes comprises, sans valeur cassée', () => {
+  const casse = (svg) => /NaN|undefined|null|Infinity|\[object/.test(svg.replace(/<text[^>]*>[^<]*/g, ''));
+  const voir = (look, genre, age, outfit) => [avatarSVG({ look, genre, age, outfit }, 't'), miniAvatarSVG({ look, genre, age }, 't')].some(casse);
+  for (const bd of [false, true]) {
+    setContoursBD(bd);
+    for (const g of ['h', 'f']) {
+      const b = LK.baseLook(g);
+      for (const [cat, k] of [[LK.HAIRSTYLES, 'coiffure'], [LK.BEARDS, 'barbe'], [LK.VISAGES, 'visage'], [LK.FORMES_YEUX, 'oeil'], [LK.FORMES_NEZ, 'nezF'], [LK.FORMES_BOUCHE, 'bouche'], [LK.SOURCILS, 'sourcils'], [LK.MAQUILLAGES, 'maquillage'], [LK.BUILDS, 'corpulence']]) for (const [v] of cat) if (voir({ ...b, [k]: v }, g, 60)) return `${k} ${v}`;
+      for (const [cat, k] of [[LK.HAUTS, 'haut'], [LK.VESTES, 'veste'], [LK.BAS, 'bas'], [LK.PIEDS, 'pieds']]) for (const [v] of cat) if (voir({ ...b, tenue: { ...b.tenue, [k]: v } }, g, 30)) return `${k} ${v}`;
+      for (const o of Object.keys(LK.PIECES)) if (voir(b, g, 35, o)) return `métier ${o}`;
+      for (const [v] of LK.ACCS) if (voir({ ...b, acc: [v] }, g, 30)) return `accessoire ${v}`;
+      for (let a = 0; a <= 110; a += a < 20 ? 1 : 9) if (voir({ peau: '#8c5836', coiffure: 'fade', cheveuxC: '#6d4bd1', yeux: '#3b2414', barbe: 'barbe', corpulence: 'costaud', style: 'chic', acc: ['boucles'] }, g, a)) return `ancienne sauvegarde à ${a} ans`;
+      if (voir({}, g, 20) || voir(undefined, g, 40)) return 'apparence vide';
+    }
+  }
+  setContoursBD(false);
+  return true;
+});
+test('APP-4', 'cohérence : aucun enfant tatoué, percé, barbu, maquillé ou teint', () => {
+  for (let i = 0; i < 400; i++) {
+    const g = i % 2 ? 'f' : 'h', l = { ...LK.randomLook(g, 'france'), tatouages: ['cou', 'visage'], barbe: 'longue', maquillage: 'glam', cheveuxC: '#d8467a', acc: ['p_nez', 'p_septum', 'creoles'] };
+    for (const a of [0, 1, 5, 11, 13]) {
+      const v = LK.lookAge(l, g, a);
+      if (v.tatouages.length || v.barbe !== 'none' || v.maquillage !== 'aucun' || !LK.estNaturelle(v.cheveuxC) || v.acc.some((k) => k.startsWith('p_'))) return `à ${a} ans`;
+    }
+  }
+  return true;
+});
+
+
+// ---------- v1.4 : pouvoir (mairie, présidence, régime) et vie de métier ----------
+const P = await import('../src/engine/pouvoir.js');
+const MT = await import('../src/engine/metiers.js');
+const { ACT } = await import('../src/data/activities.js');
+const LK2 = await import('../src/data/look.js');
+const { salary: salary2 } = await import('../src/engine/core.js');
+const gouvernant = (lvl = 5) => { const s = vie(45, 50000); apply(s, { job: 'politique', jobLvl: lvl }); P.syncPouvoir(s); return s; };
+test('POUV-1', 'pouvoir : taxes, budgets, projets et décisions piégés refusés, jauges bornées', () => {
+  const s = gouvernant();
+  if (!s.pouvoir) return 'pas de pouvoir pour un président';
+  for (const v of BAD) { P.reglerTaxe(s, 'revenu', v); P.reglerTaxe(s, v, 10); P.reglerBudget(s, 'sante', v); P.lancerProjet(s, v); P.decider(s, v); P.diplomatie(s, v, 'selm'); P.diplomatie(s, 'guerre', v); P.combattre(s, v); }
+  if (!P.pouvoirValide(s.pouvoir)) return 'état du pouvoir cassé par des valeurs piégées';
+  for (let i = 0; i < 40; i++) { for (const t of P.taxesDe(s.pouvoir)) P.reglerTaxe(s, t.id, 0); flow.ageUp(s); s.current = null; s.result = null; s.queue = []; if (!s.pouvoir) break; if (!P.pouvoirValide(s.pouvoir)) return `année ${i} : pouvoir invalide`; }
+  return fini(s) || 'argent non fini';
+});
+test('POUV-2', 'pouvoir : une sauvegarde au pouvoir trafiqué est refusée', () => {
+  for (const [k, v] of [['pop', 500], ['tresor', NaN], ['dette', -1e12], ['taxes', { revenu: 900 }], ['type', 'empire']]) {
+    const s = gouvernant();
+    s.pouvoir[k] = v;
+    if (!SAVE.validerEtat(s)) return `${k} = ${JSON.stringify(v)} accepté`;
+  }
+  return true;
+});
+test('MET-1', 'métiers : un geste par an, seulement dans son métier, renom borné et vérifié à la sauvegarde', () => {
+  const s = vie(30, 5000);
+  apply(s, { job: 'plonge' });
+  const g = 'm_plonge_0';
+  if (flow.canDo(s, ACT.m_livreur_0) === true) return 'geste d’un autre métier accepté';
+  if (flow.canDo(s, ACT[g]) !== true) return 'geste de son métier refusé';
+  flow.doActivity(s, g);
+  s.current = null; s.result = null; s.queue = [];
+  if (flow.canDo(s, ACT[g]) === true) return 'deux fois le même geste la même année';
+  for (let i = 0; i < 400; i++) MT.gagnerRenom(s, 50);
+  if (s.renoms.plonge > 100) return 'renom au-delà de 100';
+  for (const v of [{ plonge: 140 }, { plonge: NaN }, { inconnu: 10 }]) { s.renoms = v; if (!SAVE.validerEtat(s)) return `renom ${JSON.stringify(v)} accepté`; }
+  s.renoms = { plonge: 100 };
+  return Math.abs(salary2(s) / salary2({ ...s, renoms: {} }) - 1.2) < 0.01 || 'prime de renom hors de +20 %';
+});
+test('MET-2', 'tenues du moment : pièces connues, rien d’adulte sur un enfant, quel que soit le temps', () => {
+  for (let i = 0; i < 300; i++) {
+    const g = i % 2 ? 'f' : 'h', look = LK2.lookComplet({ ...LK2.randomLook(g, 'france'), tenue: { haut: 'crop', veste: 'cuir', bas: 'short', pieds: 'talons' } }, g);
+    for (const age of [4, 9, 15, 30, 80]) for (const c of [{ temp: -8, dehors: 1 }, { temp: 35, dehors: 1 }, { temp: 12 }, { occasion: 'mariage' }, { occasion: 'deuil' }, { occasion: 'nuit' }, { occasion: 'sport' }]) {
+      const { tenue: t } = LK2.tenueDuMoment(look, g, age, c);
+      for (const [cat, k, i2] of [[LK2.HAUTS, 'haut', 2], [LK2.VESTES, 'veste', 2], [LK2.BAS, 'bas', 2], [LK2.PIEDS, 'pieds', 2]]) {
+        const p = cat.find((x) => x[0] === t[k]);
+        if (!p) return `${k} inconnu : ${t[k]}`;
+        if (age < p[i2]) return `${t[k]} à ${age} ans`;
+      }
+    }
+  }
   return true;
 });
 

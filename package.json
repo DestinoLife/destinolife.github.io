@@ -13,6 +13,7 @@
     "business-audit": "node scripts/business-audit.mjs",
     "fame-audit": "node scripts/fame-audit.mjs",
     "stories-audit": "node scripts/stories-audit.mjs",
+    "scenarios": "node scripts/scenarios-audit.mjs",
     "captures-3d": "node scripts/captures-3d.mjs",
     "verifier-3d": "node scripts/captures-3d.mjs --verifier",
     "mannequin": "node scripts/mannequin-test.mjs"

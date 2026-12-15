@@ -1,6 +1,6 @@
 // Distribution (qui vit dans le quartier) et vie des PNJ : flâner, s'asseoir, discuter entre eux,
 // cuisiner, se reposer au coin du feu, saluer le joueur, le suivre en balade.
-import { SKINS, HAIR_COLORS, EYES } from '../data/look.js';
+import { SKINS, HAIR_COLORS, EYES, look3d } from '../data/look.js';
 import { lienNom } from '../engine/core.js';
 import { Vector3 } from '@babylonjs/core/Maths/math.vector';
 import { repousserDecor, ecarter } from './collisions.js';
@@ -36,7 +36,7 @@ const PARC_LIENS = ['ami', 'collegue', 'ex', 'cousin', 'oncle', 'neveu', 'excoll
 
 // Qui est dans le quartier : les vrais proches de la vie en cours, sinon une distribution de démonstration
 export function distribution(S, max) {
-  const def = (o) => ({ rel: 50, rid: null, outfit: undefined, tenue: o.id === 'joueur' ? null : tenueAleatoire(), ...o });
+  const def = (o) => ({ rel: 50, rid: null, outfit: undefined, tenue: o.id === 'joueur' ? null : tenueAleatoire(), ...o, look: look3d(o.look) });
   let joueur, pnjs = [];
   if (S) {
     joueur = def({ id: 'joueur', prenom: S.id.prenom, genre: S.id.genre, age: S.age, look: S.look });

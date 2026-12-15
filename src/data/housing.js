@@ -21,6 +21,10 @@ export const SCENE_NOM = {
   pays_antilles: 'Cases créoles', pays_portugal: 'Quartier de Lisbonne', pays_turquie: 'Rives du Bosphore',
   pays_asie: 'Ruelle aux lanternes', pays_europe_est: 'Vieille ville', pays_amerique_latine: 'Quartier coloré',
   caserne: 'Caserne', casino: 'Casino', palais: 'Palais',
+  mairie: 'Mairie', eglise: 'Église', cimetiere: 'Cimetière', parc: 'Parc', gare: 'Gare', manif: 'Manifestation', ville_neuve: 'Nouvelle capitale',
+  front: 'Front', meeting: 'Meeting', fete: 'Place en fête', salon: 'Chez toi', salon_chic: 'Chez toi', chambre: 'Ta chambre', classe: 'Salle de classe',
+  chambre_hopital: 'Chambre d’hôpital', tribunal: 'Tribunal', restaurant: 'Restaurant', boite: 'Le Néon', magasin: 'Épicerie', banque: 'Banque',
+  bureau_maire: 'Bureau du maire', bureau_president: 'Bureau présidentiel',
 };
 
 export const originScene = (origine) => ({

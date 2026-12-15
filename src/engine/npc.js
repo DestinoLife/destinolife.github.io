@@ -2,7 +2,7 @@
 // se souviennent de ce que tu as fait pour eux ou contre eux, et prennent des initiatives.
 // Tout passe par l'état de la partie (s.relations), donc par le coffre-fort Hitman : aucune population parallèle.
 import { rnd, pick, chance, clamp, euros, weighted } from './rng.js';
-import { addLog, apply, newPerson, registerFx, setCareer, jobTitle, childrenOf, tpl } from './core.js';
+import { addLog, apply, newPerson, registerFx, setCareer, jobTitle, titreMetier, childrenOf, tpl, bougerKarma } from './core.js';
 import { CAREERS, canApply } from '../data/careers.js';
 import { nameFor, surnameFor, MILIEUX } from '../data/identity.js';
 import { randomLook, childLook } from '../data/look.js';
@@ -264,6 +264,7 @@ function sentiments(s, r, tierJ, inits) {
   if (sen(r, 'ranc') >= 20 && r.rel < 55 && s.age - (r.conflit ?? 0) >= 2 && chance(0.5)) inits.push({ e: 'pnj_reconcil', r: r.id, w: 1.1 });
 }
 
+const SANS_DELAI = ['pnj_mariage', 'pnj_reconcil'];
 // Initiatives qui dépendent de ta situation et de votre histoire commune (Living Stories)
 function opportunites(s, r, inits) {
   if (r.age < 18 || r.lien === 'grandparent') return;
@@ -351,7 +352,12 @@ export function npcTick(s) {
   // Une seule initiative à décision par an : les proches ne doivent pas saturer l'année du joueur.
   s.npcQ = (s.npcQ || []).filter((q) => s.queue.includes(q.e));
   if (inits.length && s.age >= 10 && s.justice.prison === 0 && chance(0.6)) {
-    const it = weighted(inits, (x) => x.w);
+    // Anti-répétition : la même initiative attend 6 ans (sauf mariage et réconciliation) et se fait plus rare à chaque fois
+    const it = weighted(inits, (x) => {
+      const n = s.nbSeen?.[x.e] || 0;
+      if (n && !SANS_DELAI.includes(x.e) && s.age - (s.lastSeen[x.e] ?? -99) < 6) return 0;
+      return x.w / (1 + 0.8 * n);
+    });
     if (it) {
       s.npcQ.push(it);
       s.queue.push(it.e);
@@ -383,7 +389,7 @@ export function preparerEvenement(s, id) {
   if (id === 'pnj_emploi') {
     const job = posteOffert(s);
     s.tmp.posteJob = job;
-    s.tmp.poste = job ? CAREERS[job].niveaux[0][0] : '';
+    s.tmp.poste = job ? titreMetier(job, 0, s.id.genre) : '';
   }
   s.avec = r2 ? [r.id, r2.id] : [r.id];
 }
@@ -496,7 +502,7 @@ export function transmettreFamille(s, ns, heir) {
     addLog(ns, `Le nom ${ns.dyn.nom} inspire le respect : on te reçoit partout avec égards.`);
   } else if (ns.dyn.prestige <= -20) {
     ns.stats.reputation = clamp(ns.stats.reputation + 5);
-    ns.stats.karma = clamp(ns.stats.karma - 3);
+    bougerKarma(ns, -3);
     addLog(ns, `Le nom ${ns.dyn.nom} traîne une sale réputation. Dans la rue, on te respecte ; ailleurs, on se méfie.`);
   }
 }

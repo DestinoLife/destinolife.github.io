@@ -297,9 +297,9 @@ export function comptaOk(s) {
 export const journal = () => (root?.compta?.j || []).slice();
 
 // Actions d'interface pures : elles ne doivent rien changer d'important
-const UI_ONLY = new Set(['tab', 'ctab', 'closeall', 'itab', 'compose', 'phoneconv', 'pc', 'ach', 'changelog', 'bug', 'hitmanok', 'tipsoff', 'phoneclose', 'guide', 'guidenext', 'guideskip', 'cbet', 'cgame', 'cpick', 'arbre', 'credit', 'capport', 'cduree', 'export', 'filiere', 'quartier3d']);
+const UI_ONLY = new Set(['gv', 'closeov', 'son', 'souvenir', 'tab', 'ctab', 'closeall', 'itab', 'compose', 'phoneconv', 'pc', 'ach', 'changelog', 'bug', 'hitmanok', 'tipsoff', 'phoneclose', 'guide', 'guidenext', 'guideskip', 'cbet', 'cgame', 'cpick', 'arbre', 'credit', 'capport', 'cduree', 'export', 'filiere', 'quartier3d', 'look', 'lk', 'lksub', 'lkfam', 'lkpiece', 'lkreset', 'bd']);
 // Achats : ils ne doivent jamais enrichir
-const DEPENSES = new Set(['buyasset', 'openbiz', 'city']);
+const DEPENSES = new Set(['buyasset', 'openbiz', 'city', 'lookpay']);
 
 /** Début d'une action du joueur : ouvre le permis d'écrire et mémorise l'état de départ. */
 export function begin(a) {

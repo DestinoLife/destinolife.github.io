@@ -52,18 +52,18 @@ const P = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  son: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
+  muet: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/>',
   phone: '<rect x="6.5" y="2" width="11" height="20" rx="2.5"/><path d="M11 18.5h2"/>',
 };
 
 export const icon = (n, size = 20, cls = '') =>
   `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || P.sparkle}</svg>`;
 
-// Logo : un chemin qui se sépare en deux (un choix), dans un médaillon dégradé.
-export const logoMark = (size = 40, id = 'lg') => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">
-  <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff6b8b"/><stop offset=".5" stop-color="#ff9f5a"/><stop offset="1" stop-color="#7b5cff"/></linearGradient></defs>
-  <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#${id})"/>
-  <path d="M24 40V27C24 21 19 18 14 14M24 27c0-6 5-9 10-13" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round"/>
-  <circle cx="13" cy="13" r="4" fill="#fff"/><circle cx="35" cy="13" r="4" fill="#fff" opacity=".55"/>
+// Logo : un chemin qui se sépare en deux (un choix), crème sur un sceau vermillon.
+export const logoMark = (size = 40) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">
+  <path d="M24 2C37 1 47 10 46 24C47 38 37 47 24 46C10 47 1 38 2 24C1 10 11 1 24 2Z" fill="#c8452a"/>
+  <path d="M24 39V28C24 21 18 18 14 13M24 28C24 21 30 18 34 13" stroke="#f6ecda" stroke-width="4.4" fill="none" stroke-linecap="round"/>
 </svg>`;
 
-export const logo = (size = 40) => `<span class="logo">${logoMark(size)}<span class="logo-word" style="font-size:${Math.round(size * 0.62)}px">DESTINO</span></span>`;
+export const logo = (size = 40) => `<span class="logo">${logoMark(size)}<span class="logo-word" style="font-size:${Math.round(size * 0.78)}px">Destino</span></span>`;

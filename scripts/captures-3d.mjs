@@ -343,8 +343,8 @@ async function verifierScenarios() {
     await page.getByRole('button', { name: /quartier en 3D/ }).click();
     const message = await page.waitForFunction(() => /n’a pas pu/.test(document.body.innerText), null, { timeout: 30000 }).then(() => true, () => false);
     await attendre(page, 4500);
-    const etat = await page.evaluate(() => ({ q3d: !!document.querySelector('.q3d'), titre: !!document.querySelector('button') && /Vie aléatoire/.test(document.body.innerText) }));
-    verif('Réseau coupé pendant le chargement : message, puis retour au jeu', message && !etat.q3d && etat.titre, JSON.stringify(etat));
+    const etat = await page.evaluate(() => ({ q3d: !!document.querySelector('.q3d'), titre: !!document.querySelector('button') && /Vie aléatoire|Vie au hasard/.test(document.body.innerText) }));
+    verif('Réseau coupé pendant le chargement : message, puis retour au jeu', message && !etat.q3d && etat.titre, JSON.stringify({ message, ...etat }));
     await ctx.close();
   }
   {

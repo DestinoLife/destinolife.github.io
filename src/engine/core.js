@@ -1,5 +1,6 @@
-import { rnd, pick, chance, clamp, euros } from './rng.js';
+import { rnd, pick, chance, clamp, euros, ans } from './rng.js';
 import { CAREERS, dipRank } from '../data/careers.js';
+import { feminin } from '../data/metiers.js';
 import { nameFor, surnameFor, MILIEUX } from '../data/identity.js';
 import { randomLook, childLook } from '../data/look.js';
 import { LIENS_V10 } from '../data/npc.js';
@@ -92,9 +93,13 @@ function birth(s) {
 
 // ---------- Carrière ----------
 export const career = (s) => (s.carriere ? CAREERS[s.carriere.id] : null);
-export const jobTitle = (s) => (s.carriere ? career(s).niveaux[s.carriere.niveau][0] : null);
+// Intitulé d'un échelon, accordé au genre
+export const titreMetier = (id, n, genre) => (genre === 'f' ? feminin(CAREERS[id].niveaux[n][0]) : CAREERS[id].niveaux[n][0]);
+export const jobTitle = (s) => (s.carriere ? titreMetier(s.carriere.id, s.carriere.niveau, s.id.genre) : null);
 // Salaire de la grille × multiplicateur du contrat (taille de l'employeur, négociations, voie choisie)
-export const salary = (s) => (s.carriere ? Math.round(career(s).niveaux[s.carriere.niveau][1] * (s.carriere.mult || 1)) : 0);
+export const salary = (s) => (s.carriere ? Math.round(career(s).niveaux[s.carriere.niveau][1] * (s.carriere.mult || 1) * primeRenom(s)) : 0);
+// Un nom reconnu dans le métier se paie : +5 % par palier de renom (sauf élus et régime)
+export const primeRenom = (s) => (s.carriere && career(s).cat !== 'politique' ? 1 + Math.floor((s.renoms?.[s.carriere.id] || 0) / 25) * 0.05 : 1);
 
 // Modules qui réagissent à un changement de métier (employeur, collègues…) sans import circulaire
 export const careerHooks = [];
@@ -189,7 +194,7 @@ export function die(s, cause) {
   s.vivant = false;
   s.mort = { age: s.age, cause: tpl(cause, s), t: s.t };
   s.queue = [];
-  addLog(s, `Décès à ${s.age} ans : ${cause}.`);
+  addLog(s, `Décès à ${ans(s.age)} : ${cause}.`);
 }
 
 // ---------- Effets ----------
@@ -338,6 +343,15 @@ export function hitmanSanction(s, raison) {
   if (premiere) addLog(s, `Hitman t’a détecté (${raison}). Tous tes avoirs sont saisis. Condamné{e} à la réclusion criminelle à perpétuité.`);
 }
 
+// Karma : facile à gagner quand il est bas, lent à monter quand il est haut ; un faux pas coûte plus cher à qui a bonne conscience
+export function bougerKarma(s, v) {
+  const k = s.stats.karma;
+  const f = v > 0 ? (k <= 50 ? 1 : Math.max(0.15, 1 - (k - 50) / 40)) : k > 70 ? 1.3 : 1;
+  const d = Math.abs(v) * f;
+  const n = Math.floor(d) + (chance(d % 1) ? 1 : 0);
+  s.stats.karma = clamp(k + Math.sign(v) * n);
+}
+
 export function apply(s, fx) {
   if (!fx) return;
   if (typeof fx === 'function') {
@@ -348,6 +362,7 @@ export function apply(s, fx) {
   for (const [k, v] of Object.entries(fx)) {
     if (!s.vivant && k !== 'log') break;
     if (FX[k]) FX[k](s, v);
+    else if (k === 'karma') bougerKarma(s, v);
     else if (STATS.includes(k)) {
       s.stats[k] = clamp(s.stats[k] + v);
       if (k === 'sante' && v <= -10) s.blessure = s.age;

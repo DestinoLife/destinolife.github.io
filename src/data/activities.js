@@ -4,6 +4,8 @@ import { rand } from '../engine/hitman.js';
 import { rnd, pick, chance, euros } from '../engine/rng.js';
 import { COTIERES } from './identity.js';
 import { CAREERS } from './careers.js';
+import { METIERS } from './metiers.js';
+import { chanceGeste, faireGeste } from '../engine/metiers.js';
 import { startNetwork, comeBack } from '../engine/economy.js';
 import { PLAGE_PROCHE } from './world2.js';
 import { diagnose } from '../engine/life2.js';
@@ -65,7 +67,7 @@ export const ACTIVITIES = [
     run: () => ({ fx: { use: 'alcool', bonheur: rnd(3, 6), sante: -1 }, r: 'Un verre, puis deux, puis trois…' }) },
   { id: 'fumer', tab: 'act', nom: 'Fumer', desc: 'Calme, mais addictif', icon: 'leaf', age: [12, 99], cost: 12, days: [0, 1],
     run: () => ({ fx: { use: 'tabac', bonheur: 2, sante: -1 }, r: 'Une cigarette pour souffler.' }) },
-  { id: 'joint', tab: 'crime', nom: 'Fumer un joint', desc: 'Planer, addiction', icon: 'leaf', age: [13, 99], cost: 20, days: [0, 1], hour: [18, 23],
+  { id: 'joint', tab: 'crime', nom: 'Fumer un joint', desc: 'Planer, addiction', icon: 'leaf', age: [14, 99], cost: 20, days: [0, 1], hour: [18, 23],
     run: () => ({ fx: { use: 'cannabis', bonheur: rnd(4, 7), intel: -1 }, r: 'Tu ris pour rien pendant une heure.' }) },
   { id: 'coke', tab: 'crime', nom: 'Prendre de la cocaïne', desc: 'Euphorie, très addictif', icon: 'sparkle', age: [18, 99], cost: 90, days: [0, 1], hour: [0, 4],
     run: (s) => (rand() < s.addic.coke / 900 ? { fx: { mort: 'Overdose' }, r: 'Ton cœur lâche.' } : { fx: { use: 'coke', bonheur: rnd(8, 12), sante: -rnd(3, 6) }, r: 'Tu te sens invincible. Pour quelques heures.' }) },
@@ -77,7 +79,7 @@ export const ACTIVITIES = [
   { id: 'groupe', tab: 'act', nom: 'Groupe de parole', desc: 'Gratuit, aide à décrocher', icon: 'hand', age: [14, 99], days: [1, 3],
     cond: (s) => Math.max(...Object.values(s.addic || {})) >= 10 || 'Tu n’as pas d’addiction.',
     run: () => ({ fx: { cure: 'legere', bonheur: 2 }, r: '« Bonjour, je m’appelle… » Ça fait du bien de parler.' }) },
-  { id: 'dating', tab: 'act', nom: 'Faire des rencontres', desc: 'Amour', icon: 'heart', age: [13, 85], days: [3, 10], hour: [19, 22], cond: (s) => single(s) || 'Tu es déjà en couple.',
+  { id: 'dating', tab: 'act', nom: 'Faire des rencontres', desc: 'Amour', icon: 'heart', age: [16, 85], days: [3, 10], hour: [19, 22], cond: (s) => single(s) || 'Tu es déjà en couple.',
     run: () => ({ r: 'Tu swipes, tu discutes, tu sors.', queue: 'rencontre' }) },
   { id: 'voyage', tab: 'act', ui: 'voyage', nom: 'Voyager', desc: '11 destinations dans le monde', icon: 'plane', age: [16, 95], days: [7, 15], hour: [12, 19],
     cond: (s) => (s.id.statut === 'sans_papiers' ? 'Impossible de voyager sans papiers.' : true),
@@ -134,7 +136,7 @@ export const ACTIVITIES = [
       const p = 0.02 + Math.max(0, s.stats.forme - 60) / 300 + (['football', 'basket', 'boxe'].includes(s.talent) ? 0.07 : 0);
       return chance(p) ? { fx: { job: sp, notoriete: 6, bonheur: 12 }, r: 'Les recruteurs sont convaincus. Contrat signé !', good: true } : { fx: { bonheur: -6 }, r: 'Pas retenu{e}. Il faudra plus de travail.' };
     } },
-  { id: 'son', tab: 'pro', nom: 'Sortir un son', desc: 'Notoriété', icon: 'mic', age: [13, 70], days: [5, 20], hour: [20, 23], lieu: 'studio', cost: 150,
+  { id: 'son', tab: 'pro', nom: 'Sortir un son', desc: 'Notoriété', icon: 'mic', age: [14, 70], days: [5, 20], hour: [20, 23], lieu: 'studio', cost: 150,
     cond: (s) => (s.carriere && !['rappeur', 'artiste'].includes(s.carriere.id) ? 'Tu as déjà un métier.' : s.stats.art < 30 ? 'Talent artistique 30 requis.' : true),
     run: (s) => {
       // Chaque son est un pari : la plupart passent inaperçus, quelques-uns explosent. Sortir trop de sons lasse le public.
@@ -174,14 +176,14 @@ export const ACTIVITIES = [
     run: () => ({ r: 'Dossier épais comme un annuaire.', queue: 'naturalisation' }) },
 
   // ---------- Crime (PEGI 18) ----------
-  crime({ id: 'vol_etalage', nom: 'Vol à l’étalage', desc: 'Petit gain, petit risque', icon: 'bag', age: [10, 90], p: (s) => 0.7 + s.stats.crime / 300, gain: [20, 160], motif: 'Vol à l’étalage', peine: [0, 0], rech: 0.1, days: [1, 2], hour: [10, 19], karma: -2 }),
-  crime({ id: 'pickpocket', nom: 'Pickpocket', desc: 'Dans le métro', icon: 'hand', age: [12, 80], p: (s) => 0.55 + s.stats.crime / 260, gain: [40, 450], motif: 'Vol à la tire', peine: [0, 1], rech: 0.2, days: [1, 3], hour: [8, 19] }),
-  crime({ id: 'tag', nom: 'Graffer un train', desc: 'Art ▲, réputation ▲', icon: 'brush', age: [12, 60], p: (s) => 0.6 + s.stats.art / 300, gain: [0, 0], motif: 'Dégradation', peine: [0, 0], rech: 0.15, days: [1, 2], hour: [1, 4], karma: -1, extra: { art: 3, notoriete: 1 } }),
+  crime({ id: 'vol_etalage', nom: 'Vol à l’étalage', desc: 'Petit gain, petit risque', icon: 'bag', age: [11, 90], p: (s) => 0.7 + s.stats.crime / 300, gain: [20, 160], motif: 'Vol à l’étalage', peine: [0, 0], rech: 0.1, days: [1, 2], hour: [10, 19], karma: -2 }),
+  crime({ id: 'pickpocket', nom: 'Pickpocket', desc: 'Dans le métro', icon: 'hand', age: [13, 80], p: (s) => 0.55 + s.stats.crime / 260, gain: [40, 450], motif: 'Vol à la tire', peine: [0, 1], rech: 0.2, days: [1, 3], hour: [8, 19] }),
+  crime({ id: 'tag', nom: 'Graffer un train', desc: 'Art ▲, réputation ▲', icon: 'brush', age: [13, 60], p: (s) => 0.6 + s.stats.art / 300, gain: [0, 0], motif: 'Dégradation', peine: [0, 0], rech: 0.15, days: [1, 2], hour: [1, 4], karma: -1, extra: { art: 3, notoriete: 1 } }),
   crime({ id: 'cambriolage', nom: 'Cambrioler une maison', desc: 'Gain moyen, risque réel', icon: 'home', age: [16, 75], p: (s) => 0.45 + s.stats.crime / 220, gain: [600, 9000], motif: 'Cambriolage', peine: [1, 3], days: [2, 6], hour: [1, 4] }),
   crime({ id: 'vol_voiture', nom: 'Voler une voiture', desc: 'Revente en pièces', icon: 'car', age: [16, 70], p: (s) => 0.4 + s.stats.crime / 220, gain: [2000, 14000], motif: 'Vol de véhicule', peine: [1, 3], days: [2, 5], hour: [1, 4] }),
   crime({ id: 'arnaque', nom: 'Arnaque en ligne', desc: 'Intelligence 40', icon: 'laptop', age: [16, 90], p: (s) => 0.4 + s.stats.intel / 300 + s.stats.crime / 400, gain: [800, 25000], motif: 'Escroquerie', peine: [1, 2], rech: 0.3, days: [5, 15], hour: [20, 23],
     cond: (s) => s.stats.intel >= 40 || 'Intelligence 40 requise.' }),
-  { id: 'deal', tab: 'crime', nom: 'Faire des heures au point', desc: 'Réseau : argent rapide', icon: 'cash', age: [13, 70], days: [3, 10], hour: [14, 23], lieu: 'cite',
+  { id: 'deal', tab: 'crime', nom: 'Faire des heures au point', desc: 'Réseau : argent rapide', icon: 'cash', age: [15, 70], days: [3, 10], hour: [14, 23], lieu: 'cite',
     cond: (s) => (s.carriere?.id === 'reseau' || s.reseau ? true : 'Il faut faire partie d’un réseau.'),
     run: (s) => {
       const g = rnd(400, 1800) * ((s.carriere?.niveau ?? 3) + 1);
@@ -189,7 +191,7 @@ export const ACTIVITIES = [
       if (chance(0.3)) Object.assign(fx, { recherche: 1, motif: 'Trafic de stupéfiants' });
       return { fx, r: `Grosse journée. +${euros(g)}.`, good: true };
     } },
-  { id: 'reseau', tab: 'crime', nom: 'Rejoindre le réseau du quartier', desc: 'Entrer dans le trafic', icon: 'users', age: [13, 50], days: [1, 5], hour: [18, 23], lieu: 'cite',
+  { id: 'reseau', tab: 'crime', nom: 'Rejoindre le réseau du quartier', desc: 'Entrer dans le trafic', icon: 'users', age: [16, 50], days: [1, 5], hour: [18, 23], lieu: 'cite',
     cond: (s) => (s.carriere?.id === 'reseau' ? 'Tu en fais déjà partie.' : s.carriere && !['classique'].includes(jobCat(s)) ? 'Quitte d’abord ton métier.' : true),
     run: (s) => (chance(0.45 + s.stats.reputation / 150 + s.stats.crime / 200) ? { fx: { job: 'reseau', crime: 4, karma: -6, reputation: 6 }, r: 'Le grand frère du quartier te fait confiance. Tu es dedans.', good: true } : { fx: { reputation: -2 }, r: '« T’es pas prêt{e}, reviens plus tard. »' }) },
   { id: 'braquage', tab: 'crime', nom: 'Monter un braquage', desc: 'Décision majeure · 3 jours', icon: 'mask', age: [18, 65], days: [0, 1], hour: [18, 22],
@@ -204,9 +206,9 @@ export const ACTIVITIES = [
     run: () => ({ fx: { contact: true }, r: 'Un pote te file un numéro. Regarde ton téléphone.' }) },
   { id: 'monter_reseau', tab: 'crime', nom: 'Monter ton propre réseau', desc: '15 000 € de mise · tu deviens le boss', icon: 'cash', age: [18, 70], days: [3, 10],
     cond: (s) => (s.reseau ? 'Ton réseau tourne déjà.' : s.carriere?.id === 'police' ? 'Tu es flic.' : true), run: (s) => { const r = startNetwork(s); return { r: r.r, good: r.good }; } },
-  { id: 'clip', tab: 'pro', nom: 'Tourner un clip', desc: 'Choisis le lieu et le budget', icon: 'camera', age: [14, 70], days: [0, 1], cond: (s) => s.carriere?.id === 'rappeur' || 'Il faut être rappeur.',
+  { id: 'clip', tab: 'pro', nom: 'Tourner un clip', desc: 'Choisis le lieu et le budget', icon: 'camera', age: [15, 70], days: [0, 1], cond: (s) => s.carriere?.id === 'rappeur' || 'Il faut être rappeur.',
     run: () => ({ r: 'Ton réalisateur attend tes consignes.', queue: 'clip' }) },
-  { id: 'manche', tab: 'act', nom: 'Faire la manche', desc: 'Quelques pièces pour survivre', icon: 'hand', age: [10, 99], days: [1, 3], hour: [9, 19], cond: (s) => (s.logement === 'rue' && !s.chezParents) || 'Seulement si tu vis dans la rue.',
+  { id: 'manche', tab: 'act', nom: 'Faire la manche', desc: 'Quelques pièces pour survivre', icon: 'hand', age: [12, 99], days: [1, 3], hour: [9, 19], cond: (s) => (s.logement === 'rue' && !s.chezParents) || 'Seulement si tu vis dans la rue.',
     run: (s) => ({ fx: { money: rnd(10, 45) + Math.round(s.stats.charisme / 3), bonheur: -2 }, r: 'Une journée sur le trottoir. Quelques pièces, beaucoup d’indifférence.' }) },
 
   // ---------- Prison ----------
@@ -233,5 +235,41 @@ export const ACTIVITIES = [
   { id: 'evasion', tab: 'prison', prison: true, nom: 'Préparer une évasion', desc: 'Décision majeure', icon: 'key', days: [1, 3], hour: [22, 23], cond: (s) => !s.flags.perpetuite || 'Hitman te surveille jour et nuit.',
     run: () => ({ r: 'Ton codétenu te glisse un plan à l’oreille.', queue: 'evasion_j1' }) },
 ];
+
+// Grandir : des activités propres à l'enfance et à l'adolescence, pour que ces années ne se ressemblent pas
+const parentsDe = (s) => s.relations.filter((r) => r.vivant && ['mere', 'pere'].includes(r.lien));
+ACTIVITIES.push(
+  { id: 'cabane', tab: 'act', nom: 'Construire une cabane', desc: 'Imagination, amitié', icon: 'leaf', age: [5, 12], days: [1, 4], hour: [14, 18],
+    run: (s) => ({ fx: { bonheur: rnd(4, 7), intel: 1, art: rnd(0, 2) }, r: pick(['Quatre planches, une bâche, un panneau « Interdit aux parents ». Le QG est opérationnel.', 'La cabane tient debout. Enfin, presque. Tu y passes tout l’après-midi.', `Avec ${s.tmp?.ami || 'ton copain'}, vous creusez un tunnel sous la cabane. Il fait un mètre. C’est immense.`]) }) },
+  { id: 'console', tab: 'act', nom: 'Jouer aux jeux vidéo', desc: 'Bonheur, réflexes', icon: 'play', age: [6, 60], days: [1, 2], hour: [16, 23], cond: (s) => (new Date(s.t).getUTCFullYear() < 1980 ? 'Les consoles n’existent pas encore.' : true),
+    run: (s) => ({ fx: { bonheur: rnd(3, 5), intel: chance(0.3) ? 1 : 0, forme: s.age < 18 && chance(0.3) ? -1 : 0 }, r: pick(['Encore une partie. Puis une autre. Il fait nuit.', 'Tu bats enfin le boss du niveau 7. Tu cries. Toute la maison sursaute.', 'Partie en ligne avec des inconnus. Tu as appris trois insultes en espagnol.']) }) },
+  { id: 'lire', tab: 'act', nom: 'Lire', desc: 'Intelligence, calme', icon: 'book', age: [6, 110], days: [1, 4],
+    run: (s) => ({ fx: { intel: rnd(1, 3), bonheur: 2, art: chance(0.3) ? 1 : 0 }, r: pick(s.age < 12 ? ['Une BD sous la couette, à la lampe de poche. Personne ne sait. Tout le monde sait.', 'Un roman d’aventure. Tu veux devenir pirate, maintenant.', 'Tu lis l’encyclopédie des animaux en entier. Tu sais tout sur les pieuvres.'] : ['Un livre qui t’empêche de dormir. Tu le finis à 3 h.', 'Un classique du programme. Contre toute attente, il te plaît.', 'Un essai qui change ta façon de voir les choses.']) }) },
+  { id: 'club', tab: 'act', nom: 'Activité en club', desc: 'Forme, confiance', icon: 'trophy', age: [5, 17], days: [3, 8], hour: [17, 19],
+    run: (s) => {
+      const c = pick([['judo', 'Ceinture suivante au judo. Tu la portes même à table.', { forme: 3, charisme: 1 }], ['danse', 'Gala de danse. Tu as raté un pas, personne n’a rien vu.', { forme: 2, art: 2 }], ['foot', 'Match de championnat en club. Un but, du pied gauche, presque exprès.', { forme: 3, charisme: 1 }], ['natation', 'Brevet de natation : 50 mètres sans toucher le bord.', { forme: 3, sante: 1 }], ['théâtre', 'Atelier théâtre : tu joues un roi. Tu ne veux plus enlever la couronne.', { charisme: 3, art: 1 }], ['échecs', 'Tournoi d’échecs du club. Tu perds contre un enfant de six ans. Tu apprends beaucoup.', { intel: 3 }]]);
+      return { fx: { ...c[2], bonheur: 3 }, r: c[1] };
+    } },
+  { id: 'aider_maison', tab: 'act', nom: 'Aider à la maison', desc: 'Argent de poche, famille', icon: 'home', age: [6, 17], days: [1, 3], cond: (s) => (s.chezParents && parentsDe(s).length ? true : 'Il faut vivre chez tes parents.'),
+    run: (s) => ({ fx: { money: s.age < 12 ? rnd(2, 5) : rnd(5, 20), karma: 1, rel: { lien: 'parents', d: 2 } }, r: pick(['Vaisselle, poubelles, aspirateur. Tu négocies ta paie comme un syndicaliste.', 'Tu ranges le garage. Tu y trouves des photos de tes parents jeunes. Ils avaient des coupes de cheveux incroyables.', 'Tu aides aux courses et tu portes les packs d’eau. On te regarde comme un héros.']) }) },
+  { id: 'sortie_parent', tab: 'act', nom: 'Sortie avec un parent', desc: 'Souvenirs de famille', icon: 'heart', age: [2, 14], days: [1, 2], hour: [10, 18], cond: (s) => (parentsDe(s).length ? true : 'Tu n’as plus tes parents près de toi.'),
+    run: (s) => ({ fx: { bonheur: rnd(4, 7), rel: { lien: 'parents', d: 4 } }, r: pick(['Le zoo. Tu restes vingt minutes devant les suricates. Ils te regardent aussi.', 'Pêche au bord de l’eau. Rien n’a mordu. C’était parfait.', 'Le musée. Tu t’ennuies, puis il y a un squelette de baleine.', 'Une glace, un banc, une vraie conversation. Tu t’en souviendras longtemps.']) }) },
+  { id: 'pyjama', tab: 'act', nom: 'Soirée pyjama', desc: 'Amitié, fous rires', icon: 'moon', age: [7, 14], days: [1, 1], hour: [19, 23],
+    run: (s) => ({ fx: { bonheur: rnd(5, 8), charisme: 1, ...(chance(0.25) && { addRel: { lien: 'ami', age: s.age + rnd(-1, 1), rel: rnd(60, 80) } }) }, r: pick(['Bataille d’oreillers, film d’horreur, personne n’a dormi. Le lendemain est très long.', 'Vous vous êtes raconté vos secrets. Ils sont gardés à vie, c’est juré.', 'À 2 h du matin, crise de fou rire. Un parent apparaît à la porte. Silence. Re-fou rire.']) }) },
+  { id: 'potes', tab: 'act', nom: 'Traîner avec les potes', desc: 'Bonheur, réputation', icon: 'users', age: [12, 17], days: [1, 3], hour: [16, 22],
+    run: (s) => ({ fx: { bonheur: rnd(4, 6), charisme: rnd(0, 2), reputation: chance(0.3) ? 1 : 0 }, r: pick(['Un banc, un paquet de chips, quatre heures de discussion sur rien. Une des meilleures journées de l’année.', 'Vous filmez des vidéos débiles. L’une d’elles fait rire tout le collège.', 'Tour en ville sans un euro. Vous revenez avec des souvenirs et un caddie. Il faut le rendre.']) }) },
+  { id: 'skate', tab: 'act', nom: 'Skate ou trottinette', desc: 'Forme, style, chutes', icon: 'run', age: [8, 30], days: [1, 3], hour: [15, 20], risk: () => 0.82,
+    run: (s) => (chance(0.82) ? { fx: { forme: rnd(2, 3), apparence: 1, bonheur: 4 }, r: pick(['Ton premier ollie. Il fait deux centimètres. Tu le racontes à tout le monde.', 'Tu descends la grande rampe. Le monde entier t’a vu. Enfin, trois personnes.']) } : { fx: { sante: -rnd(3, 6), bonheur: -2 }, r: 'Chute. Coude en sang, fierté aussi. Tu y retournes demain.' }) },
+  { id: 'job_ete', tab: 'act', nom: 'Petit boulot d’été', desc: 'Premier argent gagné', icon: 'cash', age: [15, 17], days: [15, 30], hour: [8, 18], cond: (s) => (s.annee.jobEte ? 'Déjà fait cet été.' : true),
+    run: (s) => { s.annee.jobEte = 1; const j = pick([['cueillir des fruits', 'Le dos en compote, les mains collantes, et ta première paie.'], ['vendre des glaces sur la plage', 'Tu connais désormais tous les parfums et tous les clients pénibles.'], ['aider dans un camping', 'Tu as nettoyé des sanitaires. Tu ne regarderas plus jamais un camping pareil.'], ['travailler au fast-food', 'Tu sens la friture jusqu’en septembre. Ton compte, lui, sent bon.']]); return { fx: { money: rnd(500, 900), bonheur: 2, karma: 1, comp: { manuel: 8 } }, r: `Un mois à ${j[0]}. ${j[1]}` }; } },
+);
+
+// Gestes propres au métier exercé : une fois par an chacun, affichés dans « Ton métier » (src/ui/metier.js)
+const GESTE_ICONE = { forme: 'run', intel: 'book', charisme: 'users', art: 'sparkle' };
+for (const [job, M] of Object.entries(METIERS)) for (const g of M.gestes) ACTIVITIES.push({
+  id: g.id, tab: 'metier', metier: job, nom: g.nom, desc: g.desc, icon: GESTE_ICONE[g.stat], days: [5, 30], risk: (s) => chanceGeste(s, g),
+  cond: (s) => (s.carriere?.id !== job ? 'Ce n’est pas ton métier.' : s.annee.metier?.[g.id] ? 'Déjà fait cette année.' : (g.ok.money || 0) < 0 && s.money < -g.ok.money ? `Il te faut ${euros(-g.ok.money)}.` : true),
+  run: (s) => faireGeste(s, g),
+});
 
 export const ACT = Object.fromEntries(ACTIVITIES.map((a) => [a.id, a]));

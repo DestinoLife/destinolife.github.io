@@ -363,8 +363,9 @@ export function bankTick(s, rep = {}) {
     addLog(s, 'Contrôle routier : défaut d’assurance, 750 € d’amende.');
   }
   // Découvert : agios, incidents, fichage
-  if (s.money < 0) {
-    an.agios = Math.round(-s.money * 0.12);
+  // Agios plafonnés : au-delà, la banque a clôturé le découvert et la dette passe au recouvrement ; rien pendant un plan de surendettement
+  if (s.money < 0 && s.age - (b.planAn ?? -99) >= 7) {
+    an.agios = Math.round(Math.min(-s.money, 60000) * 0.12);
     s.money -= an.agios;
     if (s.money < -decouvertMax(s)) {
       b.incidents++;
@@ -378,7 +379,7 @@ export function bankTick(s, rep = {}) {
   }
   // Surendettement : proposé quand les dettes deviennent ingérables
   const rev = revenuBancaire(s);
-  const ingerable = b.prets.some((p) => p.retards > 0) || (dette(s) > 0 && annuites(s) > rev * 0.6 && s.money < annuites(s));
+  const ingerable = b.prets.some((p) => p.retards > 0) || (dette(s) > 0 && annuites(s) > rev * 0.6 && s.money < annuites(s)) || (s.age >= 18 && s.money < -Math.max(15000, rev));
   if (ingerable && s.age - (b.surAn ?? -99) >= 4) {
     b.surAn = s.age;
     s.queue.push('surendettement');
@@ -404,6 +405,7 @@ registerFx('surendettement', (s, mode) => {
       recalcule(p);
     }
     b.fiche = Math.max(b.fiche, 7);
+    b.planAn = s.age;
     s.trainDeVie = 'modeste';
     addLog(s, 'Plan de surendettement : intérêts supprimés, échéances étalées sur 7 ans au moins, train de vie modeste imposé.');
   } else if (mode === 'faillite') {

@@ -21,6 +21,7 @@ npm run build    # version de production dans dist/
 npm run sim      # simule 300 vies au hasard pour détecter les bugs
 npm run og       # régénère l’image d’aperçu des liens (public/og.png)
 node scripts/eco-audit.mjs 150   # fortune obtenue par des joueurs « optimisés » (business, start-up, réseau)
+npm run scenarios                   # contrôle des scénarios « Vraies vies » (textes, effets, choix)
 node scripts/repeat-audit.mjs 120   # répétition des événements dans une vie
 npm run anticheat   # tests anti-triche Hitman (bloquent la publication si un test casse)
 npm run business-audit   # rentabilité des stratégies par secteur d’entreprise
@@ -37,7 +38,8 @@ node scripts/verifier-glb.mjs modele.glb   # un modèle de personnage respecte-t
 
 | Dossier | Rôle |
 | --- | --- |
-| `src/data/events.js` | **Banque d'événements** (le cœur du jeu). Ajoutez-en ici. |
+| `src/data/events.js` | **Banque d'événements** (le cœur du jeu). |
+| `src/data/scenarios/` | Scénarios « Vraies vies » par thème. Ajoutez-en ici : le mode d'emploi est en tête de `outils.js`. |
 | `src/data/events2.js` | Événements V2 : enfance, prison, rue, millionnaire, réseau, voyages, cavale, rap, business, SMS |
 | `src/data/world.js` | Biens (voitures, bijoux, art), entreprises, rôles des contacts, destinations, missions du réseau |
 | `src/engine/economy.js` | Valeur des biens, business, réseau, voyages, cavale, casino, téléphone, santé (sport obligatoire) |

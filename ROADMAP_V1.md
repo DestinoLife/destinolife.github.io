@@ -19,7 +19,7 @@ Légende : **présent** (fonctionne, à préserver), **partiel** (existe mais su
 | D · Réputation | partiel | `reputation`, `karma`, `notoriete` globaux. |
 | F · Époques | absent | Toutes les vies commencent en 2026. |
 | Téléphone | présent | Messages, Contacts, Instapic, Actus. Aucune application métier. |
-| Living Stories | partiel | Plus de 400 événements écrits, avec anti-répétition et tentations par métier. Peu de causalité entre années. |
+| Living Stories | partiel | 705 événements écrits (dont 384 « Vraies vies »), avec anti-répétition et tentations par métier. 18 récits reviennent des années plus tard. |
 | Stabilité | partiel | Sauvegarde locale signée, aucun export ni import. |
 
 ## Phases

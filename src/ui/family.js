@@ -1,7 +1,7 @@
 // v0.10 : interface des proches (fiche détaillée), de l'arbre familial, de la dynastie et des ambitions.
 // Lecture seule : rien ici ne modifie l'état de la partie.
 import { icon } from './icons.js';
-import { euros } from '../engine/rng.js';
+import { euros, ans } from '../engine/rng.js';
 import { lienNom } from '../engine/core.js';
 import { metierDe, fortuneNom, sen, traitNom } from '../engine/npc.js';
 import { suggestions, nomAmbition, progAmbition, bilanVie } from '../engine/goals.js';
@@ -53,8 +53,8 @@ export function pnjDetailHTML(S, r) {
 // ---------- Arbre familial ----------
 function noeud(r, miniAv, opts = {}) {
   const dead = !r.vivant;
-  const sub = opts.sub ?? (dead ? (r.dec ? `† ${r.dec}` : `${accord(r, 'Décédé')}`) : `${r.age} ans`);
-  return `<div class="tn ${dead ? 'dead' : ''} ${opts.me ? 'me' : ''}"><div class="av">${miniAv(r.look, r.genre, r.id ?? 'me')}</div><b>${esc(r.prenom)}</b><small>${esc(opts.lien ?? lienNom(r))}</small><small>${sub}</small></div>`;
+  const sub = opts.sub ?? (dead ? (r.dec ? `† ${r.dec}` : `${accord(r, 'Décédé')}`) : `${ans(r.age)}`);
+  return `<div class="tn ${dead ? 'dead' : ''} ${opts.me ? 'me' : ''}"><div class="av">${miniAv(r.look, r.genre, r.id ?? 'me', r.age)}</div><b>${esc(r.prenom)}</b><small>${esc(opts.lien ?? lienNom(r))}</small><small>${sub}</small></div>`;
 }
 function rang(titre, nodes) {
   return nodes.length ? `<div class="tr-row"><div class="tr-h">${titre}</div><div class="tr-n">${nodes.join('')}</div></div>` : '';
@@ -66,7 +66,7 @@ export function arbreHTML(S, miniAv) {
   const gens = S.dyn?.gens || [];
   const prestige = S.dyn?.prestige || 0;
   const pr = prestige >= 30 ? 'nom respecté' : prestige >= 10 ? 'bonne réputation' : prestige <= -20 ? 'nom sulfureux' : prestige < 0 ? 'réputation fragile' : 'nom discret';
-  const ancetres = gens.length ? `<div class="sec"><h3>Dynastie ${esc(S.dyn.nom)} · ${gens.length + 1} génération${gens.length ? 's' : ''}</h3><div class="list">${gens.slice().reverse().map((x) => `<div class="li"><div class="grow"><b>Génération ${x.g} · ${esc(x.p)} ${esc(x.n)}</b><small>${x.nai}–${x.dec} · ${x.age} ans${x.j ? ` · ${esc(x.j)}` : ''} · ${euros(x.f)}${x.fait ? ` · ${esc(x.fait)}` : ''}</small></div></div>`).join('')}</div><div class="note" style="margin-top:8px">Prestige du nom : ${prestige > 0 ? '+' : ''}${prestige} (${pr}). Il compte quand un enfant reprend le flambeau.</div></div>` : '';
+  const ancetres = gens.length ? `<div class="sec"><h3>Dynastie ${esc(S.dyn.nom)} · ${gens.length + 1} génération${gens.length ? 's' : ''}</h3><div class="list">${gens.slice().reverse().map((x) => `<div class="li"><div class="grow"><b>Génération ${x.g} · ${esc(x.p)} ${esc(x.n)}</b><small>${x.nai}–${x.dec} · ${ans(x.age)}${x.j ? ` · ${esc(x.j)}` : ''} · ${euros(x.f)}${x.fait ? ` · ${esc(x.fait)}` : ''}</small></div></div>`).join('')}</div><div class="note" style="margin-top:8px">Prestige du nom : ${prestige > 0 ? '+' : ''}${prestige} (${pr}). Il compte quand un enfant reprend le flambeau.</div></div>` : '';
   const arbre = [
     rang('Grands-parents', de('grandparent').map((r) => noeud(r, miniAv, { lien: r.cote ? `${lienNom(r)} · côté ${r.cote === 'mere' ? 'maternel' : 'paternel'}` : lienNom(r) }))),
     rang('Parents, oncles et tantes', [...de('mere', 'pere'), ...de('oncle')].map((r) => noeud(r, miniAv))),
@@ -89,7 +89,7 @@ export function ambitionsHTML(S) {
     const p = progAmbition(S, a) || AMBITIONS[a.id]?.aide || '';
     return `<div class="li amb"><span class="amb-ico">${icon('sparkle', 16)}</span><div class="grow"><b>${esc(nomAmbition(S, a))}</b><small>${esc(p)}</small></div><button class="btn sm" data-a="ambdrop" data-v="${a.id}">Abandonner</button></div>`;
   }).join('');
-  const fini = st.fini.slice().reverse().map((a) => `<div class="amb-done">${icon('star', 14)}<span>${esc(a.nom)}</span><small>${a.age} ans</small></div>`).join('');
+  const fini = st.fini.slice().reverse().map((a) => `<div class="amb-done">${icon('star', 14)}<span>${esc(a.nom)}</span><small>${ans(a.age)}</small></div>`).join('');
   return `<div class="sec"><h3>Ambitions de vie${st.fini.length ? ` · ${st.fini.length} accomplie${st.fini.length > 1 ? 's' : ''}` : ''}</h3>
     ${act ? `<div class="list">${act}</div>` : `<div class="note">Aucune ambition en cours. Une vie réussie ne se mesure pas qu’en euros : choisis ce qui compte pour toi.</div>`}
     ${sug.length ? `<div class="amb-sug"><small>Te fixer un objectif (3 au maximum) :</small><div class="chips">${sug.map((a) => `<button class="chip" data-a="ambpick" data-v="${a.id}">+ ${esc(nomAmbition(S, a))}</button>`).join('')}</div></div>` : ''}

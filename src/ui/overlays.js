@@ -1,6 +1,6 @@
 // Interfaces V2 : téléphone, PC business, casino, voyages / cavale, biens, réseau.
 import { icon } from './icons.js';
-import { euros } from '../engine/rng.js';
+import { euros, ans } from '../engine/rng.js';
 import { fmtHeure } from '../engine/time.js';
 import { ASSETS, BUSINESS, ROLES, MISSIONS, destsFor, patrimoine, contactsOf, eco, ECO, bizValue, MODELES } from '../engine/economy.js';
 import { SECTEURS, PRIX } from '../engine/sectors.js';
@@ -15,7 +15,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const pct = (v) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)} %`;
 
 // Petite courbe SVG pour les stats business.
-export function spark(values, color = '#5ff5d0', w = 220, h = 54) {
+export function spark(values, color = '#7cc7b4', w = 220, h = 54) {
   if (!values.length) return '';
   const min = Math.min(...values, 0), max = Math.max(...values, 1);
   const pts = values.map((v, i) => `${((i / Math.max(1, values.length - 1)) * w).toFixed(1)},${(h - ((v - min) / (max - min || 1)) * h).toFixed(1)}`).join(' ');
@@ -25,10 +25,10 @@ export function spark(values, color = '#5ff5d0', w = 220, h = 54) {
 
 // ---------- Téléphone ----------
 const APPS = [
-  ['messages', 'Messages', 'mail', '#34c759'],
-  ['insta', 'Instapic', 'camera', 'linear-gradient(45deg,#feda75,#d62976,#4f5bd5)'],
+  ['messages', 'Messages', 'mail', '#5fa873'],
+  ['insta', 'Instapic', 'camera', '#a6403a'],
   ['contacts', 'Contacts', 'users', '#8e8e93'],
-  ['actus', 'Actus', 'globe', '#5856d6'],
+  ['actus', 'Actus', 'globe', '#b8752f'],
 ];
 export function phoneHTML(S, o) {
   const app = o.app && existe(S, 'app', o.app) ? o.app : 'home';
@@ -58,7 +58,7 @@ export function phoneHTML(S, o) {
     const p = patrimoine(S);
     body = back('Banque') + `<div class="ph-pad"><div class="ph-card"><small>${S.age < 18 ? 'Argent de poche' : 'Compte courant'}</small><b>${euros(S.money)}</b></div>
       <dl class="kv"><dt>Biens et entreprises</dt><dd>${euros(p)}</dd><dt>Patrimoine total</dt><dd>${euros(p + S.money)}</dd><dt>Argent à blanchir</dt><dd style="color:${S.sale > 0 ? 'var(--warn)' : 'inherit'}">${euros(S.sale)}</dd><dt>Casino (gagné / perdu)</dt><dd>${euros(S.casino.gagne)} / ${euros(S.casino.perdu)}</dd></dl>
-      <p class="ph-sec">Dernières opérations</p><div class="ph-ops">${S.log.filter((l) => /€/.test(l.txt)).slice(-8).reverse().map((l) => `<div><span>${esc(l.txt)}</span><small>${l.age} ans</small></div>`).join('')}</div></div>` + banqueAppHTML(S);
+      <p class="ph-sec">Dernières opérations</p><div class="ph-ops">${S.log.filter((l) => /€/.test(l.txt)).slice(-8).reverse().map((l) => `<div><span>${esc(l.txt)}</span><small>${ans(l.age)}</small></div>`).join('')}</div></div>` + banqueAppHTML(S);
   } else if (app === 'immo') {
     body = back('Immo') + immoHTML(S);
   } else if (app === 'emploi') {
@@ -74,7 +74,7 @@ export function phoneHTML(S, o) {
   } else if (app === 'reseau') {
     body = back('Réseau') + `<div class="ph-pad">${S.reseau ? reseauStats(S) : ''}</div>`;
   } else if (app === 'journal') {
-    body = back('Notes') + `<div class="ph-pad journal">${S.log.slice(-40).reverse().map((l) => `<div><b>${l.age} ans</b><span>${esc(l.txt)}</span></div>`).join('')}</div>`;
+    body = back('Notes') + `<div class="ph-pad journal">${S.log.slice(-40).reverse().map((l) => `<div><b>${ans(l.age)}</b><span>${esc(l.txt)}</span></div>`).join('')}</div>`;
   }
   return `<div class="phone-wrap" data-a="phoneclose"><div class="phone ph-era-${ere.id}" data-stop="1"><div class="ph-notch"></div>${bar}<div class="ph-screen">${body}</div><button class="ph-home-bar" data-a="phone" data-v="home" aria-label="Accueil"></button></div></div>`;
 }
@@ -96,7 +96,7 @@ export function bizCard(b, compact) {
     ${S.decisions(b).map((d) => d.choix ? `<div class="sx-row"><small>${d.nom}</small><div class="chips">${d.choix.map(([k, t]) => chip(`sx:${d.id}:${k}`, t, d.val === k)).join('')}</div></div>` : `<div class="chips">${chip(`sx:${d.id}`, `${d.nom}${d.cout ? ` (${euros(d.cout)})` : ''}`, false, d.off || d.aide)}</div>`).join('')}`;
   const modele = compact || !B.startup ? '' : `<div class="lbl" style="margin:10px 0 4px">Modèle de revenus</div><div class="chips">${Object.entries(MODELES).map(([k, M]) => chip(`modele:${k}`, M.nom, (b.modele || 'freemium') === k)).join('')}</div>`;
   const acts = compact ? '' : `<div class="chips">${[['investir', `Agrandir (${euros(Math.round(B.prix * 0.6 * b.niveau))})`], ['marketing', `Marketing (${euros(8000 * b.niveau)})`], ...(B.lav ? [['blanchir', 'Blanchir']] : []), ...(B.startup ? [['lever', 'Lever des fonds'], ['pc', 'Ouvrir le PC']] : []), ['vendre', `Vendre (~${euros(bizValue(b))})`]].map(([a, t]) => `<button class="chip" data-a="${a === 'pc' ? 'pc' : 'biz'}" data-v="${b.uid}" data-x="${a}">${t}</button>`).join('')}</div>`;
-  return `<div class="biz"><div class="biz-h"><b>${esc(b.nom)}</b><small>${B.nom} · niv. ${b.niveau} · ${b.annees} an${b.annees > 1 ? 's' : ''}</small></div>${stats}${hist.length > 1 ? `<div class="lbl" style="margin:8px 0 4px">${B.startup ? 'Croissance des utilisateurs' : 'Bénéfice par année'}</div>${spark(hist, B.startup ? '#5ff5d0' : '#ffd36e')}` : ''}${secteur}${modele}${acts}</div>`;
+  return `<div class="biz"><div class="biz-h"><b>${esc(b.nom)}</b><small>${B.nom} · niv. ${b.niveau} · ${b.annees} an${b.annees > 1 ? 's' : ''}</small></div>${stats}${hist.length > 1 ? `<div class="lbl" style="margin:8px 0 4px">${B.startup ? 'Croissance des utilisateurs' : 'Bénéfice par année'}</div>${spark(hist, B.startup ? '#7cc7b4' : '#f0b649')}` : ''}${secteur}${modele}${acts}</div>`;
 }
 
 export function pcHTML(S, uid) {
@@ -106,7 +106,7 @@ export function pcHTML(S, uid) {
   const ca = b.hist.map((h) => h.ca);
   return `<div class="pc-wrap" data-a="pcclose"><div class="pc" data-stop="1"><div class="pc-top"><span class="pc-dots"><i></i><i></i><i></i></span><b>${esc(b.nom)} · Dashboard</b><button class="close" data-a="pcclose" aria-label="Fermer">${icon('x', 16)}</button></div>
     <div class="pc-body"><div class="kpis">${[['Utilisateurs', (b.users || 0).toLocaleString('fr-FR')], ['Revenu mensuel', euros(b.mrr || 0)], ['Dépenses mensuelles', euros(b.burn || 0)], ['Trésorerie', euros(b.cash || 0)], ['Valorisation', euros(b.valo)], ['Employés', b.emp]].map(([k, v]) => `<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('')}</div>
-    <div class="pc-charts"><div><div class="lbl">Utilisateurs</div>${spark(users, '#5ff5d0', 400, 120)}</div><div><div class="lbl">Chiffre d’affaires annuel</div>${spark(ca, '#9a7bff', 400, 120)}</div></div>
+    <div class="pc-charts"><div><div class="lbl">Utilisateurs</div>${spark(users, '#7cc7b4', 400, 120)}</div><div><div class="lbl">Chiffre d’affaires annuel</div>${spark(ca, '#5fa39b', 400, 120)}</div></div>
     <div class="chips">${[['investir', 'Recruter des devs'], ['marketing', 'Campagne d’acquisition'], ['lever', 'Lever des fonds'], ['vendre', 'Revendre la boîte']].map(([a, t]) => `<button class="btn sm" data-a="biz" data-v="${b.uid}" data-x="${a}">${t}</button>`).join('')}</div></div></div></div>`;
 }
 
@@ -198,7 +198,7 @@ export function reseauStats(S) {
   const n = S.reseau;
   const f = S.relations.find((r) => r.id === n.fournisseur && r.vivant);
   return `<div class="job-card"><span class="lbl" style="margin:0">Ton réseau</span><dl class="kv"><dt>Points de deal</dt><dd>${n.points}</dd><dt>Guetteurs / vendeurs</dt><dd>${n.guetteurs} / ${n.vendeurs}</dd><dt>Fournisseur</dt><dd>${f ? `${esc(f.prenom)} (×${f.tarif})` : '<span style="color:var(--bad)">Aucun</span>'}</dd><dt>Dernière année</dt><dd>${n.hist.length ? euros(n.hist.at(-1).net) : '—'}</dd></dl>
-    <div class="bar-s"><div class="t">Chaleur (attention de la police)<span>${n.chaleur}</span></div><div class="tr"><i style="width:${n.chaleur}%;background:${n.chaleur > 60 ? 'var(--bad)' : 'var(--warn)'}"></i></div></div>${n.hist.length > 1 ? spark(n.hist.map((h) => h.net), '#ff6b8b') : ''}</div>`;
+    <div class="bar-s"><div class="t">Chaleur (attention de la police)<span>${n.chaleur}</span></div><div class="tr"><i style="width:${n.chaleur}%;background:${n.chaleur > 60 ? 'var(--bad)' : 'var(--warn)'}"></i></div></div>${n.hist.length > 1 ? spark(n.hist.map((h) => h.net), '#ee6c4d') : ''}</div>`;
 }
 export function crimeHubHTML(S) {
   const c = S.carriere && ['reseau', 'escroc'].includes(S.carriere.id) ? S.carriere : null;

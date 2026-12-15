@@ -7,8 +7,8 @@ const bienLoue = (s) => s.biens.find((x) => x.uid === s.banque?.cibleLoc);
 export const EVENTS8 = [
   {
     id: 'surendettement', cat: 'Banque', w: 0, major: 1,
-    cond: (s) => (s.banque?.prets?.length ?? 0) > 0,
-    txt: (s) => `Tes dettes t’étouffent : ${euros(dette(s))} à rembourser, ${euros(annuites(s))} d’échéances par an. Une conseillère de la Banque de France te reçoit et t’explique tes options.`,
+    cond: (s) => (s.banque?.prets?.length ?? 0) > 0 || s.money < -15000,
+    txt: (s) => `Tes dettes t’étouffent : ${euros(dette(s) + Math.max(0, -s.money))} à rembourser, ${euros(annuites(s))} d’échéances par an. Une conseillère de la Banque de France te reçoit et t’explique tes options.`,
     ch: [
       { t: 'Déposer un dossier de surendettement', h: 'Intérêts supprimés · fiché{e} 7 ans · train de vie modeste', fx: { surendettement: 'plan' }, r: 'Ton dossier est accepté. Les échéances deviennent supportables.' },
       { t: 'Demander un rétablissement personnel', h: 'Tout ce que tu possèdes est vendu · le reste est effacé', fx: { surendettement: 'faillite' }, r: 'La page est tournée. Il faudra repartir de zéro.' },

@@ -1,9 +1,12 @@
 // Événements v0.12 « Compétences & Carrières » : la vie au travail avec des collègues persistants,
 // les choix de carrière (voie, chasseur de têtes, plan social) et l'embauche après un stage.
+import { feminin } from './metiers.js';
 import { euros } from '../engine/rng.js';
 import { niveau, estSalarie } from '../engine/skills.js';
 import { VOIES } from './skills.js';
 import { CAREERS, canApply } from './careers.js';
+
+const titre = (id, n, s) => { const t = CAREERS[id].niveaux[n][0]; return (s.id.genre === 'f' ? feminin(t) : t).toLowerCase(); };
 
 const libre = (s) => s.justice.prison === 0 && !s.cavale;
 const collegues = (s, chef) => s.relations.filter((r) => r.vivant && r.lien === 'collegue' && (chef == null || !!r.chef === chef));
@@ -56,7 +59,7 @@ export const EVENTS9 = [
       { t: 'Refuser poliment', fx: { perf: -4, bonheur: 2 }, r: 'Ton week-end, c’est ton week-end.' },
     ] },
   { id: 'voie_carriere', cat: 'Carrière', w: 0, major: 1, cond: (s) => estSalarie(s) && !s.carriere.voie,
-    txt: (s) => `Après quelques années comme ${CAREERS[s.carriere.id].niveaux[s.carriere.niveau][0].toLowerCase()}, ta direction te demande dans quelle direction tu veux évoluer.`, ch: [
+    txt: (s) => `Après quelques années comme ${titre(s.carriere.id, s.carriere.niveau, s)}, ta direction te demande dans quelle direction tu veux évoluer.`, ch: [
       { t: 'Devenir expert{|e} de ton métier', h: VOIES.expert.desc, fx: { voie: 'expert' }, r: 'Tu creuses ton sujet. On vient te voir pour les problèmes que personne ne sait résoudre.' },
       { t: 'Encadrer une équipe', h: VOIES.manager.desc, fx: { voie: 'manager', bonheur: -2 }, r: 'Te voilà manager. Moins de technique, plus de réunions… et de responsabilités.' },
       { t: 'Te mettre à ton compte', h: VOIES.freelance.desc, c: (s) => niveau(s, Object.keys(s.comp || {}).sort((a, b) => (s.comp[b] || 0) - (s.comp[a] || 0))[0]) >= 2, fx: { voie: 'freelance' }, r: 'Tu démissionnes pour lancer ton activité. Plus de patron, plus de filet.' },
@@ -81,7 +84,7 @@ export const EVENTS9 = [
   { id: 'offre_stage', cat: 'Carrière', w: 0, cond: (s) => !!s.etudes.stage?.metier && !s.carriere && canApply(s, s.etudes.stage.metier) === true,
     pre: (s) => {
       s.tmp.stage = s.etudes.stage.nom;
-      s.tmp.poste = CAREERS[s.etudes.stage.metier].niveaux[0][0].toLowerCase();
+      s.tmp.poste = titre(s.etudes.stage.metier, 0, s);
     },
     txt: 'Ton diplôme en poche, {stage}, où tu as fait ton stage, te propose un poste de {poste}.', ch: [
       { t: 'Accepter', h: 'Embauche directe', fx: { embaucheStage: 1, bonheur: 6 }, r: 'Tu retrouves une équipe que tu connais déjà. Le premier salaire arrive.' },

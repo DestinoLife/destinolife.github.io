@@ -1,6 +1,6 @@
 // v0.10 : moteur des ambitions de vie (proposer, suivre, accomplir, abandonner sans pénalité).
 import { clamp } from './rng.js';
-import { addLog, apply, registerFx } from './core.js';
+import { addLog, apply, registerFx, bougerKarma } from './core.js';
 import { AMBITIONS, AGES_AMBITION, MAX_AMBITIONS } from '../data/ambitions.js';
 
 const etat = (s) => (s.amb ??= { act: [], fini: [], ab: 0, perdu: 0 });
@@ -82,7 +82,7 @@ export function checkGoals(s) {
     retire();
     st.fini.push({ id: a.id, age: s.age, nom: nomAmbition(s, a) });
     s.stats.bonheur = clamp(s.stats.bonheur + 10);
-    s.stats.karma = clamp(s.stats.karma + 2);
+    bougerKarma(s, 2);
     addLog(s, `Ambition accomplie : ${nomAmbition(s, a)} !`);
     const fan = s.relations.filter((r) => r.vivant && r.rel >= 70 && r.age >= 10 && r.lien !== 'contact' && r.lien !== 'candidat').sort((x, y) => y.rel - x.rel)[0];
     if (fan) apply(s, { sms: { from: fan.prenom, txt: `J’ai appris pour « ${nomAmbition(s, a)} ». Je suis fier${fan.genre === 'f' ? 'e' : ''} de toi ❤️` } });

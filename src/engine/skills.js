@@ -89,8 +89,9 @@ function embauche(s, id, emp) {
   s.carriere.mult = TAILLES[e.taille].mult;
   const chef = newPerson(s, 'collegue', { age: Math.max(25, s.age + rnd(6, 18)), rel: rnd(40, 60) });
   chef.chef = true;
+  s.relations.push(chef); // ajouté avant de nommer le suivant : deux collègues n'ont jamais le même prénom
   const pair = newPerson(s, 'collegue', { age: Math.max(18, s.age + rnd(-6, 8)), rel: rnd(45, 65) });
-  s.relations.push(chef, pair);
+  s.relations.push(pair);
 }
 careerHooks.push((s, id) => embauche(s, id, s.tmp?.empForce || null));
 

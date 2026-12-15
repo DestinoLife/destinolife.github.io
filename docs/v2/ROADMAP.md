@@ -1,5 +1,7 @@
 # Destino 2.0 : feuille de route directrice
 
+> **Chantiers 3D en pause depuis le 14 décembre 2026** (décision de l'équipe : priorité au jeu 2D). Dernière étape livrée : V2.1.7. À la reprise : mesure sur un vrai téléphone, puis réduction des appels de dessin du décor. Le quartier 3D déjà publié reste accessible.
+
 Document de référence permanent pour tous les chantiers 3D de Destino. Il reprend le « Master Development Blueprint » fourni le 1er décembre 2026, adapté à ce qui existe réellement dans le dépôt.
 
 Documents liés :

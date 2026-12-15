@@ -1,6 +1,7 @@
 import { CARRIERES_RECONVERSION } from './fame.js';
 import { DEPUIS } from './epoques.js';
 // Carrières : niveaux [titre, salaire mensuel net]. apply:false = s'obtient via un événement ou une action spéciale.
+import { ECHELONS } from './metiers.js';
 import { METIER_REQUIS, SEUILS, SKILLS, NIVEAUX } from './skills.js';
 export const DIPLOMES = ['aucun', 'brevet', 'cap', 'bac', 'bts', 'licence', 'master', 'doctorat'];
 export const DIPLOME_NOM = {
@@ -45,7 +46,7 @@ export const CAREERS = {
     risque: [0.05, 0.08, 0.12, 0.16, 0.2], motif: 'Trafic de stupéfiants',
     niveaux: [['Guetteur', 1500], ['Charbonneur', 3200], ['Gérant de point', 7500], ['Semi-grossiste', 15000], ['Baron', 38000]] },
   escroc: { nom: 'Escroquerie', cat: 'crime', apply: false, scene: 'appart', outfit: 'chic', promo: 0.06, stat: 'intel',
-    risque: [0.06, 0.1, 0.14], motif: 'Escroquerie en bande organisée',
+    risque: [0.06, 0.1, 0.14, 0.18], motif: 'Escroquerie en bande organisée',
     niveaux: [['Arnaqueur au SMS', 1300], ['Escroc aux faux sites', 4500], ['Fraudeur à la TVA', 16000]] },
   rappeur: { nom: 'Rap', cat: 'artiste', apply: false, scene: 'studio', outfit: 'rap', fame: [0, 25, 50, 72, 90],
     niveaux: [['Rappeur underground', 250], ['Révélation de l’année', 2600], ['Disque d’or', 9000], ['Disque de platine', 30000], ['Légende du rap', 90000]] },
@@ -68,6 +69,8 @@ export const CAREERS = {
 };
 
 Object.assign(CAREERS, CARRIERES_RECONVERSION);
+// Sommets de carrière ajoutés en v1.4 : toujours après les échelons existants (les sauvegardes gardent leur niveau)
+for (const [id, l] of Object.entries(ECHELONS)) CAREERS[id].niveaux.push(...l);
 
 export const hasPapers = (s) => s.id.statut !== 'sans_papiers';
 export const isFrench = (s) => s.id.statut === 'ne_france' || s.id.statut === 'naturalise';

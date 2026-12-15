@@ -23,3 +23,5 @@ export function weighted(items, getW) {
 
 const NF = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 export const euros = (n) => `${n < 0 ? '−' : ''}${NF.format(Math.abs(Math.round(n)))} €`;
+/** « 1 an », « 2 ans » */
+export const ans = (n) => `${n} an${n > 1 ? 's' : ''}`;

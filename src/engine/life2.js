@@ -1,7 +1,8 @@
 // Systèmes V3 : addictions, maladies, confiance et destin des amis, Instapic, monde, foot, politique, blackjack, intro.
+import { syncPouvoir } from './pouvoir.js';
 import { formeNeutre } from '../data/look.js';
 import { rand } from './hitman.js';
-import { rnd, pick, chance, clamp, euros, weighted } from './rng.js';
+import { rnd, pick, chance, clamp, euros, weighted, ans } from './rng.js';
 import { addLog, apply, die, newPerson, career, registerFx, tpl, g } from './core.js';
 import { ADDICTIONS, DISEASES, DESTINS, PARENT_JOBS, PAYS, SITUATIONS, EXPAT } from '../data/world2.js';
 import { ORIGINES, MILIEUX, TALENTS } from '../data/identity.js';
@@ -31,6 +32,7 @@ export function migrate3(s) {
   migrateDigital(s);
   migrateLifestyle(s);
   migrateStories(s);
+  syncPouvoir(s); // une partie commencée à la mairie ou à l'Élysée avant cette version reçoit ses outils
   return s;
 }
 
@@ -205,7 +207,7 @@ export const POST_TYPES = {
 // Posts des proches : légende et image cohérentes
 const FEED = [['Vacances 🌴', 'plage'], ['Soirée de folie', 'soiree'], ['Dimanche en famille', 'repas'], ['Leg day 💪', 'sport'], ['Nouvelle coupe', 'selfie'], ['Concert hier soir 🎶', 'concert'], ['Coucher de soleil 🌇', 'coucher'], ['Rando au sommet ⛰️', 'montagne'], ['Mon chat a encore frappé 🐈', 'animal'], ['Café + boulot ☕', 'cafe'], ['Brunch du dimanche 🥞', 'repas'], ['Nuit de gaming 🎮', 'gaming']];
 export function instaPost(s, type, legende) {
-  if (!s.insta) return { r: 'Il faut avoir 12 ans.', err: true };
+  if (!s.insta) return { r: 'Il faut avoir 13 ans.', err: true };
   if (s.annee.posts >= 3) return { r: 'Tu as déjà posté 3 fois cette année. Poster plus ne sert à rien : l’algorithme te pénalise.', err: true };
   const T = Object.hasOwn(POST_TYPES, type) ? POST_TYPES[type] : null;
   if (!T) return { r: '', err: true };
@@ -381,7 +383,7 @@ export function introLines(s) {
   const lines = [
     `Tu es ${s.id.prenom} ${s.id.nom}.`,
     `Tu nais le ${fmtDate(s.t).replace(/^\w+ /, '').toLowerCase()} à ${lieu}.`,
-    mere ? `Ta mère, ${mere.prenom}, a ${mere.age} ans. Elle est ${mere.job || 'à la maison'}.` : '',
+    mere ? `Ta mère, ${mere.prenom}, a ${ans(mere.age)}. Elle est ${mere.job || 'à la maison'}.` : '',
     pere ? `Ton père, ${pere.prenom}, est ${pere.job || 'souvent absent'}.` : 'Ton père n’est pas là. Ta mère t’élève seule.',
     fr.length ? `Tu as ${fr.length} ${fr.length > 1 ? 'frères et sœurs' : fr[0].genre === 'f' ? 'sœur' : 'frère'} : ${fr.map((x) => x.prenom).join(', ')}.` : 'Tu es enfant unique.',
     `Famille ${MILIEUX[s.milieu].nom.toLowerCase()}. ${s.id.statut === 'au_pays' ? `Un jour, ta famille partira pour ${s.id.villeCible}.` : `Vous vivez : ${HOUSING[s.logementFamille]?.nom.toLowerCase() || 'chez la famille'}.`}`,
@@ -427,7 +429,7 @@ export function life2Tick(s) {
   npcTick(s);
   footTick(s);
   worldNews(s);
-  if (s.age >= 12 && !s.insta) {
+  if (s.age >= 13 && !s.insta) {
     s.insta = { followers: rnd(20, 80), posts: [] };
   }
   if (s.insta && s.carriere?.id === 'influenceur') s.insta.followers = Math.min(300000000, Math.round(s.insta.followers * (1.02 + rand() * 0.1)));

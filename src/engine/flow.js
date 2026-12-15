@@ -1,5 +1,5 @@
 import { rand } from './hitman.js';
-import { rnd, pick, chance, clamp, weighted, euros } from './rng.js';
+import { rnd, pick, chance, clamp, weighted, euros, ans } from './rng.js';
 import { DAY, HOUR, birthdayAt, setHour, rollMeteo, pickHour, hourOf, isWeekday } from './time.js';
 import {
   apply, tpl, addLog, die, arrest, career, salary, jobTitle, changeLevel, setCareer, giveDiploma, partnerOf,
@@ -24,6 +24,9 @@ import { digitalTick } from './digital.js';
 import { existe, histoireTick } from './epoque.js';
 import { lifestyleTick, vehiculeCouts } from './lifestyle.js';
 import { storiesTick } from './stories.js';
+import { metierTick, renom } from './metiers.js';
+import { pouvoirTick, syncPouvoir, tauxPerso } from './pouvoir.js';
+import { DEUIL_PAR_LIEN } from '../data/scenarios/deuils.js';
 import { ACT_XP, FILIERES } from '../data/skills.js';
 const DISEASE_NOM = new Proxy({}, { get: (_, k) => DISEASES[k]?.nom || 'Maladie' });
 
@@ -56,16 +59,16 @@ export function currentScene(s) {
   return sc === 'pays' ? originScene(s.id.origine) : sc;
 }
 
-export function outfitOf(s) {
+/** Tenue de métier ou de situation ; sc : la scène affichée (celle de l'événement en cours, sinon celle du moment). */
+export function outfitOf(s, sc = currentScene(s)) {
   if (s.age < 3) return 'bebe';
   if (inPrison(s)) return 'prison';
   if (!s.chezParents && s.logement === 'rue') return 'sdf';
-  if (currentScene(s) === 'plage') return 'plage';
+  if (sc === 'plage') return 'plage';
   const c = career(s);
-  const sc = currentScene(s);
   if (c && s.age >= 16 && sc === c.scene) return c.outfit;
   if (c && ['rap', 'police', 'militaire'].includes(c.outfit) && sc !== 'plage') return c.outfit;
-  if (s.money > 600000 && s.look.style === 'chic') return 'luxe';
+  if (s.money > 600000 && s.look.style === 'chic' && !s.look.tenue) return 'luxe'; // une garde-robe choisie n'est jamais remplacée
   return s.look.style || 'casual';
 }
 
@@ -84,9 +87,23 @@ function eligible(s, e) {
   }
 }
 
+// Grandes étapes du couple : chance propre chaque année, jamais noyée dans la masse des autres événements
+const JALONS = { rupture: 0.35, demande_mariage: 0.35, bebe: 0.16, rencontre: 0.17 };
+function jalonsTick(s) {
+  for (const [id, p] of Object.entries(JALONS)) {
+    if (!eligible(s, EV[id]) || s.queue.includes(id)) continue;
+    // Un refus fait patienter deux ans
+    if (s.age - (s.lastSeen[id] ?? -99) < 2 || !chance(p / (1 + 0.2 * (s.nbSeen?.[id] || 0)))) continue;
+    s.queue.push(id);
+    return;
+  }
+}
+
 function pickYearEvents(s) {
-  const pool = EVENTS.filter((e) => eligible(s, e));
-  let n = s.age < 3 ? (chance(0.5) ? 1 : 0) : 1 + (chance(0.55) ? 1 : 0) + (chance(0.2) ? 1 : 0);
+  jalonsTick(s);
+  const pool = EVENTS.filter((e) => !JALONS[e.id] && eligible(s, e));
+  // L'enfance et l'adolescence comptent autant que le reste : un peu plus de moments ces années-là
+  let n = s.age < 3 ? (chance(0.8) ? 1 : 0) : 1 + (chance(s.age < 18 ? 0.68 : 0.55) ? 1 : 0) + (chance(0.2) ? 1 : 0);
   while (n-- > 0 && pool.length) {
     const e = weighted(pool, (x) => {
       const w = typeof x.w === 'function' ? x.w(s) : x.w ?? 1;
@@ -118,6 +135,8 @@ export function presentNext(s) {
       continue;
     }
     if (!ev.chain && !ev.forced && !eligible(s, ev)) continue;
+    // Le pouvoir a pu être perdu, ou la guerre finie, entre la mise en file et maintenant
+    if (/^(pouvoir|guerre)_/.test(id) && (!s.pouvoir || (id.startsWith('guerre_') && !s.pouvoir.guerre))) continue;
     s.tmp = ev.chain ? { ...s.tmp, ...baseTmp(s) } : baseTmp(s);
     if (ev.pre) ev.pre(s);
     s.seen[id] = true;
@@ -176,11 +195,12 @@ export function choose(s, i) {
   const next = res.next !== undefined ? res.next : c.next;
   const days = res.days ?? c.days ?? 0;
   if (r) addLog(s, r);
+  syncPouvoir(s);
   if (s.vivant) checkGoals(s);
   if (days > 0 && s.vivant) advanceTime(s, days, res.hour || c.hour);
   s.current = null;
   if (next && s.vivant) s.queue.unshift(next);
-  s.result = r ? { txt: r, cat: tpl(ev.cat || 'Vie', s), dead: !s.vivant } : null;
+  s.result = r ? { txt: r, cat: tpl(ev.cat || 'Vie', s), dead: !s.vivant, ev: ev.id } : null;
   if (!s.result) presentNext(s);
 }
 
@@ -190,6 +210,16 @@ export function continueResult(s) {
 }
 
 // ---------- Passage d'une année ----------
+// L'album d'une vie : un portrait à quelques âges, avec la coiffure et la tenue du moment (écran de fin)
+const AGES_PHOTO = [6, 16, 25, 40, 60, 80];
+export function photo(s) {
+  s.mem ??= {};
+  const l = s.mem.photos ||= [];
+  if (l.some((p) => p.a === s.age)) return;
+  l.push({ a: s.age, o: outfitOf(s, career(s)?.scene || currentScene(s)), look: JSON.parse(JSON.stringify(s.look || {})) });
+  if (l.length > 8) l.splice(0, l.length - 8);
+}
+
 export function ageUp(s) {
   if (!s.vivant || busy(s) || s.queue.length) return null;
   if (s.plans?.length) { runPlan(s); presentNext(s); return null; }
@@ -202,6 +232,7 @@ export function ageUp(s) {
   s.relUsed = {};
   s.meteo = rollMeteo(s.t, s.id.ville);
   s.relations.forEach((r) => r.vivant && r.age++);
+  if (AGES_PHOTO.includes(s.age)) photo(s);
   skillsTick(s);
 
   if (s.id.arrivee === s.age && s.id.statut === 'au_pays') s.queue.push('arrivee_france');
@@ -220,6 +251,8 @@ export function ageUp(s) {
   family(s);
   if (s.vivant) goalsTick(s);
   if (s.vivant) storiesTick(s);
+  if (s.vivant) pouvoirTick(s);
+  if (s.vivant) metierTick(s);
   if (s.vivant) pickYearEvents(s);
   if (s.vivant && s.logement === 'rue' && !s.chezParents && s.relations.some((r) => r.vivant && r.lien === 'ami' && (r.conf ?? 0) >= 60) && chance(0.5)) s.queue.unshift('ami_heberge');
   messagesTick(s);
@@ -254,7 +287,7 @@ function school(s) {
     giveDiploma(s, fin);
     (e.diplomes ??= []).push({ d: fin, f: ['fac', 'bts', 'master'].includes(e.cursus) ? e.filiere : e.cursus, age: s.age });
     if (e.stage?.metier && !s.carriere) s.queue.push('offre_stage');
-    addLog(s, `Diplôme obtenu : ${fin === 'doctorat' ? 'doctorat de médecine' : fin.toUpperCase()}.`);
+    addLog(s, `Diplôme obtenu : ${fin === 'doctorat' ? 'doctorat de médecine' : ['cap', 'bts', 'bac'].includes(fin) ? fin.toUpperCase() : fin}.`);
     s.stats.bonheur = clamp(s.stats.bonheur + 8);
   }
   e.cursus = null;
@@ -270,14 +303,14 @@ function careerTick(s) {
   if (c.fame) {
     // La célébrité s'use : plus tu es haut, plus il faut sortir des succès pour y rester
     const n0 = s.stats.notoriete;
-    s.stats.notoriete = clamp(n0 - rnd(4, 7) - Math.max(0, Math.round((n0 - 45) * 0.14)) - (s.annee.sons || s.annee.posts ? 0 : 4));
+    s.stats.notoriete = clamp(n0 - rnd(4, 7) - Math.max(0, Math.round((n0 - 45) * 0.14)) - (s.annee.sons || s.annee.posts || s.annee.scene ? 0 : 4));
     let lvl = 0;
     c.fame.forEach((f, i) => s.stats.notoriete >= f && (lvl = i));
     if (lvl !== k.niveau) changeLevel(s, lvl - k.niveau);
   } else if (k.niveau < c.niveaux.length - 1) {
-    const p = (c.promo || 0.15) + (k.perf - 50) / 220 + (c.stat ? s.stats[c.stat] / 450 : 0) + (s.traits.includes('ambitieux') ? 0.06 : 0) + bonusPromo(s) + bonusRep(s);
+    const p = (c.promo || 0.15) + (k.perf - 50) / 220 + (c.stat ? s.stats[c.stat] / 450 : 0) + (s.traits.includes('ambitieux') ? 0.06 : 0) + bonusPromo(s) + bonusRep(s) + renom(s) / 900;
     // Le sport de haut niveau est une pyramide : chaque palier est beaucoup plus dur que le précédent
-    const pyramide = c.cat === 'sport' ? [1, 0.3, 0.08, 0.03, 0.015][k.niveau] * (s.stats.forme >= 70 ? 1 : 0.5) : c.cat === 'business' ? [1, 0.4, 0.12, 0.04][k.niveau] : 1 - 0.18 * k.niveau;
+    const pyramide = c.cat === 'sport' ? [1, 0.3, 0.08, 0.03, 0.015][k.niveau] * (s.stats.forme >= 70 ? 1 : 0.5) : c.cat === 'business' ? [1, 0.4, 0.12, 0.04][k.niveau] : Math.max(0.12, 1 - 0.18 * k.niveau);
     if (chance(p * pyramide)) changeLevel(s, 1);
   }
   if (c.cat === 'sport' && chance(0.09 + k.niveau * 0.02)) s.queue.push('blessure');
@@ -296,7 +329,9 @@ function careerTick(s) {
 
 export function yearlyCosts(s) {
   if (inPrison(s)) return 0;
-  const kids = childrenOf(s).filter((c) => c.vivant && c.age < 18).length * 3000;
+  // Un enfant coûte plus cher quand les revenus montent (activités, vacances, chambre en plus) ; les petits revenus ont les aides
+  const coutEnfant = 3000 + Math.min(6000, Math.round(Math.max(0, yearlyIncome(s) - 20000) * 0.12));
+  const kids = childrenOf(s).filter((c) => c.vivant && c.age < 18).length * coutEnfant;
   const auto = vehiculeCouts(s);
   if (s.chezParents) return kids + auto;
   const h = HOUSING[s.logement] || HOUSING.hlm;
@@ -306,13 +341,18 @@ export const isCrime = (s) => !!s.carriere && career(s).cat === 'crime';
 export const isBoss = (s) => !!s.carriere && career(s).cat === 'business';
 export const isStar = (s) => !!s.carriere && career(s).cat === 'artiste';
 const isSport = (s) => !!s.carriere && career(s).cat === 'sport';
-// Train de vie : plus on gagne, plus on dépense (entourage, voitures, sorties). Le joueur choisit son style dans Biens.
+// Train de vie : part de ce qui reste après impôts et dépenses fixes, plus une part du patrimoine au-delà de 150 000 €.
+// Le joueur choisit son style dans Biens.
 export const TRAIN = {
-  modeste: { nom: 'Modeste', part: 0.08, desc: 'Tu mets de côté. Moins de fun, moins de prestige.' },
-  normal: { nom: 'Normal', part: 0.25, desc: 'Tu profites, sans exagérer.' },
-  flambeur: { nom: 'Flambeur', part: 0.5, desc: 'Grosses voitures, entourage, soirées : le bonheur et la notoriété montent, le compte fond.' },
+  modeste: { nom: 'Modeste', part: 0.25, fortune: 0.005, desc: 'Tu mets de côté. Moins de fun, moins de prestige.' },
+  normal: { nom: 'Normal', part: 0.6, fortune: 0.025, desc: 'Tu profites, sans exagérer.' },
+  flambeur: { nom: 'Flambeur', part: 0.8, fortune: 0.05, desc: 'Grosses voitures, entourage, soirées : le bonheur et la notoriété montent, le compte fond.' },
 };
-export const trainDeVie = (s, revenu) => Math.round(Math.max(0, revenu - 45000) * TRAIN[s.trainDeVie || 'normal'].part);
+export function trainDeVie(s, reste) {
+  const t = TRAIN[s.trainDeVie || 'normal'];
+  const total = Math.max(0, reste - 4000) * t.part + Math.max(0, s.money - 150000) * t.fortune;
+  return Math.round(s.money < 0 ? total * 0.4 : total); // à découvert, on se serre la ceinture
+}
 // Un entrepreneur n'a pas de salaire fixe : revenu « moyen attendu » ici (affichage, impôts), le vrai est tiré chaque année.
 export const yearlyIncome = (s) => (inPrison(s) ? 0 : (isCrime(s) ? 0 : isBoss(s) ? Math.round(salary(s) * 12 * 0.55 * eco(s).mult) : isStar(s) ? Math.round(salary(s) * 12 * 0.42) : isSport(s) ? Math.round(salary(s) * 12 * 0.9) : salary(s) * 12) + s.pension * 12);
 
@@ -358,6 +398,9 @@ export function fiscalite(s) {
   if (s.flags.exil_fiscal) { z.regime = 'exil'; z.revenu = Math.round(z.revenu * 0.2); z.fortune = 0; z.fonciere = Math.round(z.fonciere * 0.5); }
   else if (s.flags.offshore) { z.regime = 'offshore'; z.revenu = Math.round(z.revenu * 0.4); z.fortune = Math.round(z.fortune * 0.3); z.societes = Math.round(z.societes * 0.4); }
   else if (s.flags.optimisation) { z.regime = 'optimise'; z.revenu = Math.round(z.revenu * 0.8); z.fortune = Math.round(z.fortune * 0.75); z.societes = Math.round(z.societes * 0.85); }
+  // Maire, président ou dictateur : tu paies aux taux que tu as fixés
+  const tp = tauxPerso(s);
+  if (tp) for (const [k, t] of Object.entries(tp)) z[k] = Math.round(z[k] * t);
   z.total = z.revenu + z.societes + z.fonciere + z.fortune + z.social + z.loyers;
   return z;
 }
@@ -383,8 +426,8 @@ function finances(s, rep) {
   const fz = fiscalite(s);
   // Le train de vie suit tout ce qui rentre : salaire, bénéfices des entreprises, argent sale
   const bizBenef = (s.business || []).reduce((t, b) => t + Math.max(0, b.benef || 0), 0);
-  const salePrev = isCrime(s) ? Math.round(salary(s) * 12 * 0.5) : s.reseau ? 60000 : 0;
-  const train = s.age >= 18 && !inPrison(s) ? trainDeVie(s, inc + bizBenef + salePrev) : 0;
+  const salePrev = isCrime(s) ? Math.round(salary(s) * 12 * 0.75) : s.reseau ? 60000 : 0;
+  const train = s.age >= 18 && !inPrison(s) ? trainDeVie(s, inc + bizBenef + salePrev - dep - fz.total) : 0;
   if (train && s.trainDeVie === 'flambeur') { s.stats.bonheur = clamp(s.stats.bonheur + 3); s.stats.notoriete = clamp(s.stats.notoriete + 1); }
   if (train && s.trainDeVie === 'modeste') s.stats.bonheur = clamp(s.stats.bonheur - 1);
   rep.train = train;
@@ -397,7 +440,7 @@ function finances(s, rep) {
   if (tax >= 500 && (!s.flags.avis_impot || tax > (s.mem.impotsAvant || 0) * 1.6 || (fz.fortune && !s.flags.avis_ifi))) {
     s.flags.avis_impot = true;
     if (fz.fortune) s.flags.avis_ifi = true;
-    const det = [fz.revenu && `revenu ${euros(fz.revenu)}`, fz.societes && `sociétés ${euros(fz.societes)}`, fz.fonciere && `foncière ${euros(fz.fonciere)}`, fz.fortune && `fortune ${euros(fz.fortune)}`].filter(Boolean).join(', ');
+    const det = [fz.revenu && `revenu ${euros(fz.revenu)}`, fz.societes && `sociétés ${euros(fz.societes)}`, fz.fonciere && `foncière ${euros(fz.fonciere)}`, fz.fortune && `fortune ${euros(fz.fortune)}`, fz.social && `cotisations ${euros(fz.social)}`, fz.loyers && `loyers ${euros(fz.loyers)}`].filter(Boolean).join(', ');
     s.phone.msgs.push({ from: 'Impôts.gouv', txt: `Ton avis d’imposition est disponible : ${euros(tax)} à payer cette année (${det}). Détail dans l’onglet Biens.`, age: s.age, t: s.t, read: true });
   }
   // Gains illégaux : variables, selon ton rang et ton activité de l'année (argent sale)
@@ -446,6 +489,7 @@ function health(s) {
   st.sante = clamp(st.sante);
   st.bonheur = clamp(st.bonheur + Math.round((55 - st.bonheur) * 0.12));
   if (s.age > 35) st.forme = clamp(st.forme - rnd(0, 2));
+  if (st.karma > 60 && chance((st.karma - 60) / 40)) st.karma -= 1; // les bonnes actions d’hier s’oublient
   if (st.sante <= 0) {
     const m = (s.maladies || []).find((x) => x.stade >= 2 && DISEASES[x.id]?.letal);
     const add = Object.entries(s.addic || {}).sort((a, b) => b[1] - a[1])[0];
@@ -465,7 +509,9 @@ function family(s) {
     r.vivant = false;
     r.dec = new Date(s.t).getUTCFullYear();
     s.mem.deuil = `${r.prenom}`;
-    addLog(s, `Décès de ${r.prenom} (${r.age} ans).`);
+    s.mem.deuil_accord = r.genre === 'f' ? 'e' : '';
+    s.mem.deuil_pron = r.genre === 'f' ? 'la' : 'le';
+    addLog(s, `Décès de ${r.prenom} (${ans(r.age)}).`);
     const elargi = ['grandparent', 'oncle', 'cousin', 'neveu', 'ex'].includes(r.lien);
     s.stats.bonheur = clamp(s.stats.bonheur - (elargi ? (r.rel > 60 ? 8 : 2) : r.rel > 60 ? 15 : 6));
     if (r.lien === 'mere' || r.lien === 'pere') {
@@ -487,8 +533,12 @@ function family(s) {
         addLog(s, `${r.prenom} te laisse ${euros(legs)} en héritage.`);
       }
     }
+    const typeDeuil = s.age < 13 ? 'deuil_petit' : DEUIL_PAR_LIEN[r.lien] || 'deuil';
+    s.mem[typeDeuil] = r.prenom;
+    s.mem[`${typeDeuil}_e`] = r.genre === 'f' ? 'e' : '';
+    if (r.lien === 'conjoint') r.veuvage = true; // distingue un veuvage d’un divorce
     if (r.lien === 'partenaire' || r.lien === 'conjoint') r.lien = 'ex';
-    if (!elargi || r.rel > 60) s.queue.push('deuil');
+    if (s.age >= 4 && (!elargi || r.rel > 60) && !s.queue.includes(typeDeuil)) s.queue.push(typeDeuil);
   }
   const p = partnerOf(s);
   if (p) p.rel = clamp(p.rel - rnd(0, 5));
@@ -526,6 +576,7 @@ export function doActivity(s, id) {
   const out = a.run(s) || {};
   apply(s, out.fx);
   if (!out.err) gagnerTout(s, ACT_XP[a.id]);
+  syncPouvoir(s);
   if (s.vivant) {
     if (a.days) advanceTime(s, rnd(a.days[0], a.days[1]), a.hour);
     const lieu = typeof a.lieu === 'function' ? a.lieu(s) : a.lieu;

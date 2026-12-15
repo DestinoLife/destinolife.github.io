@@ -1,4 +1,5 @@
 // Guide interactif façon Clash Royale : un proche du jeu (ta mère au départ) t'explique l'interface avec spotlight.
+import { ans } from '../engine/rng.js';
 import { miniAvatarSVG } from '../render/avatar.js';
 import { icon } from './icons.js';
 
@@ -132,7 +133,7 @@ export function achievementsModalHTML(summary) {
             <div class="grow">
               <b>${esc(a.nom)} <small>+${a.pts} pts</small></b>
               <p>${esc(a.desc)}</p>
-              ${a.done && a.meta ? `<em>Débloqué avec ${esc(a.meta.who)} (${a.meta.age} ans)</em>` : ''}
+              ${a.done && a.meta ? `<em>Débloqué avec ${esc(a.meta.who)} (${ans(a.meta.age)})</em>` : ''}
             </div>
           </div>`).join('')}</div></div>`).join('')}
       </div>
