@@ -44,7 +44,18 @@ export function reglerLook(look, genre, k, v) {
 // ---------- Vignettes ----------
 const TETE = '-52 -71 104 114';
 // Vignettes en images : des dizaines de SVG dans la page ralentiraient les téléphones ; une image se dessine hors du fil principal
-const image = (vb, svg) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${svg}</svg>`)}`;
+// Une adresse fixe par vignette : le navigateur réutilise l'image déjà dessinée au lieu de tout redécoder à chaque clic
+const URLS = new Map();
+const image = (vb, svg) => {
+  const src = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${svg}</svg>`;
+  let u = URLS.get(src);
+  if (u) return u;
+  if (typeof URL.createObjectURL !== 'function' || typeof Blob !== 'function') return `data:image/svg+xml,${encodeURIComponent(src)}`;
+  if (URLS.size > 1500) { for (const x of URLS.values()) URL.revokeObjectURL(x); URLS.clear(); }
+  u = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
+  URLS.set(src, u);
+  return u;
+};
 const vig = (k, v, nom, on, vb, svg, cls = '') => `<button class="vig ${cls} ${on ? 'on' : ''}" data-a="lk" data-k="${k}" data-v="${v}" aria-pressed="${!!on}"><img alt="" loading="lazy" decoding="async" src="${image(vb, svg)}"><span>${nom}</span></button>`;
 const grille = (titre, html, cls = '') => (html ? `<div><span class="lbl">${titre}</span><div class="vigs ${cls}">${html}</div></div>` : '');
 const rond = (k, c, on, t) => `<button class="sw ${on ? 'on' : ''}" style="background:${c}" data-a="lk" data-k="${k}" data-v="${c}" title="${t || ''}" aria-label="${t || c}" aria-pressed="${!!on}"></button>`;

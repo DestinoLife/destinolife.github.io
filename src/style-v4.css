@@ -419,3 +419,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .creator { grid-template-columns: minmax(0, 1fr) minmax(330px, 50%); grid-template-rows: minmax(0, 1fr); }
   .creator .panel { border-top: 0; border-left: 1px solid var(--line); }
 }
+
+/* Écran d'apparence : décor figé. Ses animations redessinaient tout le grand dessin à chaque image (2 images/s). */
+.creator .world .drift, .creator .world .pass, .creator .world .idle, .creator .world .blink,
+#salon-ap .drift, #salon-ap .pass, #salon-ap .idle, #salon-ap .blink { animation: none; }
