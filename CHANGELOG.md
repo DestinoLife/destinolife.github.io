@@ -1,6 +1,15 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.8**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.8.1**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.8.1 · Crime et justice : l’enquête, le procès, et le prix de tes choix
+
+- Chaque crime ouvre son propre dossier d’enquête : les preuves dépendent de la méthode, des témoins, du véhicule et du mobile. Un dossier mince s’oublie, un braquage bien documenté n’est jamais lâché. La peine encourue dépend du crime.
+- Procès interactif : choisis ta défense, puis réponds aux questions du tribunal. Nier, reconnaître ou attaquer la procédure : ton avocat te souffle une réponse, plus ou moins fiable selon qu’il est commis d’office, ami ou ténor du barreau.
+- Balancer pour de vrai : la tête du réseau, le gérant du point, un complice, ton préparateur ou ton conseiller fiscal partent réellement en prison. Ta peine baisse, ta réputation de rue s’effondre, et les représailles peuvent tomber des années plus tard.
+- Nouvelles actions illégales : s’en prendre à quelqu’un, proche compris, de plusieurs façons, avec un mobile qui attire les soupçons et un héritage perdu en cas de condamnation ; attaquer un réseau rival ou couler un concurrent (cyberattaque, espionnage).
+- Braquages au choix : la cible (bijouterie, fourgon blindé, banque, entrepôt), l’équipe, le plan et le véhicule. Ta propre voiture mène droit à toi.
+- Justice des mineurs : garde à vue, juge des enfants, mesures éducatives. Les jeunes du quartier se font contrôler plus souvent, mais vont rarement en prison. Les petits délits tiennent compte de l’âge et de l’expérience.
 
 ## v1.8 · Profondeur des carrières : ton métier, ton entourage, ta sortie
 

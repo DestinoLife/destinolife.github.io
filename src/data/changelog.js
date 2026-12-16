@@ -1,7 +1,15 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.8';
+export const VERSION = 'v1.8.1';
 
 export const CHANGELOG = [
+  { v: 'v1.8.1', titre: 'Crime et justice : l’enquête, le procès, et le prix de tes choix', items: [
+    'Chaque crime ouvre son propre dossier d’enquête : les preuves dépendent de la méthode, des témoins, du véhicule et du mobile. Un dossier mince s’oublie, un braquage bien documenté n’est jamais lâché. La peine encourue dépend du crime.',
+    'Procès interactif : choisis ta défense, puis réponds aux questions du tribunal. Nier, reconnaître ou attaquer la procédure : ton avocat te souffle une réponse, plus ou moins fiable selon qu’il est commis d’office, ami ou ténor du barreau.',
+    'Balancer pour de vrai : la tête du réseau, le gérant du point, un complice, ton préparateur ou ton conseiller fiscal partent réellement en prison. Ta peine baisse, ta réputation de rue s’effondre, et les représailles peuvent tomber des années plus tard.',
+    'Nouvelles actions illégales : s’en prendre à quelqu’un, proche compris, de plusieurs façons, avec un mobile qui attire les soupçons et un héritage perdu en cas de condamnation ; attaquer un réseau rival ou couler un concurrent (cyberattaque, espionnage).',
+    'Braquages au choix : la cible (bijouterie, fourgon blindé, banque, entrepôt), l’équipe, le plan et le véhicule. Ta propre voiture mène droit à toi.',
+    'Justice des mineurs : garde à vue, juge des enfants, mesures éducatives. Les jeunes du quartier se font contrôler plus souvent, mais vont rarement en prison. Les petits délits tiennent compte de l’âge et de l’expérience.',
+  ] },
   { v: 'v1.8', titre: 'Profondeur des carrières : ton métier, ton entourage, ta sortie', items: [
     'Chaque grande carrière a son entourage : entraîneur et coéquipier, rival sur le ring, directeur de cabinet, associé, producteur, réalisateur fétiche… Ces personnes reviennent d’une scène à l’autre et se souviennent de tes choix',
     'Plus de cinquante scènes propres aux métiers : dernier tir des play-offs et draft américaine, combat arrangé et titre mondial à Las Vegas, festival ou série, poste de sélectionneur, catalogue racheté par une major, montage imposé, phrase de trop en direct…',
