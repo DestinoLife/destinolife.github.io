@@ -125,3 +125,13 @@ Mesure (`node scripts/audit-crime.mjs 200 --seul=proces`), peine ferme moyenne, 
 | Braquage, dossier lourd | 4,5 contre 10,3 | 2,2 contre 5,4 | 2,7 contre 6,9 |
 
 Face à un dossier lourd, la relaxe devient rare (1 à 31 % selon l'avocat et les réponses, contre 30 à 60 % avant). En jeu au hasard, la relaxe passe d'environ 30 % à 8 %, mais les années de prison par vie ne bougent pas (guetteur 3,8 ans, escroc 2,9) : les aveux bien placés allègent les peines.
+
+### Étape 3 · balancer pour de vrai
+
+- Nouveaux rôles (`ROLES`, `ENTOURAGE` dans `metiers.js`) : gérant du point et tête du réseau (carrière réseau), complice (escroquerie), préparateur physique (accepter un dopage), conseiller fiscal (montage offshore).
+- Au procès : « Négocier : donner des noms au procureur », puis le choix de la personne (`balance_choix`). Elle va vraiment en prison (`r.libere`, de 1 à 15 ans selon le rôle), sa fiche l'indique (« en prison (encore 12 ans) · tu l'as balancé »), sa rancune est immense ; ta peine encourue est divisée par deux, ta réputation de rue perd 25 points.
+- Ailleurs : dénoncer son conseiller fiscal au redressement (pénalités réduites) ; donner son préparateur à la commission de discipline après un contrôle positif (`dopage_aveu`).
+- Représailles (graine `represailles`, probabilité selon le rôle : 85 % pour une tête de réseau, 20 % pour un préparateur) en trois crans : menace, tirs sur ta façade, voiture de tes proches incendiée. Contre-mesures : déménager, protection policière, payer, riposter (illégal), profil bas. À sa sortie de prison, la personne revient (`balance_sortie`).
+- Contrôle de sauvegarde (`r.libere`).
+
+Mesure (`node scripts/audit-crime.mjs 150 --seul=balance`) : balancer la tête du réseau fait passer la peine encourue de 7 à 4 ans ; représailles dans 83 % des vies (1,3 vague en moyenne) ; la personne est encore en prison dans 87 % des cas à la fin de la mesure.

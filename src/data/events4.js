@@ -3,6 +3,7 @@
 import { rnd, pick } from '../engine/rng.js';
 import { CAREERS } from './careers.js';
 import { salary } from '../engine/core.js';
+import { cible } from '../engine/justice.js';
 
 const st = (s, k) => s.stats[k];
 const cat = (s) => (s.carriere ? CAREERS[s.carriere.id].cat : null);
@@ -86,7 +87,7 @@ export const EVENTS4 = [
     txt: (s) => `Ton banquier a vu ton avis d'imposition : ${(s.mem.impotsAn || 0).toLocaleString('fr-FR')} € cette année. Il te présente un conseiller fiscal.`,
     ch: [
       { t: 'Optimisation légale (dons, placements, frais)', h: 'Impôts ▼ un peu · sans risque', fx: (s) => ({ money: -Math.round((s.mem.impotsAn || 0) * 0.1), flag: 'optimisation' }), r: 'Tout est dans les règles. Tu paieras un peu moins chaque année.' },
-      { t: 'Montage offshore', h: 'Impôts ▼▼ · risque de redressement', fx: (s) => ({ money: -Math.round((s.mem.impotsAn || 0) * 0.3), flag: 'offshore', karma: -4 }), r: 'Une société au Panama, une autre au Delaware. Ça va très vite te coûter beaucoup moins… sur le papier.' },
+      { t: 'Montage offshore', h: 'Impôts ▼▼ · risque de redressement', fx: (s) => ({ money: -Math.round((s.mem.impotsAn || 0) * 0.3), flag: 'offshore', karma: -4, recrue: 'conseiller' }), r: 'Une société au Panama, une autre au Delaware. Ça va très vite te coûter beaucoup moins… sur le papier.' },
       { t: 'Partir en exil fiscal', h: 'Impôts ▼▼▼ · tu quittes ta vie ici', fx: (s) => ({ money: -Math.round(Math.max(0, s.money) * 0.08), flag: 'exil_fiscal', bonheur: -6, reputation: -6, rel: { lien: 'mere', d: -8 } }), r: 'Résidence en Suisse, 183 jours par an hors de France. Ta famille te voit moins. Les journaux parlent de toi.', days: 30 },
       { t: 'Payer plein pot', h: 'Karma ▲', fx: { karma: 4, reputation: 2 }, r: 'Tu paies ce que tu dois. Tu dors tranquille.' },
     ] },
@@ -94,6 +95,7 @@ export const EVENTS4 = [
     txt: (s) => `Contrôle fiscal. Les enquêteurs ont remonté ton montage offshore. Ils réclament ${Math.round((s.mem.fraudeCumul || 0) * 1.4).toLocaleString('fr-FR')} € (impôts dus + pénalités).`,
     ch: [
       { t: 'Payer le redressement', h: 'Argent ▼▼', fx: (s) => ({ money: -Math.round((s.mem.fraudeCumul || 0) * 1.4), unflag: 'offshore', reputation: -4 }), r: 'Tu paies. Le montage est fermé, la presse en parle quelques jours.' },
+      { t: 'Dénoncer ton conseiller fiscal', h: 'Pénalités ▼ · il va en prison', c: (s) => !!cible(s, 'conseiller'), hide: (s) => !cible(s, 'conseiller'), fx: (s) => ({ money: -Math.round((s.mem.fraudeCumul || 0) * 0.8), unflag: 'offshore', balance: 'conseiller', reputation: 5 }), r: 'Tu remets aux enquêteurs les mails de {balance}, condamné{bpe} à {anscible} ans de prison. Tes pénalités baissent.' },
       { t: 'Contester avec un avocat fiscaliste', h: 'Risque de prison', out: [
         { p: 0.45, fx: (s) => ({ money: -60000, unflag: 'offshore' }), r: 'Vice de procédure. Tu ne paies que ton avocat.' },
         { p: 1, fx: (s) => ({ money: -Math.round((s.mem.fraudeCumul || 0) * 2), unflag: 'offshore', arrest: { motif: 'Fraude fiscale', peine: [1, 3] } }), r: 'Le juge n’a pas aimé tes sociétés écrans.' } ] },

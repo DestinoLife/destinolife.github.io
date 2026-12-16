@@ -38,7 +38,7 @@ export const EVENTS6 = [
   ] },
   { id: 'dopage', cat: 'Sport', age: [17, 38], w: 1, cond: (s) => cat(s) === 'sport' && libre(s),
     txt: 'Ton préparateur physique a un produit « indétectable ». Les autres en prennent tous, dit-il.', ch: [
-    { t: 'Essayer', h: 'Performance ▲ · contrôle', fx: { forme: 10, perf: 15, sante: -5 }, out: [{ p: 0.65, r: 'Tu voles sur le terrain. Ton corps paiera plus tard.' }, { p: 1, fx: { jobLvl: -1, notoriete: -15, bonheur: -15 }, r: 'Contrôle positif. Deux ans de suspension, et ton nom dans tous les journaux.' }] },
+    { t: 'Essayer', h: 'Performance ▲ · contrôle', fx: { forme: 10, perf: 15, sante: -5, recrue: 'preparateur' }, out: [{ p: 0.65, r: 'Tu voles sur le terrain. Ton corps paiera plus tard.' }, { p: 1, fx: { jobLvl: -1, notoriete: -15, bonheur: -15 }, r: 'Contrôle positif. Deux ans de suspension, et ton nom dans tous les journaux.' }] },
     { t: 'Rester clean', fx: { karma: 2 }, r: 'Tu restes propre. Plus lent, peut-être. Fier, sûrement.' },
   ] },
   { id: 'caisse_detournee', cat: 'Travail', age: [16, 64], w: 0.9, cond: (s) => cat(s) === 'classique' && libre(s),

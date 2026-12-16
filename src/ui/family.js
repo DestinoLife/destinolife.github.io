@@ -1,6 +1,7 @@
 // v0.10 : interface des proches (fiche détaillée), de l'arbre familial, de la dynastie et des ambitions.
 // Lecture seule : rien ici ne modifie l'état de la partie.
 import { icon } from './icons.js';
+import { enPrison } from '../engine/justice.js';
 import { euros, ans } from '../engine/rng.js';
 import { lienNom } from '../engine/core.js';
 import { metierDe, fortuneNom, sen, traitNom } from '../engine/npc.js';
@@ -20,7 +21,9 @@ function situation(r) {
 }
 export function ligneProche(r) {
   const met = r.lien === 'ami' && r.destin ? '' : metierDe(r);
-  return (r.chef && r.lien === 'collegue' && !r.role ? ` · ton supérieur${fem(r) ? 'e' : ''}` : '') + (met ? ` · ${esc(met)}` : '');
+  // Chantier Crime et justice : une personne balancée purge sa peine, et s'en souvient
+  const geole = enPrison(r) ? ` · en prison (encore ${r.libere - r.age} an${r.libere - r.age > 1 ? 's' : ''})` : '';
+  return (r.chef && r.lien === 'collegue' && !r.role ? ` · ton supérieur${fem(r) ? 'e' : ''}` : '') + (met && !enPrison(r) ? ` · ${esc(met)}` : '') + geole + (r.balance ? ' · tu l’as balancé' + (fem(r) ? 'e' : '') : '');
 }
 export function pnjDetailHTML(S, r) {
   if (r.lien === 'contact' || r.lien === 'candidat') return '';

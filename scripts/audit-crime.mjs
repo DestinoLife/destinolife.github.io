@@ -114,3 +114,32 @@ if (!SEUL || SEUL === 'proces') {
     console.log(`${motif} preuves ${pr} ${av} : bonnes ${res.bonnes} | conseil ${res.conseil} | mauvaises ${res.mauvaises}`);
   }
 }
+
+// 4. Balancer : la tête du réseau est donnée au procès ; cinq ans plus tard, est-elle en prison, et les représailles sont-elles venues ?
+if (!SEUL || SEUL === 'balance') {
+  const { entourage } = await import('../src/engine/metiers.js');
+  const { enPrison } = await import('../src/engine/justice.js');
+  let repr = 0, geole = 0, sortie = 0, vagues = 0, peine = 0;
+  for (let i = 0; i < N; i++) {
+    const s = createLife(randomConfig(), { age: 24 }); migrate(s); migrate3(s);
+    s.queue = []; s.current = null; s.result = null;
+    apply(s, { job: 'reseau' }); entourage(s);
+    apply(s, { arrest: { motif: 'Trafic de stupéfiants', peine: [2, 7] } }); presentNext(s);
+    choose(s, choicesView(s).find((c) => c.t.startsWith('Négocier')).i); continueResult(s);
+    choose(s, choicesView(s).find((c) => c.t.includes('tête du réseau')).i); continueResult(s);
+    peine += s.justice.pending?.peine[1] || 0;
+    const t = s.relations.find((r) => r.balance);
+    let vu = false;
+    for (let a = 0; a < 5 + (s.justice.prison || 0) + 4 && s.vivant; a++) {
+      ageUp(s);
+      for (let g = 0; busy(s) && g < 40; g++) {
+        if (s.current) { const id = s.current.id; if (id === 'represailles') { vagues++; if (!vu) { vu = true; repr++; } } const ch = choicesView(s).filter((c) => c.ok); choose(s, pick(ch).i); }
+        else if (s.result) continueResult(s); else break;
+      }
+    }
+    if (t && enPrison(t)) geole++;
+    if (s.seen.balance_sortie) sortie++;
+  }
+  console.log(`\n## Balancer la tête du réseau (${N} vies)`);
+  console.log(`peine encourue : 7 → ${(peine / N).toFixed(1)} ans · représailles vues : ${p(repr)} (${(vagues / N).toFixed(1)} par vie) · encore en prison à la fin : ${p(geole)} · revient à sa sortie : ${p(sortie)}`);
+}

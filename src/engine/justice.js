@@ -4,6 +4,9 @@
 // avec les dossiers dans les deux sens (une hausse nourrit le dossier du motif, une baisse efface des preuves partout).
 import { rnd, chance, clamp, pick } from './rng.js';
 import { addLog, apply, registerFx, niveauRecherche, classerDossier, tpl } from './core.js';
+import { newPerson } from './core.js';
+import { blesse } from './npc.js';
+import { planter } from './stories.js';
 import { QUESTIONS, INDICES, AVOCATS, REACTIONS, familleMotif, qualite } from '../data/proces.js';
 
 const MAX = 6;
@@ -165,3 +168,53 @@ export function plaider(s, pos) {
   s.tmp.verdict = `Délibéré. ${s.tmp.verdict}`;
 }
 registerFx('plaide', (s, v) => plaider(s, v));
+
+// ---------- Balancer (étape 3) ----------
+// Les personnes du milieu ont un rôle (gérant, tête du réseau, complice, préparateur, conseiller fiscal).
+// Les balancer les envoie vraiment en prison (r.libere = leur âge à la sortie) ; ta peine baisse, ta réputation de rue s'effondre,
+// et les représailles peuvent tomber des années plus tard (graines « represailles » et « balance_sortie »).
+export const PEINES_ROLE = { tete: [8, 15], gerant: [4, 8], complice: [3, 7], preparateur: [1, 3], conseiller: [2, 5] };
+const VENGEANCE = { tete: 0.85, gerant: 0.7, complice: 0.6, conseiller: 0.25, preparateur: 0.2 };
+export const enPrison = (r) => r.libere != null && r.libere > r.age;
+export const cible = (s, role) => s.relations.find((r) => r.vivant && r.role === role && !enPrison(r));
+export const cibles = (s) => Object.keys(PEINES_ROLE).map((k) => cible(s, k)).filter(Boolean);
+
+/** Fait entrer dans l'entourage la personne de ce rôle (préparateur après un dopage, conseiller après un montage). */
+export function recruter(s, role) {
+  if (!PEINES_ROLE[role] || s.relations.some((r) => r.vivant && r.role === role)) return;
+  const r = newPerson(s, 'collegue', { age: Math.max(18, s.age + rnd(2, 15)), rel: rnd(45, 60) });
+  r.role = role;
+  r.de = s.carriere?.id || null;
+  s.relations.push(r);
+}
+registerFx('recrue', (s, v) => recruter(s, v));
+
+export function balancer(s, role) {
+  const r = cible(s, role);
+  if (!r) return;
+  const [a, b] = PEINES_ROLE[role];
+  const ans = rnd(a, b);
+  r.libere = r.age + ans;
+  r.balance = true;
+  r.rel = Math.min(r.rel, 5);
+  r.conf = 0;
+  blesse(s, r, 70, 'Tu l’as balancé{e} à la police.');
+  s.tmp.balance = r.prenom;
+  s.tmp.anscible = ans;
+  s.tmp.bpe = r.genre === 'f' ? 'e' : '';
+  s.tmp.bil = r.genre === 'f' ? 'elle' : 'il';
+  const p = s.justice.pending;
+  if (p && !p.deal) { p.deal = 1; p.peine = [Math.floor(p.peine[0] / 2), Math.max(0, Math.round(p.peine[1] / 2))]; }
+  apply(s, { reputation: -25, karma: 3, flag: 'balance', log: `${r.prenom} (${role === 'tete' ? 'tête du réseau' : role}) condamné${r.genre === 'f' ? 'e' : ''} à ${ans} ans de prison grâce à ta déposition.` });
+  const data = { nomFil: r.prenom, g: r.genre, rid: r.id, role, v: 1 };
+  if (chance(VENGEANCE[role])) planter(s, 'represailles', 1, 4, data);
+  if (['tete', 'gerant', 'complice'].includes(role)) planter(s, 'balance_sortie', ans, ans + 1, data);
+}
+registerFx('balance', (s, v) => balancer(s, v));
+
+/** Représailles : la menace monte d'un cran (menace, tirs sur ta façade, un proche visé), ou s'éteint. */
+registerFx('escalade', (s) => {
+  const d = s.filActif?.data;
+  s.filActif = null;
+  if (d && d.v < 3) planter(s, 'represailles', 1, 3, { ...d, v: d.v + 1 });
+});

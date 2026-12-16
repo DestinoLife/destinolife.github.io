@@ -97,7 +97,7 @@ export const EVENTS_METIER = [
     { t: 'Ranger la lettre', fx: { bonheur: -12, karma: -5 }, r: 'Tu apprends la suite par les journaux.' }] },
   { id: 'mt_sport_dopage', cond: SPORT, txt: 'Le préparateur pose une petite fiole sur la table. « Tout le monde en prend. »', ch: [
     { t: 'La vider au lavabo', fx: { karma: 8, renom: 5 }, r: 'Deuxième, derrière un tricheur. Il sera déclassé l’an prochain.' },
-    { t: 'La prendre', fx: { forme: 12, karma: -12 }, out: [{ p: 0.6, fx: { perf: 14 }, r: 'La meilleure saison de ta vie. Elle ne t’appartient pas tout à fait.' }, { p: 1, fx: { job: null, notoriete: -15, bonheur: -15 }, r: 'Contrôle positif. Les sponsors partent avant midi.' }] },
+    { t: 'La prendre', fx: { forme: 12, karma: -12, recrue: 'preparateur' }, out: [{ p: 0.6, fx: { perf: 14 }, r: 'La meilleure saison de ta vie. Elle ne t’appartient pas tout à fait.' }, { p: 1, fx: { job: null, notoriete: -15, bonheur: -15 }, next: 'dopage_aveu', r: 'Contrôle positif. Les sponsors partent avant midi.' }] },
     { t: 'Tout raconter à la presse', fx: { karma: 12, notoriete: 6, perf: -8 }, r: 'On parle de trahison, puis de courage. Dans cet ordre.' }] },
   { id: 'mt_sport_genou', cond: SPORT, txt: 'Le genou a craqué. Le médecin dit huit mois. Le club dit trois. La finale est dans deux.', ch: [
     { t: 'Écouter le médecin', fx: { bonheur: -5, sante: 6 }, r: 'Tu regardes la finale sur des béquilles. Tu joueras encore longtemps.' },

@@ -117,6 +117,7 @@ export function validerEtat(s) {
   // v0.10 : ambitions connues et en nombre limité, dettes des proches bornées
   if (s.amb && (!Array.isArray(s.amb.act) || s.amb.act.length > 3 || s.amb.act.some((a) => !own(AMBITIONS, a?.id)))) return 'ambition';
   for (const r of s.relations || []) if (r?.dette != null && !num(r.dette, 0, 1e7)) return 'dette d’un proche';
+  for (const r of s.relations || []) if (r?.libere != null && !num(r.libere, 0, 160)) return 'peine d’un proche';
   // v0.12 : compétences connues et bornées, contrat de travail cohérent
   for (const [k, x] of Object.entries(s.comp || {})) if (!own(SKILLS, k) || !num(x, 0, 1500)) return 'compétence';
   for (const [k, x] of Object.entries(s.renoms || {})) if (!own(CAREERS, k) || !num(x, 0, 100)) return 'renom';

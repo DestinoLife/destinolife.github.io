@@ -6,7 +6,9 @@
 // Textes : {prenom} {ami} {partenaire} {pays} {€montant} {e} (accord) {masculin|féminin}.
 import { rnd, pick, chance } from '../engine/rng.js';
 import { CAREERS, DIPLOMES, metierOrdinaire } from './careers.js';
-import { dossierDe, peineDe, preparerQuestion } from '../engine/justice.js';
+import { dossierDe, peineDe, preparerQuestion, cible, cibles } from '../engine/justice.js';
+import { exposerFil, filDe } from '../engine/stories.js';
+import { roleNom } from './metiers.js';
 import { classerDossier } from '../engine/core.js';
 import { MILIEUX } from './identity.js';
 import { EVENTS2 } from './events2.js';
@@ -433,6 +435,7 @@ export const EVENTS = [
     { t: 'Appeler {avocat}, ton ami d’enfance avocat', h: 'Gratuit · bon conseil', c: (s) => !!s.tmp.avocat, hide: (s) => !s.tmp.avocat, fx: { audience: 'ami' }, r: '{avocat} s’assoit à côté de toi : « Écoute les questions, et regarde-moi avant de répondre. »', next: 'audience', days: 2 },
     { t: 'Avocat commis d’office', h: 'Gratuit · dossier lu dans le couloir', fx: { audience: 'office' }, r: 'Ton avocat découvre ton dossier dix minutes avant l’audience.', next: 'audience', days: 2 },
     { t: 'Payer un ténor du barreau (25 000 €)', h: 'Conseils sûrs · vices de procédure', c: (s) => s.money >= 25000, fx: { money: -25000, audience: 'tenor' }, r: 'Ton avocat a tout lu, deux fois. « Ils ont fait des erreurs. On va s’en servir. »', next: 'audience', days: 2 },
+    { t: 'Négocier : donner des noms au procureur', h: 'Peine ÷ 2 · Réputation de rue ▼▼ · représailles', hide: (s) => !cibles(s).length || !!s.justice.pending?.deal, next: 'balance_choix' },
     { t: 'Plaider coupable', fx: { condamne: 0.5, karma: 3 }, r: '{verdict}', days: 1 },
     { t: 'Fuir avant l’audience', out: [{ p: 0.35, fx: (s) => { s.justice.motif = s.justice.pending?.motif; s.justice.pending = null; return { recherche: 5, flag: 'cavale' }; }, r: 'Tu ne te présentes pas. Mandat d’arrêt lancé contre toi.' }, { p: 1, fx: { condamne: 1.5 }, r: 'Arrêté{e} à la gare. {verdict}' }] },
   ] },
@@ -440,6 +443,40 @@ export const EVENTS = [
   // Chantier Crime et justice · étape 2 : questions du tribunal, l'avocat souffle une réponse
   { id: 'audience', chain: 1, forced: 1, cat: 'Tribunal', pre: preparerQuestion, txt: (s) => `${s.tmp.indice || ''}{juge} : « {question} »`,
     ch: [0, 1, 2].map((i) => ({ t: `{r${i}}`, h: (s) => (s.tmp.cs === i ? s.tmp.conseil : ''), fx: { plaide: i }, r: '{rep} {verdict}' })) },
+
+  // Chantier Crime et justice · étape 3 : balancer pour de vrai, puis vivre avec
+  { id: 'balance_choix', chain: 1, forced: 1, cat: 'Tribunal', txt: 'Bureau du procureur, avant l’audience. « Un nom, une adresse, des dates. Et je demande la moitié. » Ton avocat ne dit rien.', ch: [
+    { t: (s) => { const r = cible(s, 'tete'); return r ? `Donner ${r.prenom}, ${roleNom(r).toLowerCase()}` : ''; }, hide: (s) => !cible(s, 'tete'), fx: { balance: 'tete' }, r: '{balance} est arrêté{bpe} au petit matin et prend {anscible} ans. Le procureur divise ses réquisitions par deux. Dans le quartier, ton nom est sali pour toujours.', next: 'proces' },
+    { t: (s) => { const r = cible(s, 'gerant'); return r ? `Donner ${r.prenom}, ${roleNom(r).toLowerCase()}` : ''; }, hide: (s) => !cible(s, 'gerant'), fx: { balance: 'gerant' }, r: '{balance} est arrêté{bpe} au petit matin et prend {anscible} ans. Le procureur divise ses réquisitions par deux. Dans le quartier, ton nom est sali pour toujours.', next: 'proces' },
+    { t: (s) => { const r = cible(s, 'complice'); return r ? `Donner ${r.prenom}, ${roleNom(r).toLowerCase()}` : ''; }, hide: (s) => !cible(s, 'complice'), fx: { balance: 'complice' }, r: '{balance} est arrêté{bpe} au petit matin et prend {anscible} ans. Le procureur divise ses réquisitions par deux. Dans le quartier, ton nom est sali pour toujours.', next: 'proces' },
+    { t: (s) => { const r = cible(s, 'preparateur'); return r ? `Donner ${r.prenom}, ${roleNom(r).toLowerCase()}` : ''; }, hide: (s) => !cible(s, 'preparateur'), fx: { balance: 'preparateur' }, r: '{balance} est arrêté{bpe} au petit matin et prend {anscible} ans. Le procureur divise ses réquisitions par deux. Dans le quartier, ton nom est sali pour toujours.', next: 'proces' },
+    { t: (s) => { const r = cible(s, 'conseiller'); return r ? `Donner ${r.prenom}, ${roleNom(r).toLowerCase()}` : ''; }, hide: (s) => !cible(s, 'conseiller'), fx: { balance: 'conseiller' }, r: '{balance} est arrêté{bpe} au petit matin et prend {anscible} ans. Le procureur divise ses réquisitions par deux. Dans le quartier, ton nom est sali pour toujours.', next: 'proces' },
+    { t: 'Finalement, te taire', fx: { reputation: 3 }, r: 'Tu ne diras rien. Le procureur range son stylo.', next: 'proces' },
+  ] },
+  { id: 'represailles', cat: 'Menaces', w: 0, cond: (s) => filDe(s, 'represailles'), pre: exposerFil,
+    txt: (s) => [
+      '',
+      'Une photo de ta porte d’entrée arrive sur ton téléphone. Pas de message. Tout le monde sait d’où ça vient : {nomFil}, que tu as balancé{pe}.',
+      'Trois heures du matin. Une voiture ralentit devant chez toi. Des tirs dans la façade, puis plus rien. Personne n’est touché, cette fois. Le message est signé {nomFil}.',
+      'Quelqu’un a mis le feu à la voiture de tes proches. Sur le pare-brise noirci, un mot : « Les balances paient toujours. »',
+    ][s.filActif?.data?.v || 1], ch: [
+    { t: 'Déménager loin d’ici', h: 'Argent ▼ · fin des menaces', c: (s) => s.money >= 8000, fx: { money: -8000, bonheur: -6, finFil: 1 }, r: 'Nouvelle ville, nouveau numéro. Tu regardes encore dans le rétroviseur, mais ils ne te retrouvent pas.' },
+    { t: 'Demander une protection à la police', out: [{ p: 0.55, fx: { finFil: 1, reputation: -4 }, r: 'Une patrouille passe chaque nuit. Au bout de quelques mois, les menaces s’arrêtent.' }, { p: 1, fx: { escalade: 1, bonheur: -8 }, r: '« On n’a pas les effectifs. » Tu raccroches en sachant que ce n’est pas fini.' }] },
+    { t: 'Payer pour qu’on t’oublie', h: 'Argent ▼▼', c: (s) => s.money >= 15000, fx: { money: -15000, finFil: 1 }, r: 'Une enveloppe, un intermédiaire, une poignée de main. On t’oublie. Pour l’instant.' },
+    { t: 'Riposter', h: 'Illégal · Danger', out: [{ p: 0.45, fx: { reputation: 10, recherche: 2, motif: 'Violences volontaires', karma: -8, finFil: 1 }, r: 'Tu rends coup pour coup. Ils comprennent que tu ne te laisseras pas faire, la police aussi.' }, { p: 1, fx: { sante: -30, escalade: 1 }, r: 'Ils étaient plus nombreux. Tu te réveilles aux urgences.' }] },
+    { t: 'Faire profil bas', out: [{ p: 0.5, fx: { bonheur: -4, finFil: 1 }, r: 'Les semaines passent. Ils ont trouvé une autre cible.' }, { p: 1, fx: { bonheur: -10, escalade: 1 }, r: 'Ton silence passe pour de la peur. Ils reviendront.' }] },
+  ] },
+  { id: 'balance_sortie', cat: 'Menaces', w: 0, cond: (s) => filDe(s, 'balance_sortie'), pre: exposerFil,
+    txt: '{nomFil} est sorti{pe} de prison après {ans} ans. Dans le quartier, on dit qu’{pil} demande où tu habites.', ch: [
+    { t: 'Partir avant qu’{pil} te trouve', h: 'Argent ▼', fx: { money: -5000, bonheur: -5, finFil: 1 }, r: 'Tu laisses tout derrière toi. Encore.' },
+    { t: 'Aller lui parler pour t’expliquer', out: [{ p: 0.4, fx: { finFil: 1, karma: 3 }, r: 'Un long silence, puis : « La prison m’a sauvé la vie, peut-être. Disparais. »' }, { p: 1, fx: { sante: -25, finFil: 1 }, r: 'Tu n’as pas eu le temps de finir ta phrase.' }] },
+    { t: 'Prévenir la police', out: [{ p: 0.5, fx: { finFil: 1 }, r: 'Une interdiction de paraître dans le quartier. {Pil} ne revient pas.' }, { p: 1, fx: { escalade: 1 }, r: 'La police ne peut rien faire tant qu’il ne s’est rien passé.' }] },
+    { t: 'L’attendre de pied ferme', h: 'Illégal · Danger', out: [{ p: 0.5, fx: { reputation: 8, recherche: 1, motif: 'Violences volontaires', finFil: 1 }, r: 'Le face-à-face tourne court. {Pil} repart, et ne reviendra plus.' }, { p: 1, fx: { sante: -35, finFil: 1 }, r: 'Trois contre un, dans le hall de ton immeuble.' }] },
+  ] },
+  { id: 'dopage_aveu', chain: 1, forced: 1, cat: 'Sport', txt: 'Commission de discipline. « Votre suspension peut être réduite si vous nous dites qui vous a fourni. »', ch: [
+    { t: 'Donner le nom du préparateur', hide: (s) => !cible(s, 'preparateur'), fx: { balance: 'preparateur', notoriete: 6, karma: 2 }, r: '{balance} est mis{bpe} en examen et prend {anscible} ans. Ta suspension est réduite de moitié ; dans le vestiaire, on ne te parle plus.' },
+    { t: 'Te taire', fx: { reputation: 3 }, r: 'Tu prends toute la suspension. Le préparateur continue avec d’autres.' },
+  ] },
 
   // Chantier Crime et justice : justice des mineurs
   { id: 'juge_enfants', forced: 1, major: 1, cat: 'Juge des enfants', pre: (s) => { const p = s.justice.pending || { motif: 'Délit', peine: [0, 1] }; s.tmp.motifP = p.motif.toLowerCase(); s.tmp.deja = s.justice.mineur?.length || 0; },
@@ -562,7 +599,7 @@ export const EVENTS = [
     { t: 'Revenir trop vite', out: [{ p: 0.4, fx: { forme: -4 }, r: 'Ça tient. Ouf.' }, { p: 1, fx: { forme: -25 }, r: 'Rechute. Ton genou ne tiendra plus une saison entière.', next: 'fin_carriere_sport' }] },
   ] },
   { id: 'dopage', cat: 'Sport', once: 1, cond: (s) => cat(s, 'sport'), txt: 'Un préparateur te propose un « protocole » indétectable pour passer un cap.', ch: [
-    { t: 'Accepter', out: [{ p: 0.6, fx: { forme: 12, jobLvl: 1, karma: -8 }, r: 'Tes performances explosent.' }, { p: 1, fx: { job: null, notoriete: -30, casier: 'Dopage', bonheur: -20 }, r: 'Contrôle positif. Suspendu{e} quatre ans.' }] },
+    { t: 'Accepter', fx: { recrue: 'preparateur' }, out: [{ p: 0.6, fx: { forme: 12, jobLvl: 1, karma: -8 }, r: 'Tes performances explosent.' }, { p: 1, fx: { job: null, notoriete: -30, casier: 'Dopage', bonheur: -20 }, next: 'dopage_aveu', r: 'Contrôle positif. Suspendu{e} quatre ans.' }] },
     { t: 'Refuser', fx: { karma: 5 }, r: 'Tu restes propre.' },
   ] },
   { id: 'combat_titre', cat: 'Boxe', major: 2, cond: (s) => job(s, 'boxe') && lvl(s) >= 1 && lvl(s) < 4, txt: 'Pesée officielle demain. Combat pour la ceinture dans deux jours.', ch: [

@@ -172,6 +172,9 @@ export const ROLES = {
   coach: ['entraîneur', 'entraîneure'], coequipier: ['coéquipier', 'coéquipière'], rival: ['rival', 'rivale'],
   dircab: ['directeur de cabinet', 'directrice de cabinet'], associe: ['associé', 'associée'], producteur: ['producteur', 'productrice'],
   cineaste: ['réalisateur fétiche', 'réalisatrice fétiche'], prodige: ['joueur prodige', 'joueuse prodige'],
+  // Chantier Crime et justice : les personnes que l'on peut balancer
+  gerant: ['gérant du point', 'gérante du point'], tete: ['tête du réseau', 'tête du réseau'], complice: ['complice', 'complice'],
+  preparateur: ['préparateur physique', 'préparatrice physique'], conseiller: ['conseiller fiscal', 'conseillère fiscale'],
   president: ['président de club', 'présidente de club'], fondateur: ['fondateur', 'fondatrice'], protege: ['protégé', 'protégée'], muse: ['acteur fétiche', 'actrice fétiche'],
 };
 // Par carrière : [rôle, écart d'âge [min, max], affection de départ, supérieur, même genre que toi (sport)]
@@ -187,6 +190,8 @@ export const ENTOURAGE = {
   producteur: [['protege', [-14, -6], 60]],
   realisateur: [['muse', [-15, 0], 55]],
   investisseur: [['fondateur', [-15, -5], 55]],
+  reseau: [['gerant', [3, 10], 45, 1], ['tete', [12, 25], 30, 1]],
+  escroc: [['complice', [-3, 6], 55]],
 };
 const voyelle = (t) => /^[aeéèêiîoôuh]/i.test(t);
 /** « ton entraîneure », « ta rivale », « ton ancien coéquipier » : un rôle avec son déterminant. */
