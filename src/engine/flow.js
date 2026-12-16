@@ -24,7 +24,7 @@ import { skillsTick, gagnerTout, bonusPromo, bonusEmbauche, revenuFreelance } fr
 import { fameTick, bonusRep } from './fame.js';
 import { digitalTick } from './digital.js';
 import { existe, histoireTick } from './epoque.js';
-import { actuTick, bonusTech } from './actu.js';
+import { actuTick, bonusTech, politique } from './actu.js';
 import { histoireActivite } from '../data/events13.js';
 import { lifestyleTick, vehiculeCouts } from './lifestyle.js';
 import { storiesTick } from './stories.js';
@@ -355,7 +355,8 @@ function careerTick(s) {
 export function yearlyCosts(s) {
   if (inPrison(s)) return 0;
   // Un enfant coûte plus cher quand les revenus montent (activités, vacances, chambre en plus) ; les petits revenus ont les aides
-  const coutEnfant = 3000 + Math.min(6000, Math.round(Math.max(0, yearlyIncome(s) - 20000) * 0.12));
+  // Les allocations familiales suivent le gouvernement en place (V1.9)
+  const coutEnfant = 3000 + (politique(s)?.enfant || 0) + Math.min(6000, Math.round(Math.max(0, yearlyIncome(s) - 20000) * 0.12));
   const kids = childrenOf(s).filter((c) => c.vivant && c.age < 18).length * coutEnfant;
   const auto = vehiculeCouts(s);
   if (s.chezParents) return kids + auto;
@@ -423,6 +424,13 @@ export function fiscalite(s) {
   if (s.flags.exil_fiscal) { z.regime = 'exil'; z.revenu = Math.round(z.revenu * 0.2); z.fortune = 0; z.fonciere = Math.round(z.fonciere * 0.5); }
   else if (s.flags.offshore) { z.regime = 'offshore'; z.revenu = Math.round(z.revenu * 0.4); z.fortune = Math.round(z.fortune * 0.3); z.societes = Math.round(z.societes * 0.4); }
   else if (s.flags.optimisation) { z.regime = 'optimise'; z.revenu = Math.round(z.revenu * 0.8); z.fortune = Math.round(z.fortune * 0.75); z.societes = Math.round(z.societes * 0.85); }
+  // Programme du président élu (V1.9) : hauts revenus, sociétés et fortunes plus ou moins taxés
+  const pol = politique(s);
+  if (pol) {
+    z.revenu = Math.round(z.revenu * (yearlyIncome(s) > 60000 ? pol.haut : pol.bas));
+    z.societes = Math.round(z.societes * pol.societes);
+    z.fortune = Math.round(z.fortune * pol.fortune);
+  }
   // Maire, président ou dictateur : tu paies aux taux que tu as fixés
   const tp = tauxPerso(s);
   if (tp) for (const [k, t] of Object.entries(tp)) z[k] = Math.round(z[k] * t);
@@ -474,12 +482,15 @@ function finances(s, rep) {
     sale = Math.round(salary(s) * 12 * (0.25 + rand() * 0.5 + Math.min(0.5, s.carriere.perf / 200)));
     s.sale += sale;
   }
+  // Aides sociales aux petits revenus, selon le gouvernement en place (V1.9)
+  const aide = s.age >= 18 && !s.chezParents && !inPrison(s) && !isCrime(s) && inc < 15000 ? politique(s)?.aide || 0 : 0;
+  inc += aide;
   // Un ado dépense son argent de poche (sorties, fringues, jeux)
   const ado = s.age < 18 && s.money > 0 ? Math.round(s.money * 0.35) : 0;
   s.money += inc - dep + poche - tax + sale - ado - train;
   rep.revenus = inc + poche + sale;
   rep.depenses = dep + tax + ado + train;
-  if (inc || dep || sale) addLog(s, `Bilan : ${euros(inc + poche)} de revenus${sale ? `, ${euros(sale)} d’argent sale` : ''}, ${euros(dep)} de dépenses${tax ? `, ${euros(tax)} d’impôts (${[fz.revenu && `revenu ${euros(fz.revenu)}`, fz.societes && `sociétés ${euros(fz.societes)}`, fz.fonciere && `foncière ${euros(fz.fonciere)}`, fz.fortune && `fortune ${euros(fz.fortune)}`].filter(Boolean).join(', ')})` : ''}.`);
+  if (inc || dep || sale) addLog(s, `Bilan : ${euros(inc + poche)} de revenus${aide ? ` (dont ${euros(aide)} d’aides)` : ''}${sale ? `, ${euros(sale)} d’argent sale` : ''}, ${euros(dep)} de dépenses${tax ? `, ${euros(tax)} d’impôts (${[fz.revenu && `revenu ${euros(fz.revenu)}`, fz.societes && `sociétés ${euros(fz.societes)}`, fz.fonciere && `foncière ${euros(fz.fonciere)}`, fz.fortune && `fortune ${euros(fz.fortune)}`].filter(Boolean).join(', ')})` : ''}.`);
   if (s.money < -4000 && !s.chezParents && !['rue', 'bidonville', 'pays'].includes(s.logement) && !inPrison(s)) s.queue.unshift('expulsion');
 }
 

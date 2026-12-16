@@ -14,7 +14,9 @@ import { migrateFame } from './fame.js';
 import { migrateDigital } from './digital.js';
 import { migrateLifestyle } from './lifestyle.js';
 import { migrateStories } from './stories.js';
-import { migrateActu } from './actu.js';
+import { migrateActu, bleu, anneeMondial } from './actu.js';
+import { anneeDe } from './epoque.js';
+import { COMPETITIONS } from '../data/actu.js';
 import { migrateJustice } from './justice.js';
 
 export function migrate3(s) {
@@ -270,7 +272,14 @@ function footTick(s) {
   if (s.foot.saisons.length > 20) s.foot.saisons.shift();
   s.stats.notoriete = clamp(s.stats.notoriete + Math.round(b / 4));
   addLog(s, `Saison : ${m} matchs, ${b} buts (${s.ent?.contrat?.nom || CLUBS[lvl]}).`);
-  if (lvl >= 2 && s.stats.forme >= 70 && chance(0.4)) s.queue.push('selection_nationale');
+  // Première convocation : une scène ; ensuite les sélections s'ajoutent sans bruit
+  if (lvl >= 2 && s.stats.forme >= 70) {
+    if (!s.foot.selections) { if (chance(0.4) && !s.queue.includes('selection_nationale')) s.queue.push('selection_nationale'); }
+    else if (chance(0.7)) s.foot.selections++;
+  }
+  // Coupe du monde avant 2030 (après, c'est le fil d'actualité qui la lance) : seulement les vraies années
+  const an = anneeDe(s);
+  if (anneeMondial(an) && an < COMPETITIONS.mondial.depart && bleu(s) && !s.queue.includes('coupe_du_monde')) s.queue.push('coupe_du_monde');
 }
 export const footClub = (s) => s.ent?.contrat?.nom || CLUBS[s.carriere?.niveau ?? 0];
 

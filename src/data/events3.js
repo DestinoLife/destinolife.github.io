@@ -149,12 +149,12 @@ export const EVENTS3 = [
 
   // ================= FOOT =================
   { id: 'selection_nationale', forced: 1, cat: 'Football', txt: 'Le sélectionneur national t’appelle : tu es convoqué{e} en équipe de France !', ch: [
-    { t: 'Accepter avec fierté', fx: (s) => { s.foot.selections++; return { notoriete: 10, bonheur: 15 }; }, r: 'Hymne national, maillot bleu. Tes parents pleurent devant la télé.', next: 'coupe_du_monde' },
-    { t: 'Choisir la sélection de ton pays d’origine', c: (s) => s.id.origine !== 'france', fx: (s) => { s.foot.selections++; return { notoriete: 8, bonheur: 12, karma: 3 }; }, r: 'Tout le {pays} est derrière toi.', next: 'coupe_du_monde' },
+    { t: 'Accepter avec fierté', fx: (s) => { s.foot.selections++; return { notoriete: 10, bonheur: 15 }; }, r: 'Hymne national, maillot bleu. Tes parents pleurent devant la télé.' },
+    { t: 'Choisir la sélection de ton pays d’origine', c: (s) => s.id.origine !== 'france', fx: (s) => { s.foot.selections++; return { notoriete: 8, bonheur: 12, karma: 3 }; }, r: 'Tout le {pays} est derrière toi.' },
   ] },
   { id: 'coupe_du_monde', chain: 1, major: 30, cat: 'Coupe du monde', txt: 'Coupe du monde, demi-finale. 0-0 à la 88e minute. Tu as le ballon à 25 mètres.', ch: [
-    { t: 'Frapper', out: [{ p: (s) => 0.3 + st(s, 'forme') / 300, fx: { notoriete: 25, bonheur: 20, money: 500000 }, r: 'LUCARNE. Ton pays est en finale. Ton nom est chanté partout.', days: 20 }, { p: 1, fx: { notoriete: -5, bonheur: -10 }, r: 'Au-dessus. Défaite aux tirs au but.', days: 20 }] },
-    { t: 'Chercher la passe décisive', out: [{ p: 0.5, fx: { notoriete: 15, karma: 4 }, r: 'Ton coéquipier marque. Vous êtes en finale !', days: 20 }, { p: 1, fx: { bonheur: -6 }, r: 'Interception. Prolongations perdues.', days: 20 }] },
+    { t: 'Frapper', out: [{ p: (s) => 0.3 + st(s, 'forme') / 300, fx: { notoriete: 15, bonheur: 12 }, r: 'LUCARNE. Ton pays est en finale. Ton nom est chanté partout.', days: 20, next: 'finale_mondial' }, { p: 1, fx: { notoriete: -5, bonheur: -10, mondial: 'demi' }, r: 'Au-dessus. Défaite aux tirs au but.', days: 20 }] },
+    { t: 'Chercher la passe décisive', out: [{ p: 0.5, fx: { notoriete: 10, karma: 4 }, r: 'Ton coéquipier marque. Vous êtes en finale !', days: 20, next: 'finale_mondial' }, { p: 1, fx: { bonheur: -6, mondial: 'demi' }, r: 'Interception. Prolongations perdues.', days: 20 }] },
   ] },
 
   // ================= POLITIQUE =================

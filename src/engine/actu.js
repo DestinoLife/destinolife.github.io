@@ -5,7 +5,7 @@ import { addLog, registerFx, setCareer } from './core.js';
 import { anneeDe } from './epoque.js';
 import { soupcons, repPro, repPublic } from './fame.js';
 import { ANNEE_ACTUELLE, HISTOIRE } from '../data/epoques.js';
-import { PARTIS, CAPS, CANDIDATS, COMPETITIONS, TECHS, TENDANCES, SCANDALES } from '../data/actu.js';
+import { PARTIS, CAPS, POLITIQUES, CANDIDATS, COMPETITIONS, TECHS, TENDANCES, SCANDALES } from '../data/actu.js';
 
 const MAX_PAR_AN = 2;
 
@@ -48,6 +48,14 @@ export const loisirALaMode = (s, id) => tendanceDe(s)?.loisir === id || (ferveur
 export const bonusTech = (s, id) => ((s.actu?.tech || []).some((t) => TECHS.find((x) => x.id === t)?.ouvre.includes(id)) ? 0.08 : 0);
 /** Cap économique du pouvoir en place (fictif ou joueur) : relance, rigueur ou centre. */
 export const capPolitique = (s) => (auPouvoir(s) ? null : s.actu?.pres ? PARTIS[s.actu.pres.parti]?.cap : null);
+/** Programme fiscal du président en place (null avant la première élection fictive ou si le joueur gouverne). */
+export const politique = (s) => POLITIQUES[capPolitique(s)] || null;
+
+// Sportifs de haut niveau : appelés en équipe de France pour la Coupe du monde, ou aux Jeux olympiques
+export const bleu = (s) => s.carriere?.id === 'foot' && s.carriere.niveau >= 2 && s.stats.forme >= 70 && s.age <= 36 && !(s.justice?.prison > 0)
+  && ((s.foot?.selections || 0) > 0 || s.queue.includes('selection_nationale'));
+export const olympien = (s) => ['basket', 'boxe'].includes(s.carriere?.id) && s.carriere.niveau >= 2 && s.stats.forme >= 65 && s.age <= 36 && !(s.justice?.prison > 0);
+export const anneeMondial = (an) => an % 4 === 2;
 
 // ---------- Ce que l'année apporte ----------
 function presidentielle(s, an) {
@@ -58,7 +66,7 @@ function presidentielle(s, an) {
   const reelu = sortant && sortant.parti === parti && sortant.nom === nom;
   return {
     k: 'politique', txt: `Présidentielle : ${nom} (${PARTIS[parti].nom}) ${reelu ? 'est réélu' : 'l’emporte'}${g === 'f' ? (reelu ? 'e' : '') : ''} avec ${rnd(51, 58)} % des voix. ${CAPS[PARTIS[parti].cap]}`,
-    fx: () => { s.actu.pres = { nom, parti, g, depuis: an }; },
+    fx: () => { s.actu.pres = { nom, parti, g, depuis: an }; if (s.age >= 18) addLog(s, `Pour toi : ${POLITIQUES[PARTIS[parti].cap].court.toLowerCase()}.`); },
   };
 }
 
@@ -66,6 +74,9 @@ function competition(s, an) {
   const id = Object.keys(COMPETITIONS).find((k) => an >= COMPETITIONS[k].depart && (an - COMPETITIONS[k].depart) % 4 === 0);
   if (!id) return null;
   const C = COMPETITIONS[id], r = rnd(0, 999) / 1000;
+  // Le joueur en fait partie : c'est sa scène qui décide du résultat (effets 'mondial' et 'jo')
+  if (id === 'mondial' && bleu(s)) return { k: 'sport', perso: 1, txt: `${C.nom[0].toUpperCase()}${C.nom.slice(1)} commence. Tu es sur la liste de l’équipe de France.`, fx: () => { s.queue.push('coupe_du_monde'); } };
+  if (id === 'jo' && olympien(s)) return { k: 'sport', perso: 1, txt: 'Les Jeux olympiques commencent. Tu fais partie de la délégation française.', fx: () => { s.queue.push('actu_jo'); } };
   if (r < C.victoire) {
     return {
       k: 'sport', txt: id === 'jo' ? `La France termine dans le trio de tête des ${C.nom.replace('les ', '')} : une moisson historique de médailles d’or. Le sport amateur explose.` : `La France remporte ${C.nom} ! Le pays entier descend dans la rue.`,
@@ -142,7 +153,9 @@ export function actuTick(s) {
     if (s.actu.eco && s.actu.eco.an === an) prevues.push({ k: 'eco', txt: s.actu.eco.txt, fx: () => {} });
     if (an > ANNEE_ACTUELLE) {
       if ((an - 2027) % 5 === 0) prevues.push(presidentielle(s, an));
-      prevues.push(competition(s, an), technologie(s, an), scandale(s, an));
+      const comp = competition(s, an);
+      if (comp?.perso) prevues.unshift(comp); // ce qui concerne le joueur passe avant tout
+      prevues.push(comp?.perso ? null : comp, technologie(s, an), scandale(s, an));
     }
     prevues.push(tendance(s, an));
     for (const n of prevues.filter(Boolean).slice(0, MAX_PAR_AN)) { nouvelle(s, an, n.txt, n.k); n.fx(); }
@@ -172,6 +185,19 @@ registerFx('actu', (s, v) => {
   else if (v === 'quitte') setCareer(s, null);
 });
 registerFx('parier', (s, v) => { parier(s, v); });
+// Fin de la Coupe du monde ou des JO vécus par le joueur : la nouvelle suit ce qu'il a joué
+registerFx('mondial', (s, v) => {
+  const an = anneeDe(s);
+  if (an < COMPETITIONS.mondial.depart) return; // avant 2030, l'histoire du monde ne bouge pas
+  if (v === 'victoire') { s.actu.ferveur = { sport: 'foot', jusqua: an + 2 }; repPublic(s, 6); nouvelle(s, an, 'La France remporte la Coupe du monde ! Le pays entier descend dans la rue.', 'sport'); }
+  else if (v === 'finale') { repPublic(s, 2); nouvelle(s, an, 'La France perd la finale de la Coupe du monde aux tirs au but. Déception immense.', 'sport'); }
+  else nouvelle(s, an, 'La France sort de la Coupe du monde en demi-finale, au bout du suspense.', 'sport');
+});
+registerFx('jo', (s, v) => {
+  const an = anneeDe(s);
+  if (v === 'or') { repPublic(s, 5); marquer(s, an, `Médaille d’or olympique pour toi en ${an}.`); }
+  else if (v === 'argent') repPublic(s, 2);
+});
 
 /** Choix d'investir dans une technologie (scène actu_invest). */
 export function parier(s, part) {

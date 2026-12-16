@@ -73,4 +73,10 @@ Une étape à la fois, chacune testée, mesurée puis commitée. Pas de nouveau 
 | 6. Album par chapitres | Écran de fin : L'essentiel, Amours et famille, Réussites, Épreuves, Argent et entreprises, Scandales, Pouvoir, Le monde de ta vie (`s.actu.marquants`). Onglets en CSS pur. | Tient dans 1366 × 768 et sur mobile (captures sans fenêtre). |
 | 7. Validation | Anti-triche 67/67 ; simulation 0 avertissement ; scénarios 566, 0 problème ; entreprises OK ; build OK ; audits crime et carrières stables ; 30 sauvegardes d'avant la V1.9 reprises et validées. | — |
 
-Défauts connus : la présidentielle ne change que l'économie (pas encore les impôts ni les aides) ; la Coupe du monde n'a pas encore de lien avec la carrière d'un footballeur sélectionné ; les nouvelles scènes n'ont pas été jouées dans une vraie partie à l'écran, seulement par scripts et sur l'écran de fin.
+Corrigé après la sortie (v1.9.1) :
+- **Présidentielle** : chaque cap a un programme (`POLITIQUES` dans `src/data/actu.js`). Relance : impôt sur le revenu +12 % au-delà de 60 000 €/an, sociétés +12 %, fortune +50 %, aide de 1 800 €/an aux petits revenus, enfant 600 € moins cher. Rigueur : impôts −5 à −10 %, sociétés −12 %, fortune −50 %, plus d'aide, enfant 400 € plus cher. Centre : impôts inchangés, aide de 800 €. Visible au journal le jour de l'élection, dans l'app Actus (« Impôts et aides ») et dans le bilan annuel.
+- **Coupe du monde** : un footballeur appelé en équipe de France (Ligue 1 ou mieux, forme ≥ 70) vit la vraie Coupe du monde des années 2026, 2030, 2034… : demi-finale (`coupe_du_monde`), puis finale aux tirs au but (`finale_mondial`). Après 2030, la nouvelle du pays suit son match (victoire, finale perdue ou demi-finale). La convocation (`selection_nationale`) n'est plus une scène chaque année : la première seulement, les suivantes s'ajoutent sans bruit.
+- **Jeux olympiques** : un basketteur ou un boxeur de haut niveau dispute une finale olympique (`actu_jo`) : or, argent, ou argent avec blessure s'il force.
+- Mesure (script de test, 60 vies forcées en sportif de haut niveau jusqu'en 2030) : 15 à 19 footballeurs sur 30 vivent la Coupe du monde, la nouvelle de 2030 suit toujours leur match ; 18 sportifs sur 30 disputent les JO.
+
+Reste : les nouvelles scènes n'ont pas été jouées dans une vraie partie à l'écran, seulement par scripts et sur l'écran de fin.

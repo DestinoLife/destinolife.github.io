@@ -11,9 +11,17 @@ export const PARTIS = {
   nation: { nom: 'Mouvement pour la nation', cap: 'rigueur' },
 };
 export const CAPS = {
-  relance: 'Le nouveau gouvernement promet de relancer l’économie à coups d’investissements.',
-  rigueur: 'Le nouveau gouvernement annonce un budget de rigueur.',
-  centre: 'Le nouveau gouvernement promet la stabilité.',
+  relance: 'Le nouveau gouvernement promet de relancer l’économie : plus d’impôts pour les hauts revenus, plus d’aides pour les autres.',
+  rigueur: 'Le nouveau gouvernement annonce un budget de rigueur : baisses d’impôts, aides sociales rabotées.',
+  centre: 'Le nouveau gouvernement promet la stabilité : ni hausse d’impôts ni coupes dans les aides.',
+};
+// Ce que chaque cap change pour le joueur (moteur : politique() dans src/engine/actu.js, fiscalite et finances dans flow.js).
+// bas / haut : multiplicateur de l'impôt sur le revenu (haut au-delà de 60 000 €/an) ; aide : €/an aux petits revenus ;
+// enfant : écart du coût annuel d'un enfant (allocations familiales).
+export const POLITIQUES = {
+  relance: { bas: 1, haut: 1.12, societes: 1.12, fortune: 1.5, aide: 1800, enfant: -600, court: 'Hauts revenus et fortunes plus taxés, aides renforcées' },
+  rigueur: { bas: 0.95, haut: 0.9, societes: 0.88, fortune: 0.5, aide: 0, enfant: 400, court: 'Impôts en baisse, aides et allocations rabotées' },
+  centre: { bas: 1, haut: 1, societes: 1, fortune: 1, aide: 800, enfant: 0, court: 'Impôts stables, petites aides maintenues' },
 };
 export const CANDIDATS = {
   f: ['Hélène Marchal', 'Sonia Benali', 'Claire Dufresne', 'Nadia Ferrand', 'Agathe Morel', 'Leïla Garnier', 'Inès Royer'],
