@@ -59,4 +59,4 @@ En chemin, le script a trouvé un effet `arrest` mal formé, qui aurait planté 
 
 ## 3. Reste pour la V1.6
 
-- Mesurer à nouveau le tronc commun (31 % avant les intrigues) avec `nouveau-joueur.mjs` sur 400 vies.
+- Tronc commun remesuré le 16/12 (800 vies) : 29-30 % (passif), 26 % (curieux), contre 31 % avant les intrigues. Baisser le poids des récits courts (0,5 → 0,4) l'aggrave (30 %), baisser celui des 8 événements génériques les plus fréquents ne change rien : le tronc commun est structurel (jeunesse et jalons communs à toutes les vies). Pour passer sous 25 %, il faut du contenu propre à un mode de vie, pas des réglages de poids.
