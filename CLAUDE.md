@@ -54,6 +54,7 @@ Le coffre (`src/engine/hitman.js`) : toute action passe par `begin`/`end` ; les 
 - Métiers : `src/data/metiers.js` (gestes, but d'une vie, échelons ajoutés **à la fin** des grilles, titres au féminin), `src/data/metiers-evenements.js` (tirés par `metierTick`), moteur `src/engine/metiers.js` (`s.renoms`, prime +5 % par palier), section « Ton métier » `src/ui/metier.js`.
 - Tenues du moment (météo, dedans/dehors, mariage, deuil, nuit, sport) : `tenueDuMoment` dans `src/data/look.js`, dessin seulement. Planche : `node scripts/galerie-2d.mjs moments`.
 - Jeunesse : `src/data/scenarios/grandir.js` (0-17 ans, récits `gr_*_b/c` qui reviennent adulte), activités d'enfance à la fin de `src/data/activities.js`. Les activités hors de l'âge (plus d'un an avant) sont masquées, onglet Crime à partir de 11 ans.
+- Monde vivant (V1.9) : actualité fictive après 2026 dans `src/data/actu.js` + `src/engine/actu.js` (`s.actu`, `actuTick` chaque année, deux nouvelles au plus, chacune avec un effet de jeu), scènes `actu_*` dans `events12.js`, petites histoires d'activités `act_*` dans `events13.js` (`histoireActivite`). Mesure : `node scripts/audit-monde.mjs [N] [--actif]`.
 - Écran de fin `src/ui/fin.js` : album (`s.mem.photos`, pris à 6, 16, 25, 40, 60 et 80 ans), grands moments tirés du journal, image souvenir dessinée en local (canvas). Doit tenir dans 1366 × 768.
 
 ## Personnages 2D
