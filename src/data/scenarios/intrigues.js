@@ -8,9 +8,12 @@ const elu = (s) => job('politique')(s) && (s.carriere?.niveau ?? 0) >= 1;
 const president = (s) => s.pouvoir?.type === 'pays';
 const patron = (s) => job('entrepreneur')(s) || (s.business || []).length > 0;
 const sportif = job('foot', 'basket');
+const rappeur = job('rappeur');
+const acteur = job('acteur');
+const flic = job('police');
 const ombre = (s) => catJob(s) === 'crime' || st(s, 'crime') >= 22;
 // Face cachée : un choix illégal d'une intrigue, ou une vie dans le crime. Les proches peuvent la découvrir.
-const FACES = ['pol_dette', 'pol_marche', 'biz_maquille', 'foot_efface', 'ombre_sac'];
+const FACES = ['pol_dette', 'pol_marche', 'biz_maquille', 'foot_efface', 'ombre_sac', 'rap_argent', 'cine_silence', 'flic_indic'];
 const faceCachee = (s) => FACES.some((f) => s.flags[f]) || catJob(s) === 'crime' || st(s, 'crime') >= 45;
 const tenu = (s) => catJob(s) !== 'crime' && !(s.justice.recherche > 0);
 
@@ -105,6 +108,70 @@ export const INTRIGUES = [
     c('Lui offrir un toit quelques semaines', { karma: 8, bonheur: 4 }, '{Pil} repart avec un CV et un costume prêté.'),
     c('L’aider à trouver un travail', { karma: 6 }, 'Un ami d’un ami embauche. {Pil} tient bon.'),
     c('Fermer la porte', { bonheur: -3 }, 'Tu entends ses pas dans l’escalier, longtemps.'),
+  ]),
+
+  // ---------- Rap : l’argent du quartier ----------
+  E('rap_label', 'Musique', [17, 40], '{nomFil}, un grand du quartier, pose un sac sur la console du studio. « Ton album, je le finance. Clip, promo, tout. Tu me dois rien… presque rien. »', [
+    c('Prendre l’argent', { flag: 'rap_argent', money: 25000, notoriete: 6, karma: -6, seme: ['rap_clash', 1, 3] }, 'Le clip est tourné en hélicoptère. Personne ne demande d’où vient le budget.', illegal),
+    c('Refuser et sortir l’album seul', { karma: 5, seme: ['rap_seul', 1, 2] }, '« T’es sûr ? » {nomFil} reprend son sac. Tu enregistres dans ta chambre.'),
+  ], { si: rappeur, inconnu: true, w: 4 }),
+  suite('rap_clash', 'Musique', 'Un rappeur rival sort un morceau contre toi. Dernière phrase : « Ton label, c’est la drogue de {nomFil}. » Le quartier attend ta réponse.', [
+    x('Répondre en musique', S('art'), [{ notoriete: 10, bonheur: 5, seme: ['rap_descente', 1, 3] }, 'Ton morceau écrase le sien. Des millions d’écoutes.'], [{ notoriete: -3, seme: ['rap_descente', 1, 3] }, 'Ta réponse tombe à plat. Les commentaires sont cruels.']),
+    c('Laisser les gars de {nomFil} régler ça', { crime: 6, recherche: 1, karma: -12, flag: 'rap_reglement', seme: ['rap_descente', 1, 2] }, 'Le rival annule sa tournée. On ne sait pas pourquoi. Toi, si.', illegal),
+    c('Ignorer', { bonheur: -3, seme: ['rap_descente', 2, 4] }, 'Le silence passe pour de la peur. Tu t’en fiches. Presque.'),
+  ]),
+  suite('rap_descente', 'Musique', 'Six heures du matin : la police défonce la porte du studio de {nomFil}. Ton album a été payé avec l’argent du trafic, et les enquêteurs veulent t’entendre.', [
+    c('Tout raconter', { karma: 6, notoriete: -6, recherche: -1 }, 'Tu sors libre. Dans le quartier, certains ne te parlent plus.'),
+    x('Te taire', 0.5, [{ notoriete: 5, crime: 4 }, 'Faute de preuves, ils te relâchent. Ta street cred explose.'], [{ arrest: { motif: 'Blanchiment d’argent', peine: [1, 3] } }, 'Ils avaient les relevés bancaires. Garde à vue, puis procès.'], { h: 'Risqué' }),
+    c('Racheter tes droits pour tourner la page', { money: -40000, karma: 4 }, 'Tes morceaux t’appartiennent enfin. L’argent sale, tu l’as remboursé jusqu’au dernier euro.'),
+  ]),
+  suite('rap_seul', 'Musique', 'Ton album sort sans label ni budget. Le premier jour, 312 écoutes. Puis un morceau se met à tourner sur les réseaux.', [
+    x('Tout miser sur une tournée des petites salles', S('charisme'), [{ notoriete: 12, money: 15000, bonheur: 8 }, 'Salles pleines, merch épuisé. Personne ne t’a rien prêté.'], [{ money: -6000, bonheur: -4 }, 'Trois dates annulées. Tu rentres plus pauvre, mais libre.']),
+    c('Signer avec une major honnête', { money: 30000, notoriete: 6, bonheur: -2 }, 'Contrat propre, mais ils veulent un refrain plus « radio ».'),
+  ]),
+
+  // ---------- Cinéma : le silence du plateau ----------
+  E('cine_role', 'Cinéma', [18, 55], '{nomFil}, producteur que tout le monde craint, te propose le rôle de ta vie. « Une seule règle sur mes tournages : ce qui se passe sur le plateau reste sur le plateau. »', [
+    c('Accepter', { notoriete: 6, money: 20000, seme: ['cine_accident', 1, 2] }, 'Premier jour de tournage. Tout le monde baisse la voix quand {nomFil} passe.'),
+    c('Refuser', { bonheur: -3, karma: 2, seme: ['cine_temoins', 4, 7] }, 'Tu regardes le film sortir sans toi. Il fait un carton.'),
+  ], { si: acteur, inconnu: true, w: 4 }),
+  suite('cine_accident', 'Cinéma', 'Une cascade tourne mal : le cascadeur ne remarchera peut-être jamais. {nomFil} réunit l’équipe. « Il a improvisé. C’est sa faute. Vous signez tous, ou vous ne travaillerez plus jamais. »', [
+    c('Signer la déclaration', { flag: 'cine_silence', money: 30000, karma: -15, notoriete: 4, seme: ['cine_proces', 2, 4] }, 'Ta main tremble. Le film sortira à temps.', illegal),
+    c('Refuser et dire ce que tu as vu', { karma: 12, notoriete: -5, seme: ['cine_proces', 2, 4] }, 'Tu es le seul à ne pas signer. Ton téléphone sonne moins.'),
+  ]),
+  suite('cine_proces', 'Cinéma', 'La famille du cascadeur attaque la production. Leur avocate veut savoir pourquoi toute l’équipe a signé la même phrase, au mot près.', [
+    c('Témoigner contre {nomFil}', { karma: 10, notoriete: 3, seme: ['cine_ceremonie', 1, 3] }, 'L’audience est retransmise partout. {nomFil} ne te quitte pas des yeux.'),
+    c('Maintenir ta version', { karma: -8, seme: ['cine_ceremonie', 1, 3] }, '« Je n’ai rien vu. » Tu le répètes si bien que tu finis par presque y croire.', { si: (s) => s.flags.cine_silence, h: 'Illégal · faux témoignage' }),
+    c('Payer la famille en secret', { money: -50000, karma: 3, seme: ['cine_ceremonie', 1, 3] }, 'Un virement sans nom. Ça ne répare rien, mais ça paie la rééducation.'),
+  ]),
+  suite('cine_ceremonie', 'Cinéma', 'Tu es nommé{e} pour le grand prix d’interprétation. Devant le tapis rouge, le cascadeur t’attend dans son fauteuil.', [
+    c('Lui parler devant les caméras', { karma: 8, notoriete: 6, bonheur: 4 }, 'Tu dis la vérité en direct. Ton discours est plus commenté que le prix.'),
+    c('Passer sans le regarder', { karma: -6, bonheur: -6 }, 'Tu souris aux photographes. Tu n’entends plus rien de la soirée.'),
+    x('Lui dédier ton prix', 0.4, [{ notoriete: 10, karma: 6, bonheur: 10 }, 'Tu gagnes. Tu descends de scène pour lui tendre la statuette.'], [{ bonheur: -2, karma: 4 }, 'Tu ne gagnes pas. Tu vas quand même t’asseoir à côté de lui.']),
+  ]),
+  suite('cine_temoins', 'Cinéma', 'Des actrices et des techniciens accusent {nomFil} : menaces, accidents étouffés, carrières brisées. Une journaliste te demande pourquoi, toi, tu avais refusé ce rôle.', [
+    c('Raconter ta rencontre avec {nomFil}', { karma: 8, notoriete: 6 }, 'Ton témoignage confirme les autres. {nomFil} est écarté de tous ses films.'),
+    c('Ne pas t’en mêler', { bonheur: -2 }, 'D’autres parlent à ta place. Tu te demandes si tu aurais dû.'),
+  ]),
+
+  // ---------- Police : l’indic ----------
+  E('flic_indic', 'Police', [21, 55], '{nomFil}, petit dealer de ton secteur, te glisse un nom : celui d’un gros trafiquant. « Je t’en donne d’autres. Toi, tu oublies mon coin de rue. »', [
+    c('Accepter le marché', { flag: 'flic_indic', perf: 10, karma: -8, seme: ['flic_igpn', 2, 4] }, 'Trois belles affaires en six mois. Ton chef parle de toi pour une promotion.', illegal),
+    c('L’arrêter quand même', { perf: 3, karma: 4, seme: ['flic_menace', 1, 3] }, 'Menottes. {nomFil} te regarde. « Tu vas le regretter. »'),
+  ], { si: flic, inconnu: true, w: 4 }),
+  suite('flic_igpn', 'Police', 'L’IGPN, la police des polices, te convoque. Sur leur table : tes relevés téléphoniques, avec cent appels vers {nomFil}.', [
+    c('Tout avouer', { perf: -15, karma: 8, jobLvl: -1 }, 'Rétrogradé{e}, mais pas révoqué{e}. Ton chef ne te regarde plus pareil.'),
+    x('Le faire passer pour un simple indic déclaré', S('intel'), [{ perf: 5 }, 'Tu sors un vieux formulaire antidaté. Ça passe.'], [{ casier: 'Corruption', perf: -30, unflag: 'flic_indic' }, 'Le formulaire est faux, et ils le savent. Suspension, puis procès.'], { h: 'Illégal · faux document' }),
+    c('Tout mettre sur le dos de {nomFil}', { karma: -10, seme: ['flic_vengeance', 1, 3] }, '{nomFil} tombe pour vingt ans. Toi, on te laisse tranquille.'),
+  ]),
+  suite('flic_menace', 'Police', 'Sorti de prison, {nomFil} s’est assis sur un banc devant chez toi. Il ne dit rien. Il regarde tes fenêtres.', [
+    c('Prévenir ta hiérarchie', { karma: 3, bonheur: -3 }, 'Une patrouille passe deux fois par nuit. Tu dors mal quand même.'),
+    c('Aller lui parler, seul{e}', { bonheur: -4, karma: 4 }, '« J’ai fait mon travail. » Il hausse les épaules et s’en va. Il ne revient plus.'),
+    c('Lui faire peur avec tes collègues', { karma: -10, crime: 3 }, 'Un contrôle musclé, sans témoin. Il a compris. Tu n’en es pas fier{e}.', illegal),
+  ]),
+  suite('flic_vengeance', 'Police', 'Depuis sa cellule, {nomFil} a écrit à un journal. Il raconte tout : les rendez-vous, les noms, l’argent.', [
+    c('Démissionner avant le scandale', { job: null, karma: 4, bonheur: -8 }, 'Tu rends ta carte et ton arme. Tu rentres chez toi à pied.'),
+    x('Nier en bloc', 0.45, [{ perf: -5 }, 'Parole d’un trafiquant contre celle d’un policier. Tu t’en sors.'], [{ casier: 'Corruption', perf: -30, bonheur: -10 }, 'Un collègue confirme sa version. Révocation.']),
   ]),
 
   // ---------- 5. Les proches découvrent la face cachée ----------

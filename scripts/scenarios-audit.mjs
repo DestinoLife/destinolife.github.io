@@ -27,6 +27,7 @@ const verifFx = (id, fx) => {
   if (!fx || typeof fx === 'function') return;
   for (const [k, v] of Object.entries(fx)) {
     if (!cles.has(k)) pb(id, `effet inconnu « ${k} »`);
+    if (k === 'arrest' && !(typeof v?.motif === 'string' && Array.isArray(v.peine))) pb(id, 'arrest attend { motif, peine: [min, max] }');
     if (k === 'job' && v && !CAREERS[v]) pb(id, `métier inconnu « ${v} »`);
     if (k === 'comp') for (const c of Object.keys(v)) if (!SKILLS[c]) pb(id, `compétence inconnue « ${c} »`);
   }

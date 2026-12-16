@@ -36,6 +36,16 @@ Chaque intrigue a une branche honnête et une branche sombre. Les deux sont joua
 | Entreprise | 70 % | 25 % |
 | Crime | 82 % | 8 % |
 
+## 2 ter. Fait : rap, cinéma, police
+
+| Intrigue | Départ | Étapes | Commencée | 3 étapes ou plus |
+|---|---|---|---|---|
+| **L'argent du quartier** (rap) | Un grand du quartier finance l'album | clash avec un rival (répondre en musique ou « laisser régler »), descente de police au studio, ou album sans label si tu refuses | 40 % | 25 % |
+| **Le silence du plateau** (cinéma) | Le rôle de ta vie chez un producteur redouté | accident de cascade et fausse déclaration, procès, cérémonie face au cascadeur ; si tu refuses, les témoins parlent des années plus tard | 43 % | 17 % |
+| **L'indic** (police) | Un dealer donne des noms contre ton silence | IGPN, ou vengeance du dealer depuis sa cellule ; si tu l'arrêtes, il t'attend à sa sortie | 47 % | 10 % |
+
+En chemin, le script a trouvé un effet `arrest` mal formé, qui aurait planté pendant une partie. `scenarios-audit.mjs` vérifie maintenant sa forme.
+
 ## 2 bis. Fait : proches et dérive autoritaire
 
 - **Face cachée** : un choix illégal d'une intrigue laisse une trace (`pol_dette`, `pol_marche`, `biz_maquille`, `foot_efface`, `ombre_sac`), tout comme un métier criminel ou une stat crime d'au moins 45.
@@ -49,4 +59,4 @@ Chaque intrigue a une branche honnête et une branche sombre. Les deux sont joua
 
 ## 3. Reste pour la V1.6
 
-- Des intrigues de plus par destin (rap, cinéma, police), pour baisser le tronc commun, encore à 31 %.
+- Mesurer à nouveau le tronc commun (31 % avant les intrigues) avec `nouveau-joueur.mjs` sur 400 vies.
