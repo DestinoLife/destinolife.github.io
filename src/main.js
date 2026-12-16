@@ -861,7 +861,8 @@ function handle0(a, v, el) {
       // V1.5 : « Vivre ce destin » ouvre la création réglée pour ce rêve (tout reste modifiable)
       const d = DESTINS[v];
       if (!d?.cfg) return;
-      C = { ...baseConfig(el.dataset.g === 'f' ? 'f' : 'h'), ...d.cfg, reve: v };
+      // Un destin sans talent particulier (médecin, police, président…) part avec « Aucun » : pas de talent à choisir pour commencer
+      C = { ...baseConfig(el.dataset.g === 'f' ? 'f' : 'h'), talent: 'aucun', ...d.cfg, reve: v };
       ed = { rub: 'silhouette', fam: null, piece: 'style', age: 24 };
       cTab = 'identite';
       screen = 'creator';
