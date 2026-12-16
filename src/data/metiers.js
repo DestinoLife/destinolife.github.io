@@ -161,3 +161,39 @@ const FEM = {
   Consultant: 'Consultante', Producteur: 'Productrice', Réalisateur: 'Réalisatrice', indépendant: 'indépendante',
 };
 export const feminin = (t) => t.split(' ').map((m) => FEM[m] || m).join(' ');
+
+// V1.8 : entourage des grandes carrières. Deux personnes du métier (lien collègue + rôle) qui reviennent dans les scènes
+// de scenarios/carrieres.js et se souviennent de tes choix. Rôle : [nom au masculin, nom au féminin].
+export const ROLES = {
+  coach: ['entraîneur', 'entraîneure'], coequipier: ['coéquipier', 'coéquipière'], rival: ['rival', 'rivale'],
+  dircab: ['directeur de cabinet', 'directrice de cabinet'], associe: ['associé', 'associée'], producteur: ['producteur', 'productrice'],
+  cineaste: ['réalisateur fétiche', 'réalisatrice fétiche'], prodige: ['joueur prodige', 'joueuse prodige'],
+  president: ['président de club', 'présidente de club'], protege: ['protégé', 'protégée'], muse: ['acteur fétiche', 'actrice fétiche'],
+};
+// Par carrière : [rôle, écart d'âge [min, max], affection de départ, supérieur, même genre que toi (sport)]
+export const ENTOURAGE = {
+  foot: [['coach', [12, 25], 50, 1], ['coequipier', [-2, 3], 62, 0, 1]],
+  basket: [['coach', [12, 25], 50, 1], ['coequipier', [-2, 3], 62, 0, 1]],
+  boxe: [['coach', [15, 30], 60, 1], ['rival', [-3, 3], 35, 0, 1]],
+  politique: [['dircab', [-8, 6], 60], ['rival', [-5, 10], 30]],
+  entrepreneur: [['associe', [-4, 6], 65]],
+  rappeur: [['producteur', [-2, 6], 65], ['rival', [-3, 3], 30]],
+  acteur: [['cineaste', [8, 25], 58], ['rival', [-3, 4], 40]],
+  entraineur: [['prodige', [-18, -14], 55], ['president', [10, 25], 45, 1]],
+  producteur: [['protege', [-14, -6], 60]],
+  realisateur: [['muse', [-15, 0], 55]],
+};
+const voyelle = (t) => /^[aeéèêiîoôuh]/i.test(t);
+/** « ton entraîneure », « ta rivale », « ton ancien coéquipier » : un rôle avec son déterminant. */
+export const roleBas = (r) => {
+  const n = ROLES[r.role]?.[r.genre === 'f' ? 1 : 0];
+  if (!n) return null;
+  if (r.lien === 'excollegue') return `${r.genre === 'f' ? 'ton ancienne' : 'ton ancien'} ${n}`;
+  return `${r.genre === 'f' && !voyelle(n) ? 'ta' : 'ton'} ${n}`;
+};
+/** « Entraîneure », « Ancien rival » : le rôle comme titre de fiche. */
+export const roleNom = (r) => {
+  const n = ROLES[r.role]?.[r.genre === 'f' ? 1 : 0];
+  if (!n) return null;
+  return r.lien === 'excollegue' ? `${r.genre === 'f' ? 'Ancienne' : 'Ancien'} ${n}` : n[0].toUpperCase() + n.slice(1);
+};

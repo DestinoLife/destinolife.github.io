@@ -76,7 +76,7 @@ function competences(s) {
   if (k && (!Number.isFinite(k.mult) || k.mult < 0.5 || k.mult > 1.8)) warns.push(`Multiplicateur de salaire hors bornes : ${k.mult}`);
   const col = s.relations.filter((r) => r.lien === 'collegue');
   if (col.length > 2) warns.push(`Trop de collègues actuels : ${col.length}`);
-  if (col.length && !k?.emp) warns.push('Collègues sans employeur');
+  if (col.some((r) => !r.role) && !k?.emp) warns.push('Collègues sans employeur'); // V1.8 : l'entourage d'une grande carrière (rôle) n'a pas d'employeur
   if (k?.voie) v12.voies[k.voie] = (v12.voies[k.voie] || 0) + 1;
   if (k && METIER_REQUIS[k.id]) v12.metiersRequis[k.id] = (v12.metiersRequis[k.id] || 0) + 1;
   v12.collegues = Math.max(v12.collegues, s.relations.filter((r) => r.lien === 'excollegue').length);

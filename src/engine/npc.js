@@ -6,6 +6,7 @@ import { addLog, apply, newPerson, registerFx, setCareer, jobTitle, titreMetier,
 import { CAREERS, canApply } from '../data/careers.js';
 import { nameFor, surnameFor, MILIEUX } from '../data/identity.js';
 import { randomLook, childLook } from '../data/look.js';
+import { roleBas } from '../data/metiers.js';
 import { DESTINS } from '../data/world2.js';
 import { PNJ_TRAITS, PNJ_JOBS, MILIEU_FORTUNE, AUTONOMES, FORTUNE, FORTUNE_F } from '../data/npc.js';
 import { patrimoine } from './economy.js';
@@ -401,6 +402,7 @@ const LIEN_BAS = {
   ex: ['ton ex', 'ton ex'], grandparent: ['ton grand-père', 'ta grand-mère'], conjoint: ['ton mari', 'ta femme'], partenaire: ['ton copain', 'ta copine'],
 };
 export const lienNomBas = (r) => {
+  if (r.role && roleBas(r)) return roleBas(r);
   const v = LIEN_BAS[r.lien];
   return !v ? 'un proche' : typeof v === 'string' ? v : v[fem(r) ? 1 : 0];
 };

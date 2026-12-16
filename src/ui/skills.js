@@ -4,6 +4,7 @@ import { niveau, xpDe } from '../engine/skills.js';
 import { DOMAINES, SKILLS, SEUILS, NIVEAUX, FILIERES, TAILLES, CULTURES, VOIES, FORMATION, METIER_REQUIS } from '../data/skills.js';
 import { CAREERS, DIPLOME_NOM } from '../data/careers.js';
 import { estEnt } from '../engine/fame.js';
+import { roleNom } from '../data/metiers.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -16,7 +17,7 @@ export function emploiHTML(S) {
   if (e) rows.push(['Employeur', `${esc(e.nom)} · ${TAILLES[e.taille]?.nom || ''}`], ['Ambiance', `${CULTURES[e.culture]?.nom || ''} · santé ${e.sante < 30 ? '<span style="color:var(--bad)">fragile</span>' : e.sante < 55 ? 'moyenne' : 'bonne'}`]);
   if (k.voie) rows.push(['Voie', VOIES[k.voie].nom]);
   if ((k.mult || 1) !== 1 && !estEnt(S)) rows.push(['Contrat', `${k.mult > 1 ? '+' : ''}${Math.round((k.mult - 1) * 100)} % sur la grille`]);
-  if (col.length) rows.push(['Collègues', col.map((r) => `${esc(r.prenom)}${r.chef ? ' (supérieur' + (r.genre === 'f' ? 'e' : '') + ')' : ''}`).join(', ')]);
+  if (col.length) rows.push([col.some((r) => r.role) ? 'Entourage' : 'Collègues', col.map((r) => `${esc(r.prenom)}${r.role ? ` (${esc(roleNom(r).toLowerCase())})` : r.chef ? ' (supérieur' + (r.genre === 'f' ? 'e' : '') + ')' : ''}`).join(', ')]);
   return rows.length ? `<dl class="kv job-extra">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>` : '';
 }
 

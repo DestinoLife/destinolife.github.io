@@ -63,3 +63,24 @@ Critères d'acceptation : médiane de sortie des sportifs au-delà de 28 ans, au
 | Cinéma | 7 → 13 | 26 → 31 ans | 2 → 5 % | reconversion (réalisation, médias) |
 
 Reste de l'étape 1 : les sportifs blessés tôt partent encore avant 30 ans dans un peu plus de la moitié des vies au hasard (le joueur au hasard choisit « Revenir trop vite » une fois sur deux) ; la boxe reste pauvre en scènes (étape 3).
+
+### Étape 2 · Personnages récurrents
+
+- `ENTOURAGE` et `ROLES` (`data/metiers.js`) : la première année dans une grande carrière, `entourage()` (`engine/metiers.js`) fait entrer deux personnes du métier dans ta vie (lien collègue + rôle), une seule fois par carrière. Elles deviennent d'anciens collègues quand tu changes de métier.
+
+  | Carrière | Entourage |
+  |---|---|
+  | Football, basket | entraîneur, coéquipier (même genre) |
+  | Boxe | entraîneur, rival (même genre) |
+  | Politique | directeur de cabinet, rival |
+  | Entreprise | associé |
+  | Rap | producteur, rival |
+  | Cinéma | réalisateur fétiche, rival |
+  | Entraîneur | joueur prodige, président de club |
+  | Producteur | protégé |
+  | Réalisateur | acteur fétiche |
+
+- Les fiches et le texte des scènes nomment le rôle (« ton entraîneure », « ta rivale », « ton ancien coéquipier ») ; la section du métier liste l'« Entourage ».
+- 24 scènes (`scenarios/carrieres.js`) : chaque choix laisse un souvenir et un sentiment (admiration, rancune, jalousie) ; les scènes suivantes en dépendent (le brassard n'est proposé que si l'entraîneur t'apprécie, la revanche que si le rival t'en veut, la visite à l'hôpital efface la rancune).
+- Mesure (`audit-carrieres.mjs 100 --assidu`) : chaque scène d'entourage est vue dans 16 à 42 % des vies du métier. Scènes propres : boxe 2 → 13, cinéma 8 → 14, football 8 → 22, entraîneur 0 → 6, producteur 0 → 5, réalisateur 0 → 5.
+- La simulation accepte des collègues sans employeur quand ils ont un rôle.

@@ -1,7 +1,7 @@
 // Vie de métier : renom par carrière (s.renoms), gestes propres au métier, événements et consécration.
 import { chance, clamp, pick, rnd } from './rng.js';
-import { addLog, career, registerFx } from './core.js';
-import { METIERS } from '../data/metiers.js';
+import { addLog, career, registerFx, newPerson } from './core.js';
+import { METIERS, ENTOURAGE } from '../data/metiers.js';
 import { EVENTS_METIER } from '../data/metiers-evenements.js';
 
 const CRIME = (s) => career(s)?.cat === 'crime';
@@ -32,10 +32,24 @@ export function faireGeste(s, g) {
   return { fx, r: bon ? g.r : g.rko, good: bon };
 }
 
+/** V1.8 : la première année dans une grande carrière, son entourage entre dans ta vie (une seule fois par carrière). */
+export function entourage(s) {
+  const k = s.carriere, L = ENTOURAGE[k?.id];
+  if (!L || k.ento) return;
+  k.ento = 1;
+  for (const [role, [a, b], rel, chef, meme] of L) {
+    const r = newPerson(s, 'collegue', { age: Math.max(16, s.age + rnd(a, b)), rel: rnd(rel - 8, rel + 8), ...(meme && { genre: s.id.genre === 'f' ? 'f' : 'h' }) });
+    r.role = role;
+    if (chef) r.chef = true;
+    s.relations.push(r);
+  }
+}
+
 /** Chaque année dans le métier : l'ancienneté construit le nom, le métier apporte ses propres histoires. */
 export function metierTick(s) {
   const k = s.carriere;
   if (!k || !METIERS[k.id] || s.justice.prison > 0) return;
+  entourage(s);
   gagnerRenom(s, clamp((k.perf - 50) / 20, -1.5, 1.5) + Math.min(0.8, k.niveau * 0.2));
   const legende = CRIME(s) ? 'mt_legende_rue' : 'mt_legende';
   if (renom(s) >= 99 && !(s.mem?.legendes || []).includes(k.id)) {

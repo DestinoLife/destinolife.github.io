@@ -1,6 +1,6 @@
 import { rnd, pick, chance, clamp, euros, ans } from './rng.js';
 import { CAREERS, dipRank } from '../data/careers.js';
-import { feminin } from '../data/metiers.js';
+import { feminin, roleNom } from '../data/metiers.js';
 import { nameFor, surnameFor, MILIEUX } from '../data/identity.js';
 import { randomLook, childLook } from '../data/look.js';
 import { LIENS_V10 } from '../data/npc.js';
@@ -36,7 +36,7 @@ export const LIENS = {
   mere: ['Mère', 'Mère'], pere: ['Père', 'Père'], fratrie: ['Frère', 'Sœur'], ami: ['Ami', 'Amie'],
   partenaire: ['Copain', 'Copine'], conjoint: ['Mari', 'Femme'], enfant: ['Fils', 'Fille'], ex: ['Ex', 'Ex'], ...LIENS_V10,
 };
-export const lienNom = (r) => (LIENS[r.lien] || ['Proche', 'Proche'])[r.genre === 'f' ? 1 : 0];
+export const lienNom = (r) => (r.role && roleNom(r)) || (LIENS[r.lien] || ['Proche', 'Proche'])[r.genre === 'f' ? 1 : 0];
 
 function uniqueName(s, origine, genre) {
   const used = new Set([s.id.prenom, ...s.relations.map((r) => r.prenom)]);
