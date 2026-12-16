@@ -2,6 +2,7 @@
 // Ta réponse (reconnaître, nier, contre-attaquer, te retirer) décide de la suite : enquête, rival, couple,
 // retour, rédemption. Tes proches s'en souviennent (effet memoire). Le même personnage ({nomFil}) suit l'affaire.
 import { E, c, x, suite, job, S, conj } from './outils.js';
+import { pick } from '../../engine/rng.js';
 import { estEnt } from '../../engine/fame.js';
 
 const libre = (s) => s.justice.prison === 0 && !s.cavale;
@@ -24,6 +25,32 @@ const reponses = (perte = {}) => [
 const avecAffaire = (ev) => {
   const pre = ev.pre;
   ev.pre = (s) => { pre?.(s); s.tmp.affaire = AFFAIRES[Math.floor(s.age % AFFAIRES.length)]; };
+  return ev;
+};
+
+// Mémoire du monde : proches qui gardent un souvenir fort d'au moins deux ans, pas encore évoqué
+const PROCHES_MEM = ['mere', 'pere', 'conjoint', 'partenaire', 'enfant', 'ami', 'fratrie'];
+// Seuls les souvenirs qui s'adressent à toi (« Tu as… ») peuvent être cités
+const vieux = (s, r, f) => (r.souv || []).filter((m) => !m.dit && s.age - m.a >= 2 && /^Tu\b/.test(m.t) && f(m));
+const prochesAvec = (s, f) => s.relations.filter((r) => r.vivant && PROCHES_MEM.includes(r.lien) && (r.lien !== 'enfant' || r.age >= 12) && vieux(s, r, f).length);
+// Le souvenir cité est marqué « dit » : il ne revient pas deux fois
+const avecSouvenir = (ev, f) => {
+  const pre = ev.pre;
+  ev.pre = (s) => {
+    pre?.(s);
+    const r = s.relations.find((x) => x.id === s.tmp.pnjId);
+    const m = r && pick(vieux(s, r, f).length ? vieux(s, r, f) : (r.souv || []).filter((y) => f(y) && !y.dit));
+    if (!m) return;
+    m.dit = 1;
+    Object.assign(s.tmp, { souvTxt: m.t, ecart: Math.max(1, s.age - m.a) });
+  };
+  return ev;
+};
+
+// L'enfant ne pose la question qu'une fois
+const avecQuestion = (ev) => {
+  const pre = ev.pre;
+  ev.pre = (s) => { pre?.(s); const r = s.relations.find((x) => x.id === s.tmp.pnjId); if (r) r.question = 1; };
   return ev;
 };
 
@@ -80,4 +107,22 @@ export const IMAGE = [
     c('T’engager pour une cause', { money: -5000, repPublic: 8, karma: 8, bonheur: 5 }, 'Tu prêtes ton nom à une association. Cette fois, on parle de toi pour une bonne raison.'),
     c('Refuser : la page est tournée', { bonheur: 3 }, 'Tu n’as plus rien à prouver à personne.'),
   ]),
+
+  // ---------- Mémoire du monde : les proches reparlent de ce qu'ils ont retenu ----------
+  avecSouvenir(E('mem_rancune', 'Famille', [14, 99], '{pnj} ({plien}) ressort une histoire d’il y a {ecart} ans : « {souvTxt} » Visiblement, ça ne passe toujours pas.', [
+    c('T’excuser, enfin', { pnj: { rel: 10, souv: 'Tu as fini par t’excuser pour une vieille blessure.', w: 2 }, karma: 2 }, '{Pil} ne dit rien pendant un long moment. Puis {pil} hoche la tête. Quelque chose se dénoue.'),
+    x('T’expliquer', S('charisme'), [{ pnj: { rel: 4 } }, '{Pil} t’écoute jusqu’au bout. {Pil} ne t’a pas pardonné, mais {pil} comprend mieux.'],
+      [{ pnj: { rel: -8, souv: 'Tu n’as jamais reconnu tes torts.', w: -1 } }, 'Tu t’enfonces. « Tu n’as pas changé. » La porte claque.']),
+    c('Changer de sujet', { pnj: { rel: -4 } }, 'Tu parles d’autre chose. {Pil} n’insiste pas, mais ça reviendra.'),
+  ], { qui: (s) => prochesAvec(s, (m) => m.w <= -2), multi: true, w: 1 }), (m) => m.w <= -2),
+  avecSouvenir(E('mem_fierte', 'Famille', [14, 99], '{pnj} ({plien}) te regarde un moment. « Tu sais ce que je n’oublierai jamais ? » Et {pil} raconte, {ecart} ans après : « {souvTxt} »', [
+    c('Serrer {ple} dans tes bras', { pnj: { rel: 6 }, bonheur: 6 }, 'Vous restez comme ça un moment. Il y a des choses qu’on ne se dit pas assez.'),
+    c('En rire, gêné{e}', { pnj: { rel: 3 }, bonheur: 3 }, 'Tu fais une blague pour cacher l’émotion. {Pil} n’est pas dupe.'),
+  ], { qui: (s) => prochesAvec(s, (m) => m.w >= 2), multi: true, w: 1 }), (m) => m.w >= 2),
+  avecQuestion(E('mem_enfant_question', 'Famille', [30, 99], '{pnj}, {page} ans, a tapé ton nom sur Internet. {Pil} te tend son téléphone : un vieil article sur toi. « C’est vrai, ça ? »', [
+    c('Tout lui raconter', { pnj: { rel: 6, souv: 'Tu lui as tout raconté, sans mentir.', w: 2 }, karma: 2 }, 'Tu racontes tout, même ce qui ne te donne pas le beau rôle. {Pil} écoute sans rien dire.'),
+    x('Minimiser', 0.5, [{}, '« Les journalistes exagèrent toujours. » {Pil} a l’air de te croire.'],
+      [{ pnj: { rel: -8, souv: 'Tu lui as menti, et {pil} l’a découvert.', w: -2 } }, '{Pil} a lu la suite de l’article. Il dit le contraire de ce que tu viens d’affirmer.']),
+    c('« Ce ne sont pas tes affaires »', { pnj: { rel: -6 } }, '{Pil} repart dans sa chambre. La question restera entre vous.'),
+  ], { qui: (s) => (s.flags.img_affaire ? s.relations.filter((r) => r.vivant && r.lien === 'enfant' && r.age >= 12 && !r.question) : []), w: 2 })),
 ];

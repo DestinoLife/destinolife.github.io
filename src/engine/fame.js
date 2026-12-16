@@ -75,7 +75,9 @@ function appliquerContrat(s) {
 export function offreContrat(s, saut = 0) {
   const id = s.carriere.id, E = EMPLOYEURS_ENT[id], ag = agentDe(s);
   const niv = Math.min(CAREERS[id].niveaux.length - 1, s.carriere.niveau + saut);
-  const mult = r2(clamp(0.82 + repMilieu(s) / 220 + (ag?.bonus || 0) + saut * 0.12 + (rand() - 0.5) * 0.22, 0.6, 1.8));
+  // V1.7 : un label ou un studio regarde aussi ton image publique ; un club, un peu
+  const image = ((s.rep?.public ?? 50) - 50) / (estSportif(s) ? 800 : 400);
+  const mult = r2(clamp(0.82 + repMilieu(s) / 220 + image + (ag?.bonus || 0) + saut * 0.12 + (rand() - 0.5) * 0.22, 0.6, 1.8));
   const duree = estSportif(s) ? rnd(2, 5) : rnd(2, 3);
   const nom = E.liste[Math.min(niv, E.liste.length - 1)][0];
   const brut = Math.round(CAREERS[id].niveaux[niv][1] * mult * 12);
@@ -154,7 +156,7 @@ function saison(s) {
   const sport = estSportif(s);
   const score = sport
     ? (s.stats.forme / 100) * 0.4 + (k.perf / 100) * 0.25 + (repMilieu(s) / 100) * 0.2 + rand() * 0.35
-    : (s.stats.notoriete / 100) * 0.25 + ((s.stats.art || 0) / 100) * 0.15 + (repMilieu(s) / 100) * 0.2 + (k.niveau / Math.max(1, CAREERS[id].niveaux.length - 1)) * 0.12 + (s.annee?.sons || s.annee?.posts ? 0.08 : 0) + rand() * 0.35;
+    : (s.stats.notoriete / 100) * 0.25 + ((s.stats.art || 0) / 100) * 0.15 + (repMilieu(s) / 100) * 0.2 + ((s.rep.public - 50) / 100) * 0.15 + (k.niveau / Math.max(1, CAREERS[id].niveaux.length - 1)) * 0.12 + (s.annee?.sons || s.annee?.posts ? 0.08 : 0) + rand() * 0.35;
   const i = Math.min(C.trophees.length - 1, Math.round((k.niveau / Math.max(1, max)) * (C.trophees.length - 1)));
   const titre = C.trophees[i];
   if (score > 0.78) {
@@ -305,9 +307,11 @@ registerFx('repPro', (s, v) => repPro(s, v));
 const PROCHES = ['mere', 'pere', 'conjoint', 'partenaire', 'enfant', 'ami', 'fratrie'];
 registerFx('memoire', (s, v) => {
   const txt = tpl(v.t, s), w = v.w || 0;
+  if (w < 0) s.flags.img_affaire = 1; // une affaire publique : tes enfants la retrouveront un jour en ligne
   for (const r of s.relations) {
     if (!r.vivant || !PROCHES.includes(r.lien) || (r.lien === 'enfant' && r.age < 10) || (r.lien === 'ami' && r.rel < 50)) continue;
     souvenir(s, r, txt, w);
+    r.souv.at(-1).m = 1; // souvenir public (scandale, aveu…) : un enfant peut le retrouver en ligne
     if (w) ressent(r, w < 0 ? 'ranc' : 'adm', Math.abs(w) * 4);
   }
 });

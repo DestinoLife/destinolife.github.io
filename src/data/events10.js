@@ -2,7 +2,7 @@
 // finales et cérémonies, reconversions. Déclenchés par fameTick (w: 0, jamais tirés au hasard).
 import { CAREERS } from './careers.js';
 import { RECONVERSIONS } from './fame.js';
-import { estEnt, estSportif, exposer } from '../engine/fame.js';
+import { estEnt, estSportif, exposer, repMilieu } from '../engine/fame.js';
 
 const libre = (s) => s.justice.prison === 0 && !s.cavale;
 const agent = (s) => !!s.ent?.agent;
@@ -49,12 +49,12 @@ export const EVENTS10 = [
     ] },
   { id: 'ceremonie', cat: 'Cérémonie', major: 1, w: 0, cond: (s) => estEnt(s) && !estSportif(s) && !!s.ent?.trophee && libre(s), pre: exposer,
     txt: 'Tu es nommé{e} : {trophee}. Le soir de la cérémonie, ton cœur bat fort quand on ouvre l’enveloppe.', ch: [
-      { t: 'Préparer un discours engagé', out: [
-        { p: 0.45, fx: { trophee: 1, repPublic: 4, bonheur: 12 }, r: 'Tu gagnes ! Ton discours fait réagir tout le pays.' },
+      { t: 'Préparer un discours engagé', h: 'Compte sur ton image publique', out: [
+        { p: (s) => 0.3 + (s.rep?.public ?? 50) / 330, fx: { trophee: 1, repPublic: 4, bonheur: 12 }, r: 'Tu gagnes ! Ton discours fait réagir tout le pays.' },
         { p: 1, fx: { repPublic: 2, bonheur: -3 }, r: 'Le prix t’échappe, mais on retient ta présence.' },
       ] },
-      { t: 'Rester simple et remercier', out: [
-        { p: 0.45, fx: { trophee: 1, repPro: 3, bonheur: 10 }, r: 'Tu gagnes ! Tes remerciements émeuvent la salle.' },
+      { t: 'Rester simple et remercier', h: 'Compte sur ta réputation dans le milieu', out: [
+        { p: (s) => 0.3 + repMilieu(s) / 330, fx: { trophee: 1, repPro: 3, bonheur: 10 }, r: 'Tu gagnes ! Tes remerciements émeuvent la salle.' },
         { p: 1, fx: { bonheur: -3 }, r: 'Ce ne sera pas pour cette fois. Tu applaudis sincèrement.' },
       ] },
       { t: 'Bouder la cérémonie', fx: { repPro: -4, notoriete: 2 }, r: 'Ta chaise vide fait parler. Le milieu n’apprécie pas.' },

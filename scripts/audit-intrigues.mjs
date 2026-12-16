@@ -16,6 +16,8 @@ const DOMAINES = {
   cinema: { a: 22, mise: (s) => apply(s, { job: 'acteur' }), ids: ['cine_role', 'cine_accident', 'cine_proces', 'cine_ceremonie', 'cine_temoins'] },
   police: { a: 23, mise: (s) => apply(s, { job: 'police' }), ids: ['flic_indic', 'flic_igpn', 'flic_menace', 'flic_vengeance'] },
   image: { a: 26, mise: (s) => { apply(s, { job: 'foot' }); s.stats.notoriete = 45; s.queue.push('scandale'); presentNext(s); }, ids: ['scandale', 'img_enquete', 'img_rival', 'img_couple', 'img_retour', 'img_redemption'] },
+  memoire: { a: 14, mise: () => {}, ids: ['mem_rancune', 'mem_fierte', 'mem_enfant_question'] },
+  scandale_memoire: { a: 34, mise: (s) => { apply(s, { job: 'politique' }); s.carriere.niveau = 2; s.queue.push('img_scandale_elu'); presentNext(s); }, ids: ['img_scandale_elu', 'mem_rancune', 'mem_fierte', 'mem_enfant_question'] },
   elu: { a: 32, mise: (s) => { apply(s, { job: 'politique' }); s.carriere.niveau = 2; s.queue.push('img_scandale_elu'); presentNext(s); }, ids: ['img_scandale_elu', 'img_enquete', 'img_rival', 'img_alliance', 'img_couple', 'img_redemption'] },
   proches: { a: 30, mise: (s) => { s.flags.biz_maquille = 1; }, ids: ['proche_double_vie', 'proche_promesse', 'enfant_double_vie'] },
   ombre: { a: 21, mise: (s) => { s.stats.crime = 35; }, ids: ['ombre_ami', 'ombre_dette', 'ombre_sortie', 'ombre_retour'] },

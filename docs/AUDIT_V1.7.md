@@ -87,8 +87,32 @@ Une vie ordinaire n'a pas de profil (image publique entre 49 et 60 pour 80 % des
 
 Vérifications : scénarios 0 problème, anti-triche 67 sur 67, simulation 0 avertissement, build OK.
 
-## 4. Reste à faire pour la V1.7
+## 4. Fait (deuxième étape)
+
+1. **Les artistes lisent l'image publique** (`fame.js`, `events10.js`) :
+   - l'offre d'un label ou d'un studio : jusqu'à ±12 % ;
+   - l'offre d'un club : moitié moins ;
+   - la réussite de l'année d'un artiste ;
+   - la cérémonie : le discours engagé dépend de l'image publique (le public), les remerciements simples de la réputation dans le milieu (le jury). Les deux choix l'indiquent.
+2. **Les proches reparlent de leurs souvenirs** (`image.js`), avec tous les souvenirs du jeu, pas seulement ceux des scandales :
+
+   | Scène | Quand | Ce qui se passe |
+   |---|---|---|
+   | `mem_rancune` | Un proche garde une blessure d'au moins deux ans | Il la cite. Tu t'excuses enfin, tu t'expliques, ou tu changes de sujet. |
+   | `mem_fierte` | Un proche garde un beau souvenir | Il te raconte ce qu'il n'oubliera jamais. |
+   | `mem_enfant_question` | Après une affaire publique, ton enfant de 12 ans ou plus | Il retrouve un article en ligne. Tu dis tout, tu minimises, ou tu refuses de répondre. |
+
+   Chaque souvenir n'est cité qu'une fois. Seuls ceux qui s'adressent au joueur (« Tu as… ») sont cités.
+
+Mesure (`node scripts/audit-intrigues.mjs 80 memoire,scandale_memoire`, choix au hasard) :
+
+| Vie | Rancune | Fierté | Question de l'enfant |
+|---|---|---|---|
+| Sans scandale forcé | 6 % | 43 % | 3 % |
+| Élu avec scandale à 34 ans | 16 % | 51 % | 11 % |
+
+Vérifications : scénarios 0 problème, anti-triche 67 sur 67, simulation 0 avertissement, build OK.
+
+## 5. Reste à faire pour la V1.7
 
 - Jouer un scandale complet dans une vraie partie.
-- Les PNJ qui reparlent de leurs souvenirs dans les scènes (aujourd'hui, ils ne s'affichent que sur leur fiche).
-- Les labels et les concerts du rappeur, les castings et les récompenses de l'acteur : vérifier qu'ils lisent bien l'image publique, pas seulement le milieu.
