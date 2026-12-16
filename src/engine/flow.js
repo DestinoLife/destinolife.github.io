@@ -717,7 +717,7 @@ export function relActions(s, r) {
   const list = [['temps', 'Passer du temps']];
   if (s.age >= 8) list.push(['confier', 'Se confier']);
   if (r.destin && r.age >= 21) list.push(['service', 'Demander un service']);
-  if (['mere', 'pere'].includes(r.lien)) list.push(['argent', 'Demander de l’argent']);
+  if (['mere', 'pere'].includes(r.lien) && s.age >= 10) list.push(['argent', 'Demander de l’argent']);
   if (['partenaire', 'conjoint', 'ami', 'fratrie', 'mere', 'pere', 'enfant'].includes(r.lien) && s.age >= 12) list.push(['cadeau', 'Offrir un cadeau (150 €)']);
   if (r.lien === 'partenaire' && s.age >= 18) list.push(['mariage', 'Demander en mariage']);
   if (['partenaire', 'conjoint'].includes(r.lien) && s.age >= 18 && s.age <= 50) list.push(['enfant', 'Avoir un enfant']);
