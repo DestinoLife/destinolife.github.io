@@ -540,7 +540,9 @@ function family(s) {
       const taxable = Math.max(0, brut - 100000);
       const droits = Math.round(Math.min(taxable, 1700000) * 0.2 + Math.max(0, taxable - 1700000) * 0.4);
       const her = brut - droits;
-      if (her > 0 && s.age >= 18) {
+      // Vie sanctionnée par le coffre : les biens restent saisis, l'héritage aussi
+      if (her > 0 && s.age >= 18 && s.hitman) addLog(s, 'L’héritage de tes parents est saisi par la justice.');
+      else if (her > 0 && s.age >= 18) {
         s.money += her;
         addLog(s, `Héritage reçu : ${euros(her)}${droits ? ` (après ${euros(droits)} de droits de succession)` : ''}.`);
       }
