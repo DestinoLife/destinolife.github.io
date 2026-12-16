@@ -107,6 +107,15 @@ Joueur passif qui choisit un rêve (100 vies) :
 
 Vérifié dans le navigateur à 1366 × 768 et à 375 × 812, avec et sans partie en cours. Sur mobile, le personnage est monté (`bottom: 44dvh`) et les trois boutons tiennent sur une ligne.
 
+### Étape 6 faite : pistes discrètes (16 décembre 2026)
+
+- `src/engine/decouverte.js` (sans DOM) : `pistes(s)` renvoie au plus deux choses ouvertes et jamais essayées. Il y en a quatre : ouvrir une affaire (dès qu'on a la mise minimale), placer en bourse (5 000 € ou plus), un premier post Instapic, l'appli de rencontre (célibataire majeur). L'époque est respectée avec `existe()` et l'âge avec `TAB_AGE`.
+- `s.mem.essaye` est écrit par les actions elles-mêmes (`createBusiness`, `bourseAction`, `datingAction`). Pour Instapic, on se fie aux posts déjà publiés. L'affichage ne fait que lire.
+- Affichage : un bloc « Et si tu essayais… » dans l'onglet Vie, sous les ambitions, avec un bouton vers l'onglet concerné. Pas de popup.
+- Contrôle dans `nouveau-joueur.mjs` : chaque piste affichée est essayée sur une copie de la vie. Sur 150 vies, **0 piste impossible**. Pistes vues : bourse 100 %, entreprise 99 %, Instapic 79 %, rencontres 69 %.
+- Vérifié dans le navigateur sur une vie de 57 ans : les deux pistes s'affichent, et « Biens » ouvre la bourse et les entreprises.
+- Hors du critère « 0 entreprise » : le joueur passif ne clique pas, donc la mesure ne peut pas montrer l'effet. La piste lui est seulement proposée.
+
 ## 1. Ce que voit un nouveau joueur aujourd'hui
 
 1. **Menu** (`src/ui/titre.js`) : carrousel plein écran « Et si tu devenais… » avec 12 destins dessinés (rappeur, médecin, détenu, footballeur, milliardaire, enfant, président, à la rue, police, champion, soldat, centenaire), « Commencer une vie », « Vie au hasard », badge 18+. Les destins sont **décoratifs** : ni promesse, ni risque, ni lien avec la partie.

@@ -6,6 +6,7 @@ import { lienNom } from '../engine/core.js';
 import { metierDe, fortuneNom, sen, traitNom } from '../engine/npc.js';
 import { suggestions, nomAmbition, progAmbition, bilanVie } from '../engine/goals.js';
 import { AMBITIONS } from '../data/ambitions.js';
+import { pistes } from '../engine/decouverte.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const fem = (r) => r.genre === 'f';
@@ -79,6 +80,13 @@ export function arbreHTML(S, miniAv) {
       <div class="sheet-h"><div><h2>${icon('users', 20)} Arbre familial</h2><div class="sub">Famille ${esc(S.id.nom)} · génération ${S.gen}</div></div><button class="close" data-a="overlay" aria-label="Fermer">${icon('x', 18)}</button></div>
       <div class="sheet-b"><div class="tree">${arbre}</div>${ancetres}</div>
     </div></div>`;
+}
+
+// ---------- Pistes (onglet Vie, V1.5) : ce que tu n'as jamais essayé et qui t'est ouvert ----------
+export function pistesHTML(S) {
+  const P = pistes(S);
+  if (!P.length) return '';
+  return `<div class="sec pistes"><h3>Et si tu essayais…</h3><div class="list">${P.map((p) => `<div class="li"><span class="amb-ico">${icon('sparkle', 16)}</span><div class="grow"><small>${esc(p.txt)}</small></div><button class="btn sm" data-a="tab" data-v="${p.tab}">${p.onglet}</button></div>`).join('')}</div></div>`;
 }
 
 // ---------- Ambitions (onglet Vie) ----------

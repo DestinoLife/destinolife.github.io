@@ -46,7 +46,7 @@ import { introHTML, healthHTML, footHTML, expatHTML, destinLabel } from './ui/ov
 import { migrate3, giveParentJobs, instaPost, sendMessage, bjStart, bjHit, bjStand, expatriate } from './engine/life2.js';
 import { advanceTime } from './engine/flow.js';
 import { SKINS as SK } from './data/look.js';
-import { pnjDetailHTML, arbreHTML, ambitionsHTML, bilanHTML, ligneProche } from './ui/family.js';
+import { pnjDetailHTML, arbreHTML, ambitionsHTML, pistesHTML, bilanHTML, ligneProche } from './ui/family.js';
 import { adopterAmbition, abandonnerAmbition } from './engine/goals.js';
 import { banqueHTML, creditHTML } from './ui/bank.js';
 import { emploiHTML, competencesHTML, filieresHTML, diplomesHTML } from './ui/skills.js';
@@ -614,7 +614,7 @@ function sheetHTML() {
       <div class="sec"><h3>État</h3><div class="bars">${bar('Bonheur', st.bonheur, '#f0b649')}${bar('Santé', st.sante, '#6fbf8a')}${bar('Intelligence', st.intel, '#7fb8c4')}${bar('Apparence', st.apparence, '#7fb8c4')}</div></div>
       <div class="sec"><h3>Compétences</h3><div class="bars">${bar('Forme physique', st.forme, '#7cc7b4')}${bar('Talent artistique', st.art, '#e58f4a')}${bar('Charisme', st.charisme, '#e58f6f')}${bar('Savoir-faire criminel', st.crime, '#f2604f')}</div></div>
       <div class="sec"><h3>Réputation</h3><div class="bars">${bar('Image publique', S.rep?.public ?? 50, '#7fb8c4')}${S.carriere ? bar(`Réputation · ${CAREERS[S.carriere.id].nom}`, repMilieu(S), '#6fbf8a') : ''}${bar('Réputation de rue', st.reputation, '#e58f6f')}${bar('Karma', st.karma, '#5fa39b')}${bar('Notoriété', st.notoriete, '#f0b649')}</div></div>
-      ${ambitionsHTML(S)}
+      ${ambitionsHTML(S)}${pistesHTML(S)}
       ${healthHTML(S)}
       <div class="sec"><h3>Justice</h3><dl class="kv"><dt>Niveau de recherche</dt><dd>${S.justice.recherche}/5${S.justice.motif && S.justice.recherche ? ` · ${esc(S.justice.motif)}` : ''}</dd><dt>Casier judiciaire</dt><dd>${S.justice.casier.length ? '' : 'Vierge'}</dd></dl>
         ${S.justice.casier.length ? `<div class="list" style="margin-top:8px">${S.justice.casier.slice(-6).reverse().map((c) => `<div class="li"><div class="grow"><b>${esc(c.motif)}</b><small>${ans(c.age)} · ${esc(c.peine)}</small></div></div>`).join('')}</div>` : ''}</div>

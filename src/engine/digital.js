@@ -42,6 +42,7 @@ export function digitalTick(s) {
 export function datingAction(s, id, a) {
   migrateDigital(s);
   if (!rencontresDispo(s)) return { r: 'L’application est réservée aux célibataires majeurs.', err: true };
+  (((s.mem ||= {}).essaye ||= {}).appli = 1); // V1.5 : pistes déjà essayées (decouverte.js)
   const d = s.dating;
   const p = d.profils.find((x) => x.id === id);
   if (!p) return { r: 'Ce profil n’est plus disponible.', err: true };

@@ -107,6 +107,7 @@ export function bourseAction(s, act, montant) {
     if (!Number.isFinite(m) || m <= 0) return { r: 'Pas assez d’argent sur ton compte.', err: true };
     s.money -= m;
     s.bourse += m;
+    (((s.mem ||= {}).essaye ||= {}).bourse = 1); // V1.5 : pistes déjà essayées (decouverte.js)
     return { r: `${euros(m)} placés en bourse. Ça peut monter… ou chuter.`, good: true };
   }
   if (s.bourse <= 0) return { r: 'Tu n’as rien en bourse.', err: true };
@@ -187,6 +188,7 @@ export function createBusiness(s, type, nom) {
     Object.assign(b, { q, users: 1500, mrr: 0, burn: 9000, cash: 110000, valo: 30000, part: 100, tour: 0, g: 0 });
   }
   s.business.push(b);
+  (((s.mem ||= {}).essaye ||= {}).biz = 1); // V1.5 : pistes déjà essayées (decouverte.js)
   addLog(s, `Ouverture : ${b.nom}.`);
   return { uid: b.uid, r: B.startup ? `${b.nom} est lancée, avec 80 000 € de « love money » de tes proches en plus de ta mise. 9 start-ups sur 10 ne passent pas 5 ans…` : `${b.nom} ouvre ses portes ! Les premières années sont les plus dures.`, good: true };
 }
