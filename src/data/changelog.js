@@ -1,7 +1,14 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.6';
+export const VERSION = 'v1.7';
 
 export const CHANGELOG = [
+  { v: 'v1.7', titre: 'Réputation : ce que les gens disent de toi', items: [
+    'Ce que les gens disent de toi : ta fiche montre les contradictions de ta réputation (l’amour du public mais le mépris du milieu, la popularité mais les soupçons, la célébrité puis le scandale, le respect dans la rue et une vie insoupçonnable ailleurs…), et le journal note quand ça change',
+    'Le scandale devient une histoire de plusieurs années : reconnaître, nier, contre-attaquer ou te retirer décide de la suite (enquête d’un journaliste, rival, couple en crise, allié qui te lâche, retour, rédemption). Il touche aussi les élus, les patrons et les personnalités, avec leurs propres choix, légaux ou non',
+    'Tes proches s’en souviennent : un proche peut ressortir une vieille blessure ou te raconter ce qu’il n’oubliera jamais, et ton enfant peut retrouver un vieil article sur toi',
+    'Ton image pèse sur ta carrière : réélection, levée de fonds d’une start-up, offres des labels, studios et clubs, prix du public aux cérémonies',
+    'Plus cohérent : les intrigues de footballeur et de patron touchent ton image publique, plus ta réputation de rue',
+  ] },
   { v: 'v1.6', titre: 'Dark Side : le rêve, puis ce qui peut tout faire basculer', items: [
     'Sept intrigues sur plusieurs années, côté légal ou illégal : élu ou élue qu’un industriel tient par une dette, footballeur après une soirée qui dérape, patron qui maquille ses comptes, rappeur payé par un label douteux, acteur qui couvre un accident, policier et son indic, ami d’enfance qui t’entraîne dans l’ombre',
     'Président : une crise peut te pousser vers le coup de force et la dictature',

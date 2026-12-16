@@ -1,6 +1,14 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.6**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.7**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.7 · Réputation : ce que les gens disent de toi
+
+- Ce que les gens disent de toi : ta fiche montre les contradictions de ta réputation (l’amour du public mais le mépris du milieu, la popularité mais les soupçons, la célébrité puis le scandale, le respect dans la rue et une vie insoupçonnable ailleurs…), et le journal note quand ça change
+- Le scandale devient une histoire de plusieurs années : reconnaître, nier, contre-attaquer ou te retirer décide de la suite (enquête d’un journaliste, rival, couple en crise, allié qui te lâche, retour, rédemption). Il touche aussi les élus, les patrons et les personnalités, avec leurs propres choix, légaux ou non
+- Tes proches s’en souviennent : un proche peut ressortir une vieille blessure ou te raconter ce qu’il n’oubliera jamais, et ton enfant peut retrouver un vieil article sur toi
+- Ton image pèse sur ta carrière : réélection, levée de fonds d’une start-up, offres des labels, studios et clubs, prix du public aux cérémonies
+- Plus cohérent : les intrigues de footballeur et de patron touchent ton image publique, plus ta réputation de rue
 
 ## v1.6 · Dark Side : le rêve, puis ce qui peut tout faire basculer
 
