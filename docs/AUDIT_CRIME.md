@@ -153,3 +153,11 @@ Mesure (`node scripts/audit-crime.mjs 150 --seul=meurtre`), condamnation dans le
 | Poison | 43 % | 80 % |
 | Tueur payé | 35 % | 39 % |
 | En face | 89 % | 93 % |
+
+### Étape 5 · braquages au choix
+
+- `braq_cible` → `braq_equipe` → `braq_plan` → `braq_vehicule` → `braq_coup` → `braq_fuite` → `braq_partage` (état dans `s.justice.coup`, contrôlé par `save.js`). Les anciens `braquage_j1` à `j3` restent pour les sauvegardes en cours.
+- Cibles : bijouterie, fourgon blindé (véhicule lourd obligatoire), agence bancaire, entrepôt la nuit. Équipe : ton ami (50 %, peut te balancer), des pros (30 %, fiables), seul. Plan : discret, armé, complicité intérieure.
+- Véhicule : un des tiens (ta plaque mène à toi), une voiture volée la veille (peu de traces, mais un délit de plus), une location sous un faux nom, ou à pied. Tout alimente le dossier d'enquête.
+
+Mesure (`node scripts/audit-crime.mjs 120 --seul=braquage`, pros, plan discret) : condamnation dans les 8 ans avec ton SUV 45 à 78 % selon la cible, avec une voiture volée 9 à 18 %, en location 18 à 28 %, à pied 14 à 17 %.

@@ -113,6 +113,8 @@ export function validerEtat(s) {
   const hj = s.justice.heritage; // héritage gelé par une enquête
   if (hj != null && (typeof hj !== 'object' || !num(hj.m, 0, 1e7) || typeof hj.motif !== 'string')) return 'héritage gelé';
   if (s.justice.cible != null && !num(s.justice.cible, 0, 1e9)) return 'cible';
+  const kj = s.justice.coup; // braquage en préparation
+  if (kj != null && (typeof kj !== 'object' || Object.values(kj).some((x) => !(typeof x === 'string' && x.length < 40) && !num(x, 0, 200000)))) return 'braquage';
   const pj = s.justice.pending; // audience en cours : avocat, score et questions bornés
   if (pj && (typeof pj.motif !== 'string' || !Array.isArray(pj.peine) || !num(pj.peine[0], 0, 40) || !num(pj.peine[1], 0, 40) || (pj.av != null && !['ami', 'tenor', 'office'].includes(pj.av)) || (pj.sc != null && !num(pj.sc, -6, 6)) || (pj.n != null && !num(pj.n, 0, 3)) || (pj.nq != null && !num(pj.nq, 2, 3)) || (pj.pr != null && !num(pj.pr, 0, 100)))) return 'procès';
   if (s.justice.mineur != null && (!Array.isArray(s.justice.mineur) || s.justice.mineur.length > 40)) return 'justice des mineurs';

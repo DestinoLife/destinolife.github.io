@@ -174,3 +174,33 @@ if (!SEUL || SEUL === 'meurtre') {
     console.log(`${lien} · ${m} : mort ${p(morts)} · condamné ${p(cond)} (${cond ? (ans / cond).toFixed(1) : 0} ans en moyenne)${lien === 'mere' ? ` · héritage débloqué ${p(her)}` : ''}`);
   }
 }
+
+// 6. Braquages : par cible et par véhicule, réussite (butin touché) et condamnation dans les 8 ans
+if (!SEUL || SEUL === 'braquage') {
+  console.log(`\n## Braquages (${N} vies par combinaison, équipe de pros, plan discret, savoir-faire criminel 30)`);
+  for (const [cible, mc] of [['bijouterie', 'bijouterie'], ['fourgon', 'fourgon'], ['banque', 'bancaire'], ['entrepot', 'entrepôt']]) for (const [v, mv] of [['suv', 'Ton véhicule'], ['volee', 'Voler'], ['location', 'Louer'], ['pied', 'À pied']]) {
+    let butin = 0, n = 0, cond = 0, gain = 0;
+    for (let i = 0; i < N; i++) {
+      const s = createLife(randomConfig(), { age: 30 }); migrate(s); migrate3(s);
+      s.queue = []; s.current = null; s.result = null; s.money = 20000; s.stats.crime = 30; s.stats.reputation = 50;
+      if (v === 'suv') s.biens = [...(s.biens || []), { id: 'suv', valeur: 60000 }];
+      doActivity(s, 'braquage');
+      const pickT = (mot) => { const c = choicesView(s).find((x) => x.ok && x.t.includes(mot)); if (!c) return false; choose(s, c.i); continueResult(s); return true; };
+      if (!pickT(mc) || !pickT('pros') || !pickT('Discret') || !pickT(mv)) continue;
+      n++;
+      const m0 = s.money, c0 = s.justice.casier.length;
+      for (let g = 0; busy(s) && g < 10; g++) { if (s.current?.id?.startsWith('braq_')) { const ch = choicesView(s).filter((x) => x.ok); choose(s, ch[0].i); } else break; if (s.result) continueResult(s); }
+      if (s.money > m0) { butin++; gain += s.money - m0; }
+      for (let a = 0; a < 8 && s.vivant; a++) {
+        ageUp(s);
+        for (let g = 0; busy(s) && g < 40; g++) {
+          if (s.current) { const ch = choicesView(s).filter((c) => c.ok && !c.t.startsWith('Fuir') && !c.t.startsWith('Négocier')); choose(s, (ch.find((c) => /commis/.test(c.t)) || pick(ch)).i); }
+          else if (s.result) continueResult(s); else break;
+        }
+      }
+      if (s.justice.casier.slice(c0).some((c) => /braquage|main armée|fourgon|bande organisée/i.test(c.motif))) cond++;
+    }
+    if (n) console.log(`${cible} · ${v} : butin touché ${p(butin, n)} (${Math.round(gain / Math.max(1, butin)).toLocaleString('fr-FR')} € en moyenne) · condamné ${p(cond, n)}`);
+    else console.log(`${cible} · ${v} : impossible`);
+  }
+}

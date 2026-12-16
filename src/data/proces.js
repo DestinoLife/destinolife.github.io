@@ -30,7 +30,7 @@ export const QUESTIONS = {
 };
 
 export const familleMotif = (m) => (/stup|trafic|importation|go-fast|deal/i.test(m) ? 'stup'
-  : /meurtre|assassinat|homicide|violence|incendie|menaces|braquage|main armée|enlèvement|rébellion|outrage/i.test(m) ? 'violence'
+  : /meurtre|assassinat|homicide|violence|incendie|menaces|fourgon|braquage|main armée|enlèvement|rébellion|outrage/i.test(m) ? 'violence'
   : /blanchi|fraude|escroquerie|corruption|initié|intérêts|abus|électorale|arnaque|informatique|espionnage|dénigrement/i.test(m) ? 'fraude'
   : /vol|cambriol|voiture|recel|pickpocket|tag|dégradation/i.test(m) ? 'vol' : 'general');
 

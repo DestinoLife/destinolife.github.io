@@ -7,6 +7,7 @@ import { addLog, apply, registerFx, niveauRecherche, classerDossier, tpl } from 
 import { newPerson } from './core.js';
 import { blesse, souvenir } from './npc.js';
 import { niveau } from './skills.js';
+import { ASSETS } from '../data/world.js';
 import { planter } from './stories.js';
 import { QUESTIONS, INDICES, AVOCATS, REACTIONS, familleMotif, qualite } from '../data/proces.js';
 
@@ -17,7 +18,8 @@ const PEINES = [
   [/meurtre|assassinat|homicide/i, [15, 30]],
   [/incendie|bande armée/i, [3, 10]],
   [/informatique|espionnage/i, [1, 5]],
-  [/braquage|main armée|enlèvement/i, [5, 12]],
+  [/braquage|main armée|enlèvement|fourgon/i, [5, 12]],
+  [/bande organisée/i, [2, 6]],
   [/stup|trafic|importation|go-fast/i, [2, 7]],
   [/blanchi|fraude|escroquerie|corruption|initié|intérêts|abus|électorale/i, [1, 5]],
   [/cambriol|voiture|recel/i, [1, 4]],
@@ -25,7 +27,7 @@ const PEINES = [
   [/vol|pickpocket|dégradation|tag|graff|dénigrement/i, [0, 1]],
 ];
 export const peineDe = (m) => PEINES.find(([r]) => r.test(m || ''))?.[1] || [1, 4];
-const GRAVE = /meurtre|assassinat|homicide|braquage|main armée|enlèvement/i;
+const GRAVE = /meurtre|assassinat|homicide|braquage|main armée|enlèvement|fourgon/i;
 export const dossiers = (s) => (s.justice.dossiers ??= []);
 export const dossierDe = (s, m) => dossiers(s).find((d) => d.m === m) || null;
 export const principal = (s) => dossiers(s).reduce((a, d) => (!a || d.pr > a.pr ? d : a), null);
@@ -326,3 +328,54 @@ export function heritageTick(s) {
 registerFx('preuves', (s, v) => v?.motif && nourrir(s, v.motif, v.d || 20));
 // Une attaque contre un réseau rival appelle une riposte (même mécanique que les représailles, au deuxième cran)
 registerFx('rivalite', (s, v) => chance(v || 0.5) && planter(s, 'represailles', 1, 3, { nomFil: 'le réseau d’en face', g: 'h', v: 2 }));
+
+// ---------- Braquages au choix (étape 5) ----------
+// s.justice.coup = { c: cible, e: équipe, p: plan, v: véhicule } ; tout alimente le dossier d'enquête.
+export const CIBLES = {
+  bijouterie: { nom: 'la bijouterie du centre-ville', butin: [18000, 48000], diff: 0, motif: 'Vol à main armée' },
+  fourgon: { nom: 'un fourgon blindé', butin: [60000, 150000], diff: 0.12, motif: 'Attaque de fourgon blindé', gros: true },
+  banque: { nom: 'une agence bancaire', butin: [40000, 110000], diff: 0.08, motif: 'Braquage de banque' },
+  entrepot: { nom: 'un entrepôt de téléphones, la nuit', butin: [15000, 40000], diff: -0.06, motif: 'Vol en bande organisée' },
+};
+export const EQUIPES = { ami: { ok: 0, part: 0.5 }, pros: { ok: 0.12, part: 0.3 }, seul: { ok: -0.08, part: 0 } };
+export const PLANS = { discret: { ok: 0.12, pr: -10, butin: 0.8 }, arme: { ok: 0.05, pr: 0, butin: 1 }, interieur: { ok: 0.18, pr: 10, butin: 1, cout: 5000 } };
+// Véhicules : bonus de fuite, preuves (ta plaque mène à toi), capacité pour un fourgon
+export const ENGINS = {
+  citadine: [0, 35, 0], compacte: [0.15, 35, 1], suv: [0.1, 35, 1], sportive: [0.2, 40, 1], collection: [-0.1, 50, 0], electrique: [0.05, 35, 0],
+  velo: [-0.05, 20, 0], scooter: [0.08, 30, 0], moto: [0.15, 32, 0],
+  volee: [0.08, 5, 1], location: [0.05, 12, 1], pied: [-0.15, 0, 0],
+};
+export const coup = (s) => (s.justice.coup ??= {});
+export const vehiculesPossedes = (s) => (s.biens || []).filter((b) => ENGINS[b.id] && ['Voiture', 'Deux-roues'].includes(ASSETS[b.id]?.cat)).map((b) => b.id);
+export const vehiculeOk = (s, v) => !(CIBLES[coup(s).c]?.gros && !ENGINS[v]?.[2]) && !(v === 'pied' && ['fourgon', 'banque'].includes(coup(s).c));
+registerFx('coup', (s, v) => Object.assign(coup(s), v));
+
+export function reussiteCoup(s) {
+  const k = coup(s);
+  return clamp(0.35 + (PLANS[k.p]?.ok || 0) + (EQUIPES[k.e]?.ok || 0) - (CIBLES[k.c]?.diff || 0) + (s.stats.crime || 0) / 250
+    + (s.traits.includes('calme') ? 0.1 : 0) - (s.traits.includes('impulsif') ? 0.08 : 0), 0.05, 0.92);
+}
+export const fuiteCoup = (s) => clamp(0.3 + (s.stats.crime || 0) / 300 + (ENGINS[coup(s).v]?.[0] || 0), 0.05, 0.9);
+
+/** Le coup a eu lieu : le butin est fixé, le dossier s'ouvre avec les traces laissées (véhicule, plan, équipe). */
+export function frapperCoup(s, reduit = 1) {
+  const k = coup(s), c = CIBLES[k.c] || CIBLES.bijouterie;
+  const motif = k.p === 'arme' && k.c === 'entrepot' ? 'Vol à main armée' : c.motif;
+  k.butin = Math.round(rnd(c.butin[0], c.butin[1]) * (PLANS[k.p]?.butin || 1) * reduit);
+  k.motif = motif;
+  const pr = clamp(20 + (ENGINS[k.v]?.[1] || 0) + (PLANS[k.p]?.pr || 0) + (k.e === 'ami' ? 10 : k.e === 'seul' ? -5 : 0) - Math.round((s.stats.crime || 0) / 8), 5, 95);
+  nourrir(s, motif, pr);
+  s.tmp.butin = k.butin;
+}
+registerFx('frapperCoup', (s, v) => frapperCoup(s, v || 1));
+registerFx('arretCoup', (s) => { const k = coup(s), c = CIBLES[k.c] || CIBLES.bijouterie; s.justice.coup = null; apply(s, { arrest: { motif: k.motif || c.motif, peine: peineDe(k.motif || c.motif) } }); });
+
+/** Partage du butin : selon l'équipe, ce qui revient vraiment au joueur. */
+export function partageCoup(s, tout) {
+  const k = coup(s), butin = k.butin || 0;
+  const part = tout ? butin : Math.round(butin * (1 - (EQUIPES[k.e]?.part || 0)));
+  s.justice.coup = null;
+  apply(s, { money: part, sale: part, crime: 6, karma: -10, reputation: 8, flag: 'braqueur' });
+  s.tmp.part = part;
+}
+registerFx('partage', (s, v) => partageCoup(s, !!v));

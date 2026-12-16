@@ -197,7 +197,7 @@ export const ACTIVITIES = [
     run: (s) => (chance(0.45 + s.stats.reputation / 150 + s.stats.crime / 200) ? { fx: { job: 'reseau', crime: 4, karma: -6, reputation: 6 }, r: 'Le grand frère du quartier te fait confiance. Tu es dedans.', good: true } : { fx: { reputation: -2 }, r: '« T’es pas prêt{e}, reviens plus tard. »' }) },
   { id: 'braquage', tab: 'crime', nom: 'Monter un braquage', desc: 'Décision majeure · 3 jours', icon: 'mask', age: [18, 65], days: [0, 1], hour: [18, 22],
     cond: (s) => (s.carriere?.id === 'police' ? 'Tu es flic.' : s.stats.crime < 15 ? 'Savoir-faire criminel 15 requis.' : true),
-    run: () => ({ r: 'Le plan se met en place avec {ami}.', queue: 'braquage_j1' }) },
+    run: (s) => { s.justice.coup = {}; return { r: 'Tu commences à préparer un coup.', queue: 'braq_cible' }; } },
 
   { id: 'fuite', tab: 'crime', ui: 'cavale', nom: 'Fuir à l’étranger', desc: 'Choisis ta planque selon la sécurité', icon: 'plane', age: [16, 90], free: true,
     cond: (s) => (s.cavale ? 'Tu es déjà en cavale.' : s.justice.recherche < 1 ? 'Personne ne te recherche.' : true), run: () => ({}) },

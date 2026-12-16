@@ -6,11 +6,12 @@
 // Textes : {prenom} {ami} {partenaire} {pays} {€montant} {e} (accord) {masculin|féminin}.
 import { rnd, pick, chance } from '../engine/rng.js';
 import { CAREERS, DIPLOMES, metierOrdinaire } from './careers.js';
-import { dossierDe, peineDe, preparerQuestion, cible, cibles, preparerAttaque } from '../engine/justice.js';
+import { dossierDe, peineDe, preparerQuestion, cible, cibles, preparerAttaque, CIBLES, ENGINS, coup, vehiculesPossedes, vehiculeOk, reussiteCoup, fuiteCoup } from '../engine/justice.js';
+import { ASSETS } from './world.js';
 import { niveau } from '../engine/skills.js';
 import { exposerFil, filDe } from '../engine/stories.js';
 import { roleNom } from './metiers.js';
-import { classerDossier } from '../engine/core.js';
+import { classerDossier, apply } from '../engine/core.js';
 import { MILIEUX } from './identity.js';
 import { EVENTS2 } from './events2.js';
 import { EVENTS3 } from './events3.js';
@@ -371,7 +372,7 @@ export const EVENTS = [
   // ================= RUE & CRIME =================
   { id: 'proposition_braquage', cat: 'Rue', age: [18, 55], major: 3, cond: (s) => !P(s) && (st(s, 'crime') >= 22 || st(s, 'reputation') >= 40 || cat(s, 'crime')) && !job(s, 'police'), w: 0.8,
     txt: '{ami} te propose un « plan facile » : braquer la bijouterie du centre-ville. Selon lui, c’est 20 000 € chacun.', ch: [
-    { t: 'Accepter le coup', h: 'Recherche ▲ · Gros gain', r: 'Rendez-vous demain à la planque.', next: 'braquage_j1' },
+    { t: 'Accepter le coup', h: 'Recherche ▲ · Gros gain', fx: (s) => { s.justice.coup = { e: 'ami' }; }, r: 'Rendez-vous demain à la planque. {ami} a une liste de cibles.', next: 'braq_cible' },
     { t: 'Refuser', h: 'Réputation ▼', fx: { reputation: -5, karma: 2 }, r: '{ami} te traite de petit joueur.' },
     { t: 'Le balancer à la police', h: 'Karma ▲ · Danger', fx: { karma: 8, reputation: -20, flag: 'balance' }, out: [{ p: 0.7, r: '{ami} tombe. Mais dans le quartier, ça se sait.' }, { p: 1, fx: { sante: -25 }, r: 'Ses potes t’attendent en bas de chez toi. Passage à tabac.' }] },
   ] },
@@ -510,6 +511,54 @@ export const EVENTS = [
     { t: 'Payer un de ses employés pour ses secrets (5 000 €)', h: 'Illégal', c: (s) => s.money >= 5000, out: [{ p: 0.6, fx: (s) => ({ money: rnd(3000, 25000), karma: -6, preuves: { motif: 'Espionnage industriel', d: 25 } }), r: 'Ses prix, ses fournisseurs, ses projets : tu as tout, et tu le devances.' }, { p: 1, fx: { money: -5000, preuves: { motif: 'Espionnage industriel', d: 50 }, reputation: -5 }, r: 'L’employé se fait prendre, et donne ton nom.' }] },
     { t: 'Inonder le web de faux avis', h: 'Illégal · risque faible', out: [{ p: 0.7, fx: (s) => ({ money: rnd(2000, 8000), karma: -3, preuves: { motif: 'Dénigrement', d: 10 } }), r: 'Sa note chute. La tienne grimpe.' }, { p: 1, fx: { reputation: -6, preuves: { motif: 'Dénigrement', d: 30 } }, r: 'Un journaliste remonte la piste des faux comptes jusqu’à toi.' }] },
     { t: 'Le battre à la loyale', fx: { karma: 2, intel: 1 }, r: 'Tu baisses tes prix, tu travailles plus. Lentement, ça paie.' },
+  ] },
+
+  // Chantier Crime et justice · étape 5 : braquages au choix (cible, équipe, plan, véhicule)
+  { id: 'braq_cible', chain: 1, forced: 1, major: 3, cat: 'Braquage · La cible', txt: 'Une table, une lampe, des plans. Quel coup ?', ch: [
+    { t: 'La bijouterie du centre-ville', h: 'Butin moyen · classique', fx: { coup: { c: 'bijouterie' } }, r: 'Des vitrines, un vigile, une porte blindée. Du connu.', next: 'braq_equipe' },
+    { t: 'Un fourgon blindé', h: 'Gros butin · difficile · il faut un véhicule lourd', fx: { coup: { c: 'fourgon' } }, r: 'Le fourgon passe chaque jeudi à 7 h 40. Il faut quelque chose qui puisse lui barrer la route.', next: 'braq_equipe' },
+    { t: 'Une agence bancaire', h: 'Gros butin · risqué', fx: { coup: { c: 'banque' } }, r: 'Une petite agence de quartier. Deux guichets, un coffre à retardement.', next: 'braq_equipe' },
+    { t: 'Un entrepôt de téléphones, la nuit', h: 'Butin modeste · sans victime', fx: { coup: { c: 'entrepot' } }, r: 'Personne sur place la nuit. Juste des cartons, et une alarme.', next: 'braq_equipe' },
+    { t: 'Renoncer', fx: (s) => { s.justice.coup = null; return { reputation: -4 }; }, r: 'Tu replies les plans. Pas maintenant.' },
+  ] },
+  { id: 'braq_equipe', chain: 1, forced: 1, major: 3, cat: 'Braquage · L’équipe', txt: (s) => `Pour ${CIBLES[coup(s).c]?.nom || 'ce coup'}, avec qui ?`, ch: [
+    { t: 'Avec {ami}', h: 'Partage à 50 % · amateur · fidèle ?', fx: { coup: { e: 'ami' } }, r: '{ami} est partant. Un peu trop.', next: 'braq_plan' },
+    { t: 'Des pros du milieu', h: 'Ils prennent 30 % · fiables', c: (s) => st(s, 'reputation') >= 35 || s.relations.some((r) => r.vivant && r.lien === 'contact'), fx: { coup: { e: 'pros' } }, r: 'Trois hommes qui ne disent pas leur vrai prénom. Ils ont déjà fait ça.', next: 'braq_plan' },
+    { t: 'Seul{e}', h: 'Tout pour toi · plus difficile', fx: { coup: { e: 'seul' } }, r: 'Personne pour parler. Personne pour t’aider non plus.', next: 'braq_plan' },
+  ] },
+  { id: 'braq_plan', chain: 1, forced: 1, major: 3, cat: 'Braquage · Le plan', txt: 'Comment vous y prenez-vous ?', ch: [
+    { t: 'Discret : repérage, horaires, angles morts', h: 'Plus sûr · butin réduit', fx: { coup: { p: 'discret' }, intel: 1 }, r: 'Une semaine à noter les horaires. Tu connais l’endroit mieux que ceux qui y travaillent.', next: 'braq_vehicule', days: 6 },
+    { t: 'Armé, à l’intimidation', h: 'Tout le butin · peine plus lourde', fx: { coup: { p: 'arme' }, karma: -4 }, r: 'Des armes, des cagoules. Le plan tient en une phrase : aller vite.', next: 'braq_vehicule', days: 2 },
+    { t: 'Payer quelqu’un à l’intérieur (5 000 €)', h: 'Très sûr · un témoin de plus', c: (s) => s.money >= 5000, fx: { coup: { p: 'interieur' }, money: -5000 }, r: 'Un employé endetté te donne les codes et l’heure du transfert.', next: 'braq_vehicule', days: 3 },
+  ] },
+  { id: 'braq_vehicule', chain: 1, forced: 1, major: 3, cat: 'Braquage · Le véhicule', txt: (s) => `Et pour repartir ?${CIBLES[coup(s).c]?.gros ? ' Pour un fourgon, il faut un véhicule capable de lui barrer la route.' : ''}`, ch: [
+    { t: `Ton véhicule : ${ASSETS.citadine.nom.toLowerCase()}`, hide: (s) => !vehiculesPossedes(s).includes('citadine'), c: (s) => vehiculeOk(s, 'citadine'), h: (s) => (vehiculeOk(s, 'citadine') ? 'Ta plaque mène droit à toi' : 'Inadapté à cette cible'), fx: { coup: { v: 'citadine' } }, r: 'Tu fais le plein. Tu préfères ne pas penser à ta carte grise.', next: 'braq_coup' },
+    { t: `Ton véhicule : ${ASSETS.compacte.nom.toLowerCase()}`, hide: (s) => !vehiculesPossedes(s).includes('compacte'), c: (s) => vehiculeOk(s, 'compacte'), h: (s) => (vehiculeOk(s, 'compacte') ? 'Ta plaque mène droit à toi' : 'Inadapté à cette cible'), fx: { coup: { v: 'compacte' } }, r: 'Tu fais le plein. Tu préfères ne pas penser à ta carte grise.', next: 'braq_coup' },
+    { t: `Ton véhicule : ${ASSETS.suv.nom.toLowerCase()}`, hide: (s) => !vehiculesPossedes(s).includes('suv'), c: (s) => vehiculeOk(s, 'suv'), h: (s) => (vehiculeOk(s, 'suv') ? 'Ta plaque mène droit à toi' : 'Inadapté à cette cible'), fx: { coup: { v: 'suv' } }, r: 'Tu fais le plein. Tu préfères ne pas penser à ta carte grise.', next: 'braq_coup' },
+    { t: `Ton véhicule : ${ASSETS.sportive.nom.toLowerCase()}`, hide: (s) => !vehiculesPossedes(s).includes('sportive'), c: (s) => vehiculeOk(s, 'sportive'), h: (s) => (vehiculeOk(s, 'sportive') ? 'Ta plaque mène droit à toi' : 'Inadapté à cette cible'), fx: { coup: { v: 'sportive' } }, r: 'Tu fais le plein. Tu préfères ne pas penser à ta carte grise.', next: 'braq_coup' },
+    { t: `Ton véhicule : ${ASSETS.collection.nom.toLowerCase()}`, hide: (s) => !vehiculesPossedes(s).includes('collection'), c: (s) => vehiculeOk(s, 'collection'), h: (s) => (vehiculeOk(s, 'collection') ? 'Ta plaque mène droit à toi' : 'Inadapté à cette cible'), fx: { coup: { v: 'collection' } }, r: 'Tu fais le plein. Tu préfères ne pas penser à ta carte grise.', next: 'braq_coup' },
+    { t: `Ton véhicule : ${ASSETS.electrique.nom.toLowerCase()}`, hide: (s) => !vehiculesPossedes(s).includes('electrique'), c: (s) => vehiculeOk(s, 'electrique'), h: (s) => (vehiculeOk(s, 'electrique') ? 'Ta plaque mène droit à toi' : 'Inadapté à cette cible'), fx: { coup: { v: 'electrique' } }, r: 'Tu fais le plein. Tu préfères ne pas penser à ta carte grise.', next: 'braq_coup' },
+    { t: `Ton véhicule : ${ASSETS.velo.nom.toLowerCase()}`, hide: (s) => !vehiculesPossedes(s).includes('velo'), c: (s) => vehiculeOk(s, 'velo'), h: (s) => (vehiculeOk(s, 'velo') ? 'Ta plaque mène droit à toi' : 'Inadapté à cette cible'), fx: { coup: { v: 'velo' } }, r: 'Tu fais le plein. Tu préfères ne pas penser à ta carte grise.', next: 'braq_coup' },
+    { t: `Ton véhicule : ${ASSETS.scooter.nom.toLowerCase()}`, hide: (s) => !vehiculesPossedes(s).includes('scooter'), c: (s) => vehiculeOk(s, 'scooter'), h: (s) => (vehiculeOk(s, 'scooter') ? 'Ta plaque mène droit à toi' : 'Inadapté à cette cible'), fx: { coup: { v: 'scooter' } }, r: 'Tu fais le plein. Tu préfères ne pas penser à ta carte grise.', next: 'braq_coup' },
+    { t: `Ton véhicule : ${ASSETS.moto.nom.toLowerCase()}`, hide: (s) => !vehiculesPossedes(s).includes('moto'), c: (s) => vehiculeOk(s, 'moto'), h: (s) => (vehiculeOk(s, 'moto') ? 'Ta plaque mène droit à toi' : 'Inadapté à cette cible'), fx: { coup: { v: 'moto' } }, r: 'Tu fais le plein. Tu préfères ne pas penser à ta carte grise.', next: 'braq_coup' },
+    { t: 'Voler une voiture la veille', h: 'Peu de traces · un délit de plus', out: [{ p: (s) => 0.6 + st(s, 'crime') / 250, fx: { coup: { v: 'volee' } }, r: 'Une berline grise, banale. Les plaques changées dans la nuit.', next: 'braq_coup' }, { p: 1, fx: (s) => { s.justice.coup = null; return { arrest: { motif: 'Vol de voiture', peine: [1, 3] } }; }, r: 'Le propriétaire sort au mauvais moment. Le coup est fini avant d’avoir commencé.' }] },
+    { t: 'Louer sous un faux nom (3 000 €)', h: 'Fiable · la caméra de l’agence', c: (s) => s.money >= 3000, fx: { money: -3000, coup: { v: 'location' } }, r: 'Une fourgonnette de location, des faux papiers, un sourire au comptoir.', next: 'braq_coup' },
+    { t: 'À pied, puis en transports', h: 'Aucune plaque · fuite difficile', c: (s) => vehiculeOk(s, 'pied'), fx: { coup: { v: 'pied' } }, r: 'Un sac à dos, une casquette, la ligne 4 du métro.', next: 'braq_coup' },
+  ] },
+  { id: 'braq_coup', chain: 1, forced: 1, major: 3, cat: 'Braquage · Le jour J', txt: (s) => ({ bijouterie: '10 h 02. Vous entrez dans la bijouterie. Le vendeur lève les mains. Une cliente hurle.', fourgon: '7 h 40. Le fourgon tourne au coin de la rue. Ton véhicule lui barre la route.', banque: '9 h 15. L’agence vient d’ouvrir. Deux clients, un guichetier qui pâlit.', entrepot: '2 h du matin. Le grillage cède. Des palettes de cartons à perte de vue.' }[coup(s).c] || 'Le jour J.'), ch: [
+    { t: 'Garder ton sang-froid et aller au bout', out: [{ p: (s) => reussiteCoup(s), fx: { frapperCoup: 1 }, r: 'Les sacs sont pleins : {€butin}. Vous repartez sans un mot.', next: 'braq_partage' }, { p: 1, fx: { frapperCoup: 0.4 }, r: 'L’alarme se déclenche plus tôt que prévu. Les sirènes approchent…', next: 'braq_fuite' }] },
+    { t: 'Tout annuler à la dernière seconde', fx: (s) => { s.justice.coup = null; return { reputation: -8 }; }, r: 'Tu repars les mains vides. Dans le milieu, on n’aime pas ceux qui reculent.' },
+  ] },
+  { id: 'braq_fuite', chain: 1, forced: 1, major: 3, cat: 'Braquage · La fuite', txt: (s) => `Les gyrophares se rapprochent. ${coup(s).v === 'pied' ? 'Tu cours vers la bouche de métro.' : 'Tu écrases l’accélérateur.'}`, ch: [
+    { t: 'Tout donner pour les semer', out: [{ p: (s) => fuiteCoup(s), r: 'Tu les sèmes. Le cœur à 200.', next: 'braq_partage' }, { p: 1, fx: { arretCoup: 1 }, r: 'Herse, barrage, mains sur le capot. C’est fini.' }] },
+    { t: 'Abandonner le butin et te fondre dans la foule', out: [{ p: 0.6, fx: (s) => { coup(s).butin = Math.round((coup(s).butin || 0) * 0.2); }, r: 'Tu ne gardes que ce que tu as dans les poches.', next: 'braq_partage' }, { p: 1, fx: { arretCoup: 1 }, r: 'Repéré{e} par les caméras de la gare.' }] },
+    { t: 'Te rendre', fx: (s) => { const k = coup(s); s.justice.coup = null; return { arrest: { motif: k.motif || 'Vol à main armée', peine: [3, 6] } }; }, r: 'Tu lèves les mains. Coopérer réduira peut-être ta peine.' },
+  ] },
+  { id: 'braq_partage', chain: 1, forced: 1, major: 3, cat: 'Braquage · Le partage', txt: (s) => `La planque. Le butin est compté : {€butin}. ${{ ami: '{ami} propose de tout partager… mais tu le vois passer des coups de fil en douce.', pros: 'Les pros comptent leur part sans un mot.', seul: 'Personne avec qui partager. Personne à qui le raconter.' }[coup(s).e] || ''}`,
+    pre: (s) => { s.tmp.butin = coup(s).butin || 0; }, ch: [
+    { t: 'Partager comme prévu', hide: (s) => coup(s).e === 'seul', out: [{ p: (s) => (coup(s).e === 'pros' ? 0.93 : 0.75), fx: { partage: 0 }, r: 'Parole tenue : {€part} pour toi. Vous ne vous revoyez plus.' }, { p: 1, fx: (s) => { const k = coup(s), m = k.motif; apply(s, { partage: 0 }); return { arrest: { motif: m || 'Vol à main armée', peine: peineDe(m || 'Vol à main armée') } }; }, r: 'Trois semaines plus tard, l’un d’eux se fait serrer… et te balance.' }] },
+    { t: 'Partir avec tout le butin', hide: (s) => coup(s).e !== 'ami', fx: { partage: 1, karma: -10, rel: { lien: 'ami', d: -100 }, flag: 'traitre' }, r: 'Tu disparais avec les sacs : {€part}. {ami} te le fera payer un jour.' },
+    { t: 'Planquer l’argent et attendre', hide: (s) => coup(s).e !== 'seul', fx: { partage: 1 }, r: '{€part} sous le plancher. Tu attends que ça se tasse.' },
   ] },
 
   // Chantier Crime et justice : justice des mineurs
