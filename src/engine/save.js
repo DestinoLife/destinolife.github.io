@@ -153,6 +153,12 @@ export function validerEtat(s) {
   if (s.fils && (s.fils.length > 16 || s.fils.some((f) => typeof f?.id !== 'string' || !num(f.min, 0, 60) || !num(f.max, 0, 60)))) return 'récits';
   // v0.16 : repère historique cohérent
   if (s.histo && !num(s.histo.vu, 1900, 2300)) return 'époque';
+  // V1.9 : fil d'actualité borné, paris sur une technologie plafonnés
+  if (s.actu) {
+    const A = s.actu;
+    if (!num(A.vu, 1900, 2300) || !Array.isArray(A.news) || A.news.length > 40 || !Array.isArray(A.tech) || A.tech.length > 20) return 'actualité';
+    if (!Array.isArray(A.paris) || A.paris.length > 12 || A.paris.some((x) => !num(x?.mise, 1, 60000) || !num(x.k, 0, 6) || !num(x.fin, 1900, 2300))) return 'actualité';
+  }
   // v0.15 : profils de rencontre bornés
   if (s.dating) {
     const p = s.dating.profils || [];

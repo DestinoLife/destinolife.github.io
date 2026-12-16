@@ -26,7 +26,7 @@ export function histoireTick(s) {
   for (const [an, txt, phase] of HISTOIRE) {
     if (an <= s.histo.vu || an > a) continue;
     if (s.age >= 6) addLog(s, `📰 ${an} · ${txt}`);
-    if (phase && s.eco) s.eco.phase = phase;
+    if (phase && s.eco) { s.eco.phase = phase; s.eco.ans = 0; s.eco.duree = 2; }
   }
   s.histo.vu = a;
 }

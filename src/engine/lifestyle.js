@@ -5,6 +5,7 @@ import { addLog, newPerson, tpl } from './core.js';
 import { ASSETS } from '../data/world.js';
 import { LOISIRS, NIVEAUX_LOISIR, MAX_LOISIRS, VEHICULES, PERMIS, CONFORT } from '../data/lifestyle.js';
 import { DEPUIS } from '../data/epoques.js';
+import { loisirALaMode } from './actu.js';
 
 const annee = (s) => new Date(s.t).getUTCFullYear();
 const enPrison = (s) => (s.justice?.prison || 0) > 0;
@@ -109,8 +110,10 @@ export function lifestyleTick(s) {
       s.loisirs.ans[id] = (s.loisirs.ans[id] || 0) + 1;
       const usure = s.loisirs.ans[id] > 12 ? 0.6 : 1;
       for (const [k, v] of Object.entries(L.fx)) st[k] = clamp(st[k] + Math.round(v * usure));
+      const mode = loisirALaMode(s, id); // V1.9 : un loisir à la mode rend plus heureux et plus entouré
+      if (mode) st.bonheur = clamp(st.bonheur + 2);
       if (L.xp && s.comp) for (const [k, v] of Object.entries(L.xp)) s.comp[k] = Math.min(1500, (s.comp[k] || 0) + Math.round(v * 0.5));
-      if (L.social && rand() < L.social * 0.35 && s.relations.filter((r) => r.vivant && r.lien === 'ami').length < 10) {
+      if (L.social && rand() < L.social * (mode ? 0.55 : 0.35) && s.relations.filter((r) => r.vivant && r.lien === 'ami').length < 10) {
         const g = pick(['h', 'f']);
         const a = newPerson(s, 'ami', { genre: g, age: clamp(s.age + rnd(-6, 6), 8, 99), rel: rnd(55, 72) });
         s.relations.push(a);

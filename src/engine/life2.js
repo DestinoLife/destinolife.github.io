@@ -14,6 +14,7 @@ import { migrateFame } from './fame.js';
 import { migrateDigital } from './digital.js';
 import { migrateLifestyle } from './lifestyle.js';
 import { migrateStories } from './stories.js';
+import { migrateActu } from './actu.js';
 import { migrateJustice } from './justice.js';
 
 export function migrate3(s) {
@@ -34,6 +35,7 @@ export function migrate3(s) {
   migrateLifestyle(s);
   migrateStories(s);
   migrateJustice(s);
+  migrateActu(s);
   syncPouvoir(s); // une partie commencée à la mairie ou à l'Élysée avant cette version reçoit ses outils
   return s;
 }

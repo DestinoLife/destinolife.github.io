@@ -13,7 +13,7 @@ import { CAREERS, canApply, dipRank } from '../data/careers.js';
 import { HOUSING, originScene } from '../data/housing.js';
 import { MILIEUX, TRAITS, TALENTS } from '../data/identity.js';
 import { randomLook } from '../data/look.js';
-import { worldTick, migrate, patrimoine, eco } from './economy.js';
+import { worldTick, migrate, patrimoine, eco, ecoEmbauche } from './economy.js';
 import { life2Tick, migrate3, DISEASES, friendService } from './life2.js';
 import { messagesTick, runPlan } from './messages.js';
 import { energieMax } from '../data/unlocks.js';
@@ -24,6 +24,7 @@ import { skillsTick, gagnerTout, bonusPromo, bonusEmbauche, revenuFreelance } fr
 import { fameTick, bonusRep } from './fame.js';
 import { digitalTick } from './digital.js';
 import { existe, histoireTick } from './epoque.js';
+import { actuTick, bonusTech } from './actu.js';
 import { lifestyleTick, vehiculeCouts } from './lifestyle.js';
 import { storiesTick } from './stories.js';
 import { enqueteTick, syncJustice } from './justice.js';
@@ -268,6 +269,7 @@ export function ageUp(s) {
   life2Tick(s);
   worldTick(s);
   histoireTick(s);
+  actuTick(s);
   justiceTick(s);
   health(s);
   family(s);
@@ -624,7 +626,7 @@ export function applyJob(s, id) {
   s.energie--;
   advanceTime(s, rnd(3, 14));
   const c = CAREERS[id];
-  let p = 0.5 + s.stats.intel / 300 + s.stats.charisme / 300 - (c.diplome === 'aucun' ? -0.15 : 0) + bonusEmbauche(s, id);
+  let p = 0.5 + s.stats.intel / 300 + s.stats.charisme / 300 - (c.diplome === 'aucun' ? -0.15 : 0) + bonusEmbauche(s, id) + bonusTech(s, id) + ecoEmbauche(s);
   if (s.justice.casier.length) p -= 0.15;
   if (chance(clamp(p, 0.1, 0.95))) {
     setCareer(s, id);

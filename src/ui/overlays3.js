@@ -4,6 +4,9 @@ import { euros, ans } from '../engine/rng.js';
 import { avatarSVG } from '../render/avatar.js';
 import { tpl } from '../engine/core.js';
 import { topicsFor } from '../engine/messages.js';
+import { tendanceDe } from '../engine/actu.js';
+import { eco } from '../engine/economy.js';
+import { PARTIS } from '../data/actu.js';
 import { POST_TYPES, instaFeed, handValue, ADDICTIONS, DISEASES, symptoms, footClub, EXPAT, SITUATIONS, situation, DESTINS, introLines } from '../engine/life2.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -88,8 +91,14 @@ export function instaHTML(S, o, back) {
 export function actusHTML(S, back) {
   const m = S.monde;
   const hot = Object.entries(m.pays).filter(([, v]) => v !== 'stable');
-  return back('Actus') + `<div class="ph-pad"><p class="ph-sec" style="padding-left:0">Situation dans le monde</p>${hot.map(([p, v]) => `<div class="li"><div class="grow"><b>${esc(p)}</b><small>${SITUATIONS[v].nom}</small></div><span class="sit sit-${v}"></span></div>`).join('') || '<div class="note">Le monde est calme… pour l’instant.</div>'}
-    <p class="ph-sec" style="padding-left:0">Dernières nouvelles</p>${m.news.slice().reverse().map((n) => `<div class="news"><small>${ans(n.age)}</small>${esc(n.txt)}</div>`).join('') || '<div class="note">Aucune actu.</div>'}</div>`;
+  // V1.9 : le pays (conjoncture, pouvoir, tendance) et le fil de l'actualité
+  const A = S.actu, T = tendanceDe(S), P = A?.pres && !['pays', 'regime'].includes(S.pouvoir?.type) ? A.pres : null;
+  const etat = [['Économie', eco(S).nom], P && ['Présidence', `${P.nom} · ${PARTIS[P.parti]?.nom || ''}`], T && ['À la mode', T.txt.split(/[:.]/)[0]]].filter(Boolean);
+  const fil = (A?.news || []).slice(-15).reverse();
+  return back('Actus') + `<div class="ph-pad"><p class="ph-sec" style="padding-left:0">En France</p>${etat.map(([k, v]) => `<div class="li"><div class="grow"><b>${esc(k)}</b><small>${esc(v)}</small></div></div>`).join('')}
+    ${fil.map((n) => `<div class="news"><small>${n.an}</small>${esc(n.txt)}</div>`).join('') || '<div class="note">Rien de neuf cette année.</div>'}
+    <p class="ph-sec" style="padding-left:0">Situation dans le monde</p>${hot.map(([p, v]) => `<div class="li"><div class="grow"><b>${esc(p)}</b><small>${SITUATIONS[v].nom}</small></div><span class="sit sit-${v}"></span></div>`).join('') || '<div class="note">Le monde est calme… pour l’instant.</div>'}
+    <p class="ph-sec" style="padding-left:0">Nouvelles du monde</p>${m.news.slice().reverse().map((n) => `<div class="news"><small>${ans(n.age)}</small>${esc(n.txt)}</div>`).join('') || '<div class="note">Aucune actu.</div>'}</div>`;
 }
 
 // ---------- Blackjack ----------

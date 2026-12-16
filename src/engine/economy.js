@@ -5,6 +5,9 @@ import { addLog, apply, newPerson, career, tpl, registerFx } from './core.js';
 import { ASSETS, BUSINESS, ROLES, DESTS, MISSIONS } from '../data/world.js';
 import { VEHICULES } from '../data/lifestyle.js';
 import { DEPUIS } from '../data/epoques.js';
+import { tendanceBiz, capPolitique } from './actu.js';
+import { anneeDe } from './epoque.js';
+import { CAREERS } from '../data/careers.js';
 import { migrateBank, resteSur, solderSur } from './bank.js';
 import { SECTEURS, PRIX, decisionSecteur } from './sectors.js';
 // Start-up : modèle de revenus (v0.13)
@@ -73,15 +76,38 @@ const NEXT = {
   krach: [['recession', 70], ['stable', 30]],
 };
 export const eco = (s) => ECO[s.eco?.phase || 'stable'];
+// V1.9 : une conjoncture dure plusieurs années (au lieu d'un tirage chaque année) et chaque changement se voit
+const DUREES = { boom: [2, 4], croissance: [3, 6], stable: [2, 5], recession: [1, 3], krach: [1, 1] };
+const ANNONCES = {
+  boom: 'L’économie s’emballe : les entreprises embauchent à tour de bras et la Bourse s’envole.',
+  croissance: 'La croissance repart : l’emploi reprend des couleurs.',
+  stable: 'L’économie se stabilise : ni crise, ni euphorie.',
+  recession: 'Le pays entre en récession : les entreprises gèlent les embauches et licencient.',
+  krach: 'Krach boursier : les marchés s’effondrent en quelques jours.',
+};
+export const dureePhase = (p) => rnd(DUREES[p][0], DUREES[p][1]);
+/** Embauche plus facile en période faste, plus dure en crise. */
+export const ecoEmbauche = (s) => ({ boom: 0.08, croissance: 0.04, stable: 0, recession: -0.08, krach: -0.12 })[s.eco?.phase || 'stable'];
 function ecoTick(s) {
   s.eco ??= { phase: 'stable', ans: 0, hist: [] };
+  s.eco.duree ??= dureePhase(s.eco.phase);
   const prev = s.eco.phase;
-  const opts = NEXT[prev];
-  let r = rand() * 100;
-  let next = opts[opts.length - 1][0];
-  for (const [k, w] of opts) { if ((r -= w) <= 0) { next = k; break; } }
+  let next = prev;
+  if (s.eco.pousse) { next = s.eco.pousse; s.eco.pousse = null; } // une technologie (fusion) relance l'économie
+  else if (s.eco.ans + 1 >= s.eco.duree) {
+    // Le cap du pouvoir en place infléchit la suite : la relance favorise la croissance, la rigueur la stabilité
+    const cap = capPolitique(s);
+    const opts = NEXT[prev].filter(([k]) => k !== prev).map(([k, w]) => [k, w * (cap === 'relance' && ['croissance', 'boom'].includes(k) ? 1.3 : cap === 'rigueur' && k === 'stable' ? 1.4 : 1)]);
+    let r = rand() * opts.reduce((t, [, w]) => t + w, 0);
+    next = opts[opts.length - 1][0];
+    for (const [k, w] of opts) { if ((r -= w) <= 0) { next = k; break; } }
+  }
   s.eco.phase = next;
   s.eco.ans = next === prev ? s.eco.ans + 1 : 0;
+  if (next !== prev) {
+    s.eco.duree = dureePhase(next);
+    if (s.actu) s.actu.eco = { an: anneeDe(s), txt: ANNONCES[next] };
+  }
   s.eco.hist.push({ age: s.age, phase: next });
   if (s.eco.hist.length > 12) s.eco.hist.shift();
   // Bourse
@@ -96,7 +122,7 @@ function ecoTick(s) {
   const expose = s.business.length || s.bourse > 0 || s.money > 80000 || s.biens.some((b) => ASSETS[b.id].cat !== 'Voiture');
   if (next === 'krach' && expose) s.queue.push('krach_boursier');
   else if (next === 'recession' && s.business.length) s.queue.push('recession_eco');
-  else if (next === 'boom') addLog(s, 'L’économie s’emballe : boom économique.');
+  else if (next === 'recession' && s.carriere && CAREERS[s.carriere.id]?.cat === 'classique' && chance(0.3)) s.queue.push('licenciement_eco');
 }
 export function bourseAction(s, act, montant) {
   if (!adult(s)) return { r: 'Il faut être majeur pour ouvrir un compte-titres.', err: true };
@@ -294,9 +320,11 @@ function faillite(s, b, txt) {
 const BIZ_EVENTS = ['biz_assurance', 'biz_concurrent', 'biz_bad_buzz', 'biz_vol_gerant', 'biz_prudhommes', 'biz_greve', 'biz_compta', 'biz_incendie', 'biz_rachat', 'biz_controle', 'biz_hygiene', 'biz_fournisseur'];
 const SU_EVENTS = ['su_pivot', 'su_faille', 'su_cto', 'su_rachat'];
 export function businessTick(s) {
-  const E = eco(s);
+  const E0 = eco(s);
   for (const b of [...s.business]) {
     const B = BUSINESS[b.type];
+    const kt = tendanceBiz(s, b.type); // V1.9 : tendance du moment, ferveur sportive
+    const E = kt === 1 ? E0 : { ...E0, mult: E0.mult * kt };
     // Anciennes sauvegardes (avant v0.8)
     b.investi ??= Math.round(B.prix * (1 + 0.3 * b.niveau * (b.niveau - 1)));
     b.pertes ??= 0;
