@@ -84,3 +84,29 @@ Reste de l'étape 1 : les sportifs blessés tôt partent encore avant 30 ans dan
 - 24 scènes (`scenarios/carrieres.js`) : chaque choix laisse un souvenir et un sentiment (admiration, rancune, jalousie) ; les scènes suivantes en dépendent (le brassard n'est proposé que si l'entraîneur t'apprécie, la revanche que si le rival t'en veut, la visite à l'hôpital efface la rancune).
 - Mesure (`audit-carrieres.mjs 100 --assidu`) : chaque scène d'entourage est vue dans 16 à 42 % des vies du métier. Scènes propres : boxe 2 → 13, cinéma 8 → 14, football 8 → 22, entraîneur 0 → 6, producteur 0 → 5, réalisateur 0 → 5.
 - La simulation accepte des collègues sans employeur quand ils ont un rôle.
+
+### Étape 3 · Scènes propres
+
+26 scènes dans `scenarios/carrieres.js`, chacune réservée à un métier (et souvent à un niveau) :
+
+- Basket : dernier tir des play-offs, offre d'un club chinois, draft américaine, sélection nationale.
+- Boxe : combat arrangé (illégal, enquête possible), salle du quartier à sauver, titre mondial à Las Vegas, perte de poids avant la pesée.
+- Cinéma : transformation physique, festival, témoin d'un abus sur un tournage, série ou cinéma.
+- Entraîneur : vestiaire qui se rebelle, poste de sélectionneur, commission d'agent (illégale, enquête possible).
+- Producteur : sample non déclaré, rachat du catalogue par une major, beat repris par une star.
+- Réalisateur : montage imposé, budget qui explose, premier long métrage.
+- Consultant : phrase de trop en direct, émission concurrente, invité qui craque, livre de coulisses.
+
+Correction : l'entourage retient sa carrière d'origine (`r.de`) ; le rival hospitalisé après un combat n'apparaît plus chez les acteurs.
+
+| Carrière | Scènes propres (début V1.8 → maintenant) |
+|---|---|
+| Basket | 6 → 26 |
+| Boxe | 2 → 17 |
+| Cinéma | 8 → 22 |
+| Entraîneur | 0 → 4 (toutes du métier) |
+| Producteur | 0 → 5 |
+| Réalisateur | 0 → 5 |
+| Consultant | 0 → 5 |
+
+Critères atteints : au moins 8 scènes propres par grande carrière et 4 par métier de reconversion.

@@ -9,6 +9,8 @@ const role = (id, f = () => true, ex = false) => (s) => s.relations.filter((r) =
 const proche = (r) => r.rel >= 62;
 const rancune = (r) => (r.sen?.ranc || 0) >= 10 || r.rel <= 30;
 const sport = job('foot', 'basket');
+const niv = (a, b = 9) => (s) => (s.carriere?.niveau ?? -1) >= a && s.carriere.niveau <= b;
+const et = (...f) => (s) => f.every((g) => g(s));
 
 const mandat = (s) => s.mem?.mandats?.filter((m) => m.type === 'pays').at(-1);
 
@@ -85,7 +87,7 @@ export const CARRIERES = [
   E('boxe_rival_hopital', 'Boxe', [24, 45], '{pnj}, {plien} de toujours, est à l’hôpital. Commotion après un combat. Les médecins parlent de fin de carrière.', [
     c('Aller {plui} rendre visite', { p: 25, bonheur: 2, pnj: { rancZero: 1, souv: 'Tu es venu{e} à l’hôpital quand {pil} est tombé{pe}.', w: 3 } }, 'Vous parlez deux heures. De vos combats, de vos pères, de la peur.'),
     c('Envoyer des fleurs', { p: 5 }, 'Une carte, trois mots. {pnj} la garde.'),
-  ], { qui: role('rival', () => true, true) }),
+  ], { qui: role('rival', (r) => r.de === 'boxe', true) }),
 
   // ---------- Politique : le directeur de cabinet, le rival ----------
   E('dircab_fidele', 'Politique', [26, 75], '{pnj}, {plien}, a passé la nuit sur ton discours. Le matin, un ministre te propose de {ple} recruter.', [
@@ -152,4 +154,116 @@ export const CARRIERES = [
     c('Réécrire la scène avec {plui}', { p: 10, renom: 3 }, 'À deux heures du matin, la nouvelle scène est meilleure. Vous le savez tous les deux.'),
     c('Remplacer {pnj}', { money: -20000, p: -20, pnj: { ranc: 15, souv: 'Tu l’as remplacé{pe} à la fin du tournage.', w: -2 } }, 'Le film sort. Personne ne remarque le changement, sauf {pnj}.'),
   ], { si: job('realisateur'), qui: role('muse') }),
+
+  // ---------- Scènes propres : basket ----------
+  E('bk_dernier_tir', 'Basket', [18, 38], 'Match 5 des play-offs. Deux points de retard, quatre secondes. Le coach dessine l’action sur sa tablette : le ballon est pour toi.', [
+    x('Prendre le tir à trois points', S('forme', 0.25), [{ notoriete: 10, perf: 8, renom: 4, bonheur: 10 }, 'Filet. La salle explose. Tes coéquipiers te portent jusqu’au vestiaire.'], [{ bonheur: -6, perf: -3 }, 'Le ballon tourne sur le cercle… et ressort. Le silence dure tout le trajet du retour.']),
+    c('Feinter et servir le joueur seul dans le coin', { karma: 3, perf: 5, repPro: 3 }, 'Ton coéquipier marque. Le lendemain, les journaux parlent de ta passe, pas de son tir.'),
+  ], { si: job('basket') }),
+  E('bk_etranger', 'Basket', [19, 34], 'Un club de Chine t’offre trois fois ton salaire pour deux saisons. Loin de tout, et loin de l’équipe de France.', [
+    c('Partir', { money: 90000, notoriete: -4, bonheur: -3, repPro: -2 }, 'Des salles pleines, des fans qui crient ton prénom mal prononcé, et des nuits très longues au téléphone.'),
+    c('Rester pour jouer l’Euroligue', { perf: 4, repPro: 3 }, 'Moins d’argent, plus de grands matchs. Le sélectionneur l’a noté.'),
+  ], { si: et(job('basket'), niv(1, 2)) }),
+  E('bk_draft', 'Basket', [19, 26], 'Des recruteurs américains sont dans les tribunes depuis trois matchs. Ton agent parle de la draft.', [
+    x('Te présenter à la draft', (s) => 0.15 + s.stats.forme / 400, [{ jobLvl: 1, notoriete: 20, money: 150000, bonheur: 15 }, 'Ton nom est appelé au premier tour. Tu montes sur l’estrade avec une casquette trop grande.'], [{ bonheur: -10, notoriete: 2 }, 'Personne n’appelle ton nom. Tu rentres en Europe avec une valise de questions.']),
+    c('Attendre une saison de plus', { perf: 5 }, 'Encore un an pour progresser. Les recruteurs reviendront, ou pas.'),
+  ], { si: et(job('basket'), niv(2, 2)) }),
+  E('bk_selection', 'Basket', [20, 36], 'Convocation en équipe nationale pour le tournoi qualificatif. Ton club te supplie de rester te reposer.', [
+    c('Rejoindre l’équipe nationale', { notoriete: 6, repPublic: 4, sante: -4, bonheur: 6 }, 'L’hymne, le maillot, une qualification arrachée de deux points. Ton club fait la tête.'),
+    c('Écouter ton club', { repPublic: -4, perf: 4 }, 'Tu regardes le tournoi depuis ton canapé. Les commentaires sur toi sont durs.'),
+  ], { si: et(job('basket'), niv(1)) }),
+
+  // ---------- Scènes propres : boxe ----------
+  E('bx_combine', 'Boxe', [19, 38], 'Un promoteur te propose une grosse bourse pour tomber au cinquième round. « Personne ne verra rien, tout le monde parie sur toi. »', [
+    x('Accepter de tomber', 0.7, [{ money: 40000, karma: -10, repPro: -3 }, 'Tu tombes au cinquième. Tu rentres chez toi avec l’argent et un goût de sang qui ne part pas.'], [{ money: 40000, karma: -10, arrest: { motif: 'Corruption sportive', peine: [1, 2] } }, 'La fédération ouvre une enquête sur les paris. Le promoteur parle le premier.'], { h: 'Illégal' }),
+    x('Refuser et gagner quand même', S('forme', 0.3), [{ notoriete: 8, money: 8000, karma: 4 }, 'KO au troisième. Le promoteur ne te regarde pas en quittant la salle.'], [{ sante: -10 }, 'Tu perds aux points. Au moins, tu as perdu pour de vrai.']),
+  ], { si: et(job('boxe'), niv(1)) }),
+  E('bx_salle_quartier', 'Boxe', [22, 45], 'La salle de boxe de ton quartier, celle où tout a commencé, va fermer. Il manque 20 000 € pour refaire le toit.', [
+    c('Payer le toit', { money: -20000, karma: 8, repPublic: 5, bonheur: 5 }, 'Une plaque à ton nom au-dessus du ring. Le samedi, tu viens corriger la garde des gamins.'),
+    c('Organiser un gala pour la sauver', { notoriete: 4, karma: 5, repPublic: 3 }, 'Tous les boxeurs du coin viennent. La salle est sauvée, et le quartier a fait la fête.'),
+    c('Laisser faire', { bonheur: -3 }, 'Une salle de sport franchisée ouvre à la place. Il y a des écrans partout.'),
+  ], { si: job('boxe') }),
+  E('bx_las_vegas', 'Boxe', [22, 40], 'Las Vegas. Un combat pour le titre mondial, devant vingt mille personnes et des millions d’écrans. La bourse a six zéros.', [
+    x('Monter sur le ring', (s) => 0.25 + s.stats.forme / 350, [{ jobLvl: 1, money: 600000, notoriete: 20, renom: 8, bonheur: 20 }, 'Champion{|ne} du monde. Tu lèves la ceinture et tu ne sens plus tes mains.'], [{ money: 250000, sante: -20, notoriete: 4 }, 'Arrêt de l’arbitre au neuvième round. Tu rentres plus riche, et la tête lourde pendant des semaines.']),
+    c('Refuser : ce n’est pas encore le moment', { repPro: -4 }, 'Ton entourage ne comprend pas. Le titre part à un autre.'),
+  ], { si: et(job('boxe'), niv(3, 3)) }),
+  E('bx_regime', 'Boxe', [18, 40], 'Pesée dans dix jours, et tu as quatre kilos de trop. Ton préparateur propose une méthode « qui marche toujours ».', [
+    c('Couper le poids à l’ancienne, sans eau', { sante: -8, perf: 3 }, 'Tu passes la pesée à cent grammes près. Le soir du combat, tes jambes sont en coton.'),
+    c('Demander à combattre plus lourd', { perf: -2, karma: 2 }, 'L’adversaire accepte de monter. Tu donnes moins d’arguments à ton corps pour lâcher.'),
+  ], { si: job('boxe') }),
+
+  // ---------- Scènes propres : cinéma ----------
+  E('cn_transformation', 'Cinéma', [20, 60], 'Un grand rôle t’attend, à condition de prendre quinze kilos et de te raser la tête.', [
+    x('Te transformer', 0.45, [{ notoriete: 12, renom: 6, sante: -6, apparence: -4 }, 'Personne ne te reconnaît à l’écran. La critique parle de « métamorphose ».'], [{ sante: -6, apparence: -4 }, 'Le film est raté. Tu mets un an à retrouver ton corps.']),
+    c('Refuser', { bonheur: 2 }, 'Le rôle part à quelqu’un d’autre, qui y gagne un prix.'),
+  ], { si: et(job('acteur'), niv(1)) }),
+  E('cn_festival', 'Cinéma', [20, 70], 'Ton film est en sélection dans un grand festival. Montée des marches, flashs, et ta mère qui t’appelle toutes les dix minutes.', [
+    c('Profiter de chaque seconde', { bonheur: 10, notoriete: 6 }, 'Le film repart avec une mention. Tu gardes ton badge dans un tiroir pour toujours.'),
+    c('Faire passer un message sur les marches', { notoriete: 10, repPublic: 4, repPro: -3 }, 'Ta pancarte fait le tour du monde. Certains producteurs n’oublieront pas.'),
+  ], { si: et(job('acteur', 'realisateur'), niv(1)) }),
+  E('cn_tournage_temoin', 'Cinéma', [18, 65], 'Sur le tournage, une jeune comédienne sort en pleurs de la loge du réalisateur. Elle te demande de ne rien dire.', [
+    c('L’aider à porter plainte', { karma: 10, repPublic: 6, repPro: -6 }, 'L’affaire fait la une. Des portes se ferment pour toi, d’autres s’ouvrent pour elle.'),
+    c('Lui donner le numéro d’une association', { karma: 4 }, 'Tu respectes son choix. Tu restes à côté d’elle à chaque pause.'),
+    c('Faire comme si tu n’avais rien vu', { karma: -6, bonheur: -4 }, 'Le tournage se termine dans les temps. Tu dors mal.'),
+  ], { si: job('acteur') }),
+  E('cn_serie', 'Cinéma', [22, 60], 'Une plateforme te propose le rôle principal d’une série : six saisons, beaucoup d’argent, et le risque d’être ce personnage à vie.', [
+    c('Signer pour la série', { money: 120000, notoriete: 12, renom: -2 }, 'On t’appelle par le nom de ton personnage dans la rue. Les chèques arrivent.'),
+    c('Rester au cinéma', { renom: 3, perf: 3 }, 'Tu choisis les rôles qui font peur. Moins d’argent, plus de fierté.'),
+  ], { si: et(job('acteur'), niv(1, 2)) }),
+
+  // ---------- Scènes propres : métiers de reconversion ----------
+  E('co_vestiaire', 'Sport', [30, 70], 'Les cadres du vestiaire ne t’écoutent plus. L’un d’eux a liké un message qui demande ton départ.', [
+    c('L’écarter du groupe', { perf: 4, repPro: -2 }, 'Le vestiaire comprend qui décide. L’ambiance est glaciale, les résultats suivent.'),
+    c('Lui donner le brassard', { perf: 3, charisme: 2 }, 'Pari risqué : il se sent responsable, et le groupe se resserre.'),
+    c('Démissionner', { job: null, bonheur: -6, repPro: 2 }, 'Tu pars la tête haute. Le club enchaîne trois entraîneurs dans l’année.'),
+  ], { si: job('entraineur') }),
+  E('co_selection', 'Sport', [38, 70], 'La fédération t’appelle. Le poste de sélectionneur national est libre.', [
+    x('Accepter', 0.6, [{ jobLvl: 1, notoriete: 15, renom: 6, bonheur: 10 }, 'Première liste, première conférence de presse : soixante millions de sélectionneurs te regardent.'], [{ notoriete: 5, bonheur: -6 }, 'Deux défaites en amical. La fédération choisit finalement quelqu’un d’autre.']),
+    c('Rester en club', { perf: 4 }, 'Le quotidien du terrain te manquerait trop.'),
+  ], { si: et(job('entraineur'), niv(2, 2)) }),
+  E('co_agent_commission', 'Sport', [30, 70], 'Un agent te propose une commission sur chaque joueur que tu fais recruter par ton club.', [
+    x('Accepter', 0.75, [{ money: 50000, karma: -8, repPro: -2 }, 'Trois recrues médiocres dans l’été. Ton compte, lui, se porte bien.'], [{ karma: -8, repPro: -8, job: null, arrest: { motif: 'Corruption privée', peine: [1, 2] } }, 'La brigade financière remonte les virements de l’agent. Le club te licencie le jour même.'], { h: 'Illégal' }),
+    c('Refuser et prévenir le club', { karma: 5, repPro: 3 }, 'L’agent est interdit de stade. Les autres agents t’évitent.'),
+  ], { si: job('entraineur') }),
+  E('pr_sample', 'Musique', [24, 70], 'Ton plus gros tube repose sur un sample que tu n’as jamais déclaré. Les ayants droit viennent de s’en rendre compte.', [
+    c('Négocier à l’amiable', { money: -40000, repPro: -1 }, 'Tu rends la moitié des droits. Le morceau continue de tourner.'),
+    x('Plaider la coïncidence', 0.35, [{ repPro: 2 }, 'Le juge n’entend pas la ressemblance. Tu as eu de la chance.'], [{ money: -120000, repPro: -5 }, 'L’expert musical te démonte en dix minutes. Dommages et intérêts record.']),
+  ], { si: job('producteur') }),
+  E('pr_major', 'Musique', [28, 75], 'Une major veut racheter ton catalogue. Une somme énorme, et tes artistes n’auraient plus leur mot à dire.', [
+    c('Vendre', { money: 400000, repPro: -6, karma: -3 }, 'Tu deviens riche en une signature. Deux de tes artistes ne te parlent plus.'),
+    c('Garder ton indépendance', { repPro: 6, renom: 4 }, 'Tu restes petit, libre, et respecté.'),
+  ], { si: et(job('producteur'), niv(2)) }),
+  E('pr_beat_vole', 'Musique', [22, 70], 'Une star internationale vient de sortir un single construit sur un de tes beats. Personne ne t’a demandé ton avis.', [
+    c('Les attaquer en justice', { money: 60000, repPro: 4, notoriete: 4 }, 'Accord trouvé avant le procès. Ton nom apparaît enfin dans les crédits.'),
+    c('Le prendre comme une carte de visite', { notoriete: 6 }, 'Les commandes affluent : tout le monde veut « le son du single ».'),
+  ], { si: job('producteur') }),
+  E('re_final_cut', 'Cinéma', [28, 75], 'Le producteur veut couper vingt minutes de ton film et changer la fin « pour le public ».', [
+    c('Céder', { money: 30000, renom: -3 }, 'Le film marche. Tu ne le regardes jamais en entier.'),
+    c('Retirer ton nom du générique', { renom: 4, repPro: -4, money: -10000 }, 'Le film sort sous pseudonyme. Ta version circule sous le manteau, et devient culte.'),
+    x('Te battre jusqu’au bout', 0.4, [{ renom: 6, repPro: 2 }, 'Le producteur cède à la dernière minute. Ta fin reste.'], [{ repPro: -6, perf: -6 }, 'On te retire le montage. Ta réputation de « difficile » te suit.']),
+  ], { si: job('realisateur') }),
+  E('re_budget', 'Cinéma', [26, 75], 'Le tournage a trois semaines de retard et le budget explose. L’assureur menace de tout arrêter.', [
+    c('Couper des scènes', { perf: 3 }, 'Tu sacrifies tes plus belles idées. Le film sort à l’heure.'),
+    c('Mettre ton propre argent', { money: -50000, renom: 3 }, 'Tu hypothèques ta tranquillité. Le film est entier.'),
+  ], { si: job('realisateur') }),
+  E('re_premier_long', 'Cinéma', [26, 70], 'Une productrice a vu tes séries. Elle te propose de réaliser ton premier long métrage.', [
+    x('Te lancer', S('art', 0.3), [{ jobLvl: 1, notoriete: 8, renom: 5 }, 'Le film fait salle comble en avant-première. Tu passes au long.'], [{ money: -20000, bonheur: -5 }, 'Le film passe inaperçu. Tu retournes aux séries, un peu plus sage.']),
+    c('Attendre un meilleur scénario', { art: 2 }, 'Tu écris la nuit. Ce sera pour plus tard.'),
+  ], { si: et(job('realisateur'), niv(1, 1)) }),
+  E('cs_gaffe', 'Médias', [30, 75], 'En direct, une phrase t’échappe. Le plateau se fige. Sur les réseaux, l’extrait tourne déjà.', [
+    c('T’excuser à l’antenne', { repPublic: -2, karma: 2 }, 'Excuses sobres, le soir même. La polémique dure deux jours.'),
+    c('Assumer et doubler la mise', { notoriete: 8, repPublic: -8 }, 'Les audiences montent. Les annonceurs, eux, commencent à hésiter.'),
+  ], { si: job('consultant') }),
+  E('cs_concurrence', 'Médias', [30, 75], 'Une chaîne concurrente t’offre ta propre émission, en première partie de soirée.', [
+    x('Partir', 0.5, [{ jobLvl: 1, money: 30000, notoriete: 10 }, 'Ton émission trouve son public dès la troisième semaine.'], [{ notoriete: -4, bonheur: -6 }, 'Audiences catastrophiques. L’émission est arrêtée au bout de six numéros.']),
+    c('Rester fidèle', { repPro: 4, perf: 4 }, 'Ta chaîne te remercie avec une augmentation et un meilleur créneau.'),
+  ], { si: et(job('consultant'), niv(0, 1)) }),
+  E('cs_invite', 'Médias', [30, 75], 'Ton invité du soir craque en direct : il raconte une dépression dont il n’a jamais parlé.', [
+    c('Laisser le silence durer', { karma: 4, repPublic: 4 }, 'Une minute sans un mot à l’antenne. Des milliers de messages arrivent le lendemain.'),
+    c('Enchaîner vite sur la suite', { perf: 2 }, 'L’émission reste dans les temps. Ton invité ne revient jamais.'),
+  ], { si: job('consultant') }),
+  E('cs_plume', 'Médias', [32, 75], 'Un éditeur te propose d’écrire un livre sur les coulisses de ton métier. Il veut des noms.', [
+    c('Tout raconter', { money: 60000, notoriete: 6, repPro: -8 }, 'Le livre se vend très bien. On ne t’invite plus à certains dîners.'),
+    c('Écrire sans balancer', { money: 15000, repPro: 2 }, 'Un livre honnête, qui se vend honnêtement.'),
+  ], { si: job('consultant') }),
 ];

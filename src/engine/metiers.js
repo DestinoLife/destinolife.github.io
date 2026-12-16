@@ -40,6 +40,7 @@ export function entourage(s) {
   for (const [role, [a, b], rel, chef, meme] of L) {
     const r = newPerson(s, 'collegue', { age: Math.max(16, s.age + rnd(a, b)), rel: rnd(rel - 8, rel + 8), ...(meme && { genre: s.id.genre === 'f' ? 'f' : 'h' }) });
     r.role = role;
+    r.de = k.id; // carrière d'origine : un rival de boxe n'est pas un rival de cinéma
     if (chef) r.chef = true;
     s.relations.push(r);
   }
