@@ -1,0 +1,80 @@
+// Chantier Crime et justice · audit. Risque réel de chaque délit, parcours d'un guetteur, procès et prison, scènes vues.
+// node scripts/audit-crime.mjs [vies = 150]
+import { createLife, apply } from '../src/engine/core.js';
+import { randomConfig } from '../src/engine/random.js';
+import { ageUp, choose, choicesView, continueResult, busy, migrate, migrate3, doActivity, ACTIVITIES } from '../src/engine/flow.js';
+import { pick } from '../src/engine/rng.js';
+
+const N = Number(process.argv[2]) || 150;
+const p = (n, d = N) => `${Math.round((n / d) * 100)} %`;
+const neuve = (age) => {
+  const s = createLife(randomConfig(), {}); migrate(s); migrate3(s);
+  while (s.age < age && s.vivant) { ageUp(s); s.queue = []; s.current = null; s.result = null; }
+  return s;
+};
+
+// 1. Chaque délit, tenté une fois par une personne de 16 ans puis de 25 ans (savoir-faire criminel 20)
+console.log('## Délits (une tentative)');
+for (const a of ACTIVITIES.filter((x) => x.tab === 'crime')) {
+  for (const age of [16, 25]) {
+    let ok = 0, pris = 0, recherche = 0, n = 0;
+    for (let i = 0; i < N; i++) {
+      const s = neuve(age);
+      if (!s.vivant) continue;
+      s.stats.crime = 20; s.money = 5000;
+      const c = a.cond ? a.cond(s) : true;
+      if (c !== true) continue;
+      n++;
+      const r0 = s.justice.recherche;
+      const res = doActivity(s, a.id);
+      if (s.justice.pending || s.queue.includes('proces') || s.current?.id === 'proces') pris++;
+      else if (s.justice.recherche > r0) recherche++;
+      if (res?.good) ok++;
+    }
+    if (n) console.log(`${a.id} à ${age} ans : réussi ${p(ok, n)} · pris sur le fait ${p(pris, n)} · recherché ${p(recherche, n)}`);
+  }
+}
+
+// 2. Parcours : guetteur à 15 ans, braqueur à 25 ans, vie témoin. Choix au hasard jusqu'à 60 ans.
+const PARCOURS = {
+  temoin: [15, () => {}],
+  guetteur: [15, (s) => apply(s, { job: 'reseau', crime: 6 })],
+  escroc: [22, (s) => apply(s, { job: 'escroc', crime: 20 })],
+};
+for (const [nom, [age, mise]] of Object.entries(PARCOURS)) {
+  const vus = {}, rep = [];
+  let arret18 = 0, prison18 = 0, arrets = 0, condamn = 0, ans = 0, proces = 0, acquit = 0;
+  for (let i = 0; i < N; i++) {
+    const s = createLife(randomConfig(), {}); migrate(s); migrate3(s);
+    let mis = false; const ids = [];
+    while (s.vivant && s.age < 60) {
+      if (s.age === age && !mis) { mis = true; mise(s); }
+      ageUp(s);
+      for (let g = 0; busy(s) && g < 60; g++) {
+        if (s.current) {
+          const id = s.current.id;
+          if (mis) ids.push(id);
+          if (id === 'proces') proces++;
+          const ch = choicesView(s).filter((c) => c.ok);
+          if (!ch.length) { s.current = null; break; }
+          choose(s, pick(ch).i);
+          if (id === 'proces' && !s.justice.prison && !s.justice.pending) acquit++;
+          if (id === 'interpellation' && s.age < 18) arret18++;
+        } else if (s.result) continueResult(s); else break;
+      }
+      if (s.justice.prison > 0 && s.age < 18) prison18++;
+    }
+    arrets += ids.filter((x) => x === 'interpellation').length;
+    condamn += s.justice.casier.length;
+    ans += s.justice.casier.reduce((t, c) => t + (parseInt(c.peine) || 0), 0);
+    for (const id of new Set(ids)) vus[id] = (vus[id] || 0) + 1;
+    const c = {}; for (const id of ids) c[id] = (c[id] || 0) + 1;
+    rep.push(Math.max(0, ...Object.values(c)));
+  }
+  console.log(`\n## ${nom} (dès ${age} ans)`);
+  console.log(`interpellations : ${(arrets / N).toFixed(1)} par vie · avant 18 ans : ${p(arret18)} · en prison avant 18 ans : ${p(prison18)}`);
+  console.log(`procès : ${(proces / N).toFixed(1)} par vie, relaxe ${p(acquit, proces || 1)} · condamnations : ${(condamn / N).toFixed(1)} par vie · années de prison ferme : ${(ans / N).toFixed(1)} par vie`);
+  console.log(`scène la plus répétée dans une vie : ${(rep.reduce((a, b) => a + b, 0) / N).toFixed(1)} fois en moyenne`);
+  const top = Object.entries(vus).filter(([id]) => /proces|interpel|prison|braqu|reseau|rue|crime|indic|balanc|guet|deal|vol|ombre|go_fast|stup|guerre|rival|cambri|evasion|cavale|garde/i.test(id)).sort((a, b) => b[1] - a[1]).slice(0, 20);
+  console.log(`  ${top.map(([id, n]) => `${id} ${p(n)}`).join(', ')}`);
+}

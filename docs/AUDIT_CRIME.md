@@ -1,0 +1,91 @@
+# Audit · Crime et justice
+
+Audit du 16 décembre 2026 sur `main` (v1.8). Demande de Samy : que nos choix pèsent vraiment, côté crime comme côté justice, et que le jeu soit moins répétitif. Il veut, en règle générale et pas seulement pour ces exemples :
+
+- tuer quelqu'un, y compris un proche, de plusieurs façons, avec plus ou moins de chances d'être pris pendant l'enquête ;
+- un procès où le ou la juge pose des questions, avec les conseils de l'avocat ;
+- balancer le réseau, un montage financier ou un dopage, avec de vraies conséquences ;
+- des représailles et des attaques : drive-by, cyberattaque ;
+- des braquages dont on choisit le scénario et le véhicule ;
+- des petits délinquants qui se font prendre plus souvent, sans que ce soit systématique.
+
+Mesure : `node scripts/audit-crime.mjs 120`. Chaque délit est tenté une fois à 16 ans et à 25 ans, puis des vies de guetteur (dès 15 ans), d'escroc (dès 22 ans) et des vies témoins sont jouées au hasard jusqu'à 60 ans.
+
+## 0. Constat
+
+| Système | Où | État |
+|---|---|---|
+| Délits | `crime()` dans `activities.js` | Une chance fixe par délit. **Aucun effet de l'âge** : à 16 ans comme à 25 ans, 15 à 33 % de « pris sur le fait » et 30 à 40 % de « recherché » par tentative. |
+| Enquête | `s.justice.recherche` (0 à 5) et `s.justice.motif` | Une seule jauge et **un seul motif : le dernier délit efface les précédents**. Chaque année, chance d'interpellation = recherche × 11 %. L'interpellation donne **1 à 4 ans quel que soit le crime**. Rien ne dépend de la méthode, des témoins, des complices ni du véhicule. |
+| Procès | événement `proces` | **Un seul choix**, puis le hasard : ami avocat, commis d'office, ténor, plaider coupable ou fuir. Pas de questions, pas de conseils. Relaxe dans 29 à 41 % des procès. |
+| Mineurs | — | **Aucune justice des mineurs** : 8 % des guetteurs vont en prison avant 18 ans, jugés comme des adultes. |
+| Balancer | `flag: 'balance'` (`events.js`), indic | Le marqueur est posé mais **jamais relu** : personne ne va en prison, aucune représaille. |
+| Réseau | `s.reseau` (`economy.js`), `events4/5` | Riche : points, guetteurs, chaleur, taupe, guerre de gangs (une voiture tire sur ton point). Mais pas de gérant ni de tête de réseau nommés, qu'on pourrait balancer ou qui pourraient se venger. |
+| Attaques | — | **Aucune attaque à l'initiative du joueur** : pas de drive-by, pas d'incendie, pas de cyberattaque (la compétence `cyber` ne sert qu'à dépanner un parent). |
+| Tuer quelqu'un | — | **Absent** (seulement être juré dans un procès d'assises). |
+| Braquage | `braquage_j1` à `braquage_j3` | **Un seul scénario** (une bijouterie, trois jours). Le « scooter volé » n'est que du texte : les véhicules possédés (`s.biens`) ne servent jamais. |
+| Prison | événements `prison_*` | Riche : parloir, codétenu, caïd, mutinerie, fouille, religion. |
+
+Parcours mesurés :
+
+| Vie | Interpellations | Procès | Condamnations | Prison ferme | Prison avant 18 ans |
+|---|---|---|---|---|---|
+| Guetteur dès 15 ans | 1,2 par vie | 1,4 (relaxe 31 %) | 1,7 | 3,1 ans | 8 % |
+| Escroc dès 22 ans | 1,1 | 1,3 (relaxe 29 %) | 1,4 | 2,9 ans | — |
+
+## 1. Classement
+
+| Attente | Classement |
+|---|---|
+| Prison, réseau, guerre de gangs | **Déjà existante** |
+| Enquête | **À améliorer** : un dossier par crime, des preuves |
+| Procès | **À améliorer** : questions du ou de la juge, conseils de l'avocat |
+| Justice des mineurs | **Nouvelle** |
+| Balancer | **Existante mais sous-exploitée** : marqueur sans effet |
+| Représailles | **Nouvelle** (le drive-by subi existe déjà, seulement pendant une guerre de territoire) |
+| Attaques (réseau rival, entreprise, cyber) | **Nouvelle** |
+| Tuer quelqu'un | **Nouvelle** |
+| Braquages au choix, véhicules | **À améliorer** |
+| Équilibre des petits délits | **À améliorer** |
+
+## 2. Plan (un seul moteur, appliqué partout)
+
+Principe : pas d'événements isolés, mais un **dossier d'enquête commun** que tous les crimes alimentent. Tous les procès lisent ce dossier, et tous les personnages à balancer viennent de l'**entourage** de la V1.8. Réutiliser les moteurs : Living Stories pour les représailles, `souvenir` et `memoire` pour les proches.
+
+1. **Dossier d'enquête et justice des mineurs** (`engine/justice.js`).
+   - Chaque crime ouvre ou alourdit un dossier : motif, peine encourue, preuves (0 à 100), complices, véhicule.
+   - Les preuves dépendent de la méthode, des témoins, de la préparation et du véhicule. Ta voiture est facile à retrouver ; une voiture volée ou louée sous un faux nom l'est moins.
+   - Chaque année, l'enquête avance : l'interpellation peut tomber tout de suite, des années plus tard, ou jamais (prescription).
+   - L'interpellation reprend le motif et la peine du dossier. `recherche` devient un résumé des dossiers (l'interface et les sauvegardes restent compatibles, avec une migration versionnée).
+   - Mineurs : garde à vue, rappel à la loi, juge des enfants, mesure éducative, rarement un centre fermé.
+   - Les guetteurs et les jeunes délinquants se font contrôler plus souvent, mais vont rarement en prison.
+2. **Procès interactif.**
+   - Deux ou trois questions du ou de la juge, choisies selon le crime et ton dossier.
+   - Ton avocat te souffle une réponse : un commis d'office se trompe souvent, un ténor rarement, un ami entre les deux.
+   - Bien répondre allège la peine ; mentir quand les preuves sont lourdes l'aggrave.
+3. **Balancer pour de vrai.**
+   - On peut donner le gérant, la tête du réseau, le complice, l'associé du montage financier ou le préparateur du dopage (nouveaux rôles d'entourage pour le crime).
+   - Ils vont réellement en prison, ce qui se voit sur leur fiche, et ils s'en souviennent.
+   - Ta peine baisse, ta réputation de rue s'effondre, et des représailles peuvent arriver des années plus tard : menaces, proche agressé, drive-by sur chez toi.
+   - Contre-mesures : déménager, protection, payer.
+4. **Attaques et meurtre.** Une action « Frapper un ennemi », avec des cibles et des méthodes :
+   - **réseau rival**, celui de ton enfance compris : drive-by, incendie d'un point, intimidation ;
+   - **entreprise concurrente** : cyberattaque (la compétence `cyber` compte), espionnage ;
+   - **une personne, proche compris** : accident maquillé, poison, tueur payé, en face.
+   
+   Chaque méthode a sa chance de réussite et laisse plus ou moins de preuves. Un mobile connu (héritage, assurance, conflit récent) attire les soupçons, et un alibi les écarte. Les proches s'en souviennent, et l'héritage est perdu en cas de condamnation. Textes sobres, sans mode d'emploi.
+5. **Braquages au choix.**
+   - Cible : bijouterie, fourgon blindé, banque, entrepôt.
+   - Équipe : amis ou contacts, plus ou moins fiables. Plan : discret ou armé.
+   - Véhicule : le tien (selon le modèle : rapide, discret ou repérable), une voiture volée avant le coup, ou une location sous un faux nom. Certaines cibles exigent un véhicule précis.
+   - Tout alimente le dossier de l'étape 1.
+6. **Équilibre et répétition.** Les petits délits tiennent compte de l'âge et de l'expérience. Les scènes de crime les plus répétées sont relues pour varier.
+
+## 3. Critères d'acceptation
+
+- Un guetteur est interpellé au moins une fois avant 18 ans dans 25 à 40 % des vies, mais va en prison avant 18 ans dans moins de 3 %.
+- Au procès, les bonnes réponses réduisent la peine d'au moins un tiers par rapport aux mauvaises.
+- Une personne balancée est en prison et le reste dans la sauvegarde ; une représaille arrive dans au moins 30 % des cas en cinq ans.
+- Les méthodes de meurtre ont des risques d'arrestation nettement différents (de 15 à 70 %).
+- Au braquage, le choix du véhicule change le risque d'arrestation.
+- Aucune régression : anti-triche, simulation, scénarios, anciennes sauvegardes.
