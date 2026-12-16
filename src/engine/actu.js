@@ -84,7 +84,7 @@ function technologie(s, an) {
       if (T.eco && s.eco) s.eco.pousse = 'croissance';
       const libre = !(s.justice?.prison > 0) && !s.cavale;
       if (libre && s.carriere && T.menace.includes(s.carriere.id) && s.age < 62) { s.actu.menace = T.id; s.queue.push('actu_menace'); }
-      else if (libre && s.age >= 21 && s.age < 70 && s.money >= 3000 && chance(0.6)) { s.actu.opportunite = T.id; s.queue.push('actu_invest'); }
+      else if (libre && s.age >= 21 && s.age < 70 && s.money >= 3000 && !s.actu.paris.length && (s.nbSeen?.actu_invest || 0) < 3 && chance(0.6)) { s.actu.opportunite = T.id; s.queue.push('actu_invest'); }
     },
   };
 }

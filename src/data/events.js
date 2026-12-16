@@ -24,6 +24,7 @@ import { EVENTS9 } from './events9.js';
 import { EVENTS10 } from './events10.js';
 import { EVENTS11 } from './events11.js';
 import { EVENTS12 } from './events12.js';
+import { EVENTS13 } from './events13.js';
 import { EVENTS_POUVOIR } from './pouvoir.js';
 import { EVENTS_METIER } from './metiers-evenements.js';
 import { SCENARIOS } from './scenarios/index.js';
@@ -751,7 +752,7 @@ function arrive(s, extra) {
   return extra;
 }
 
-EVENTS.push(...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...SCENARIOS,
+EVENTS.push(...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENTS7, ...EVENTS8, ...EVENTS9, ...EVENTS10, ...EVENTS11, ...EVENTS12, ...EVENTS13, ...SCENARIOS,
   // Pouvoir : tirés par pouvoirTick, jamais par le hasard de l'année (poids nul)
   ...EVENTS_POUVOIR.map((e) => ({ w: 0, ...e })),
   // Métiers : tirés par metierTick

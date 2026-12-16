@@ -25,6 +25,7 @@ import { fameTick, bonusRep } from './fame.js';
 import { digitalTick } from './digital.js';
 import { existe, histoireTick } from './epoque.js';
 import { actuTick, bonusTech } from './actu.js';
+import { histoireActivite } from '../data/events13.js';
 import { lifestyleTick, vehiculeCouts } from './lifestyle.js';
 import { storiesTick } from './stories.js';
 import { enqueteTick, syncJustice } from './justice.js';
@@ -97,7 +98,7 @@ function jalonsTick(s) {
   for (const [id, p] of Object.entries(JALONS)) {
     if (!eligible(s, EV[id]) || s.queue.includes(id)) continue;
     // Un refus fait patienter deux ans
-    if (s.age - (s.lastSeen[id] ?? -99) < 2 || !chance(p / (1 + 0.2 * (s.nbSeen?.[id] || 0)))) continue;
+    if (s.age - (s.lastSeen[id] ?? -99) < (id === 'rencontre' ? 3 : 2) || !chance(p / (1 + (id === 'rencontre' ? 0.4 : 0.2) * (s.nbSeen?.[id] || 0)))) continue;
     s.queue.push(id);
     return;
   }
@@ -565,7 +566,9 @@ function family(s) {
     s.mem[`${typeDeuil}_e`] = r.genre === 'f' ? 'e' : '';
     if (r.lien === 'conjoint') r.veuvage = true; // distingue un veuvage d’un divorce
     if (r.lien === 'partenaire' || r.lien === 'conjoint') r.lien = 'ex';
-    if (s.age >= 4 && (!elargi || r.rel > 60) && !s.queue.includes(typeDeuil)) s.queue.push(typeDeuil);
+    // V1.9 : après trois deuils joués, seuls les proches très chers ont encore leur scène (le journal garde les autres)
+    const lasse = (s.nbSeen?.[typeDeuil] || 0) >= 3 && r.rel < 75 && !['conjoint', 'enfant', 'mere', 'pere'].includes(r.lien);
+    if (s.age >= 4 && (!elargi || r.rel > 60) && !lasse && !s.queue.includes(typeDeuil)) s.queue.push(typeDeuil);
   }
   const p = partnerOf(s);
   if (p) p.rel = clamp(p.rel - rnd(0, 5));
@@ -612,6 +615,7 @@ export function doActivity(s, id) {
     if (s.lieu === 'plage' && a.id !== 'courir') s.meteo = { type: 'soleil', temp: rnd(25, 32) };
   }
   if (out.queue) s.queue.push(...[].concat(out.queue));
+  else if (!out.err && s.vivant) { const h = histoireActivite(s, a.id); if (h) s.queue.push(h); } // V1.9 : l'activité peut ouvrir une petite histoire
   const r = tpl(out.r || '', s);
   if (r) addLog(s, r);
   presentNext(s);
