@@ -1,7 +1,15 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.8.1';
+export const VERSION = 'v1.9';
 
 export const CHANGELOG = [
+  { v: 'v1.9', titre: 'Monde vivant : l’actualité continue, et ta vie la traverse', items: [
+    'Après 2026, le monde continue sans toi : présidentielles tous les cinq ans, Coupe du monde et Jeux olympiques, nouvelles technologies, modes du moment et scandales. Tout est fictif, deux nouvelles par an au plus, chacune avec un effet sur ta vie.',
+    'L’app Actus a sa rubrique « En France » : l’état de l’économie, la présidence, ce qui est à la mode, et le fil de l’actualité.',
+    'L’économie suit de vrais cycles de plusieurs années, annoncés dans les Actus. On embauche plus facilement en période faste, moins en crise, et le gouvernement en place infléchit la suite.',
+    'L’actualité change tes chances : une technologie peut menacer ton métier (te former, partir, ou risquer ton poste) ou te tenter d’investir ; une mode fait vendre certaines entreprises ; une victoire de la France relance le sport.',
+    'Tes activités racontent des histoires : partenaire de salle et semi-marathon, roman publié, scène ouverte, voyage coup de cœur et retour des années plus tard, bénévolat, sauvetage à la plage, et d’autres.',
+    'Moins de scènes répétées (deuils, rencontres, prêts, contrats, municipales, symptômes), et un album de fin rangé par chapitres : amours, réussites, épreuves, argent, pouvoir, et le monde de ta vie.',
+  ] },
   { v: 'v1.8.1', titre: 'Crime et justice : l’enquête, le procès, et le prix de tes choix', items: [
     'Chaque crime ouvre son propre dossier d’enquête : les preuves dépendent de la méthode, des témoins, du véhicule et du mobile. Un dossier mince s’oublie, un braquage bien documenté n’est jamais lâché. La peine encourue dépend du crime.',
     'Procès interactif : choisis ta défense, puis réponds aux questions du tribunal. Nier, reconnaître ou attaquer la procédure : ton avocat te souffle une réponse, plus ou moins fiable selon qu’il est commis d’office, ami ou ténor du barreau.',

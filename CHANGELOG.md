@@ -1,6 +1,15 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.8.1**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.9**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.9 · Monde vivant : l’actualité continue, et ta vie la traverse
+
+- Après 2026, le monde continue sans toi : présidentielles tous les cinq ans, Coupe du monde et Jeux olympiques, nouvelles technologies, modes du moment et scandales. Tout est fictif, deux nouvelles par an au plus, chacune avec un effet sur ta vie.
+- L’app Actus a sa rubrique « En France » : l’état de l’économie, la présidence, ce qui est à la mode, et le fil de l’actualité.
+- L’économie suit de vrais cycles de plusieurs années, annoncés dans les Actus. On embauche plus facilement en période faste, moins en crise, et le gouvernement en place infléchit la suite.
+- L’actualité change tes chances : une technologie peut menacer ton métier (te former, partir, ou risquer ton poste) ou te tenter d’investir ; une mode fait vendre certaines entreprises ; une victoire de la France relance le sport.
+- Tes activités racontent des histoires : partenaire de salle et semi-marathon, roman publié, scène ouverte, voyage coup de cœur et retour des années plus tard, bénévolat, sauvetage à la plage, et d’autres.
+- Moins de scènes répétées (deuils, rencontres, prêts, contrats, municipales, symptômes), et un album de fin rangé par chapitres : amours, réussites, épreuves, argent, pouvoir, et le monde de ta vie.
 
 ## v1.8.1 · Crime et justice : l’enquête, le procès, et le prix de tes choix
 
