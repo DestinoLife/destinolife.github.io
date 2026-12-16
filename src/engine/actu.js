@@ -16,10 +16,18 @@ export function migrateActu(s) {
   s.actu = { vu: a - 1, news: [], pres: null, tech: [], tendance: null, ferveur: null, prochaineTech: Math.max(a, ANNEE_ACTUELLE) + rnd(1, 4), paris: [], eco: null };
 }
 
+/** Faits marquants vécus, gardés pour l'album de fin (16 au plus : on retire ceux du milieu). */
+function marquer(s, an, txt) {
+  s.actu.marquants ??= [];
+  s.actu.marquants.push({ an, age: s.age, txt });
+  if (s.actu.marquants.length > 16) s.actu.marquants.splice(8, 1);
+}
+
 /** Ajoute une nouvelle au fil (app Actus) et au journal. */
 export function nouvelle(s, an, txt, k = 'monde') {
   s.actu.news.push({ an, age: s.age, txt, k });
   if (s.actu.news.length > 40) s.actu.news.splice(0, s.actu.news.length - 40);
+  if (k === 'tech' || (k === 'sport' && /remporte|moisson/.test(txt))) marquer(s, an, txt);
   if (s.age >= 6) addLog(s, `📰 ${an} · ${txt}`);
 }
 
@@ -129,7 +137,7 @@ export function actuTick(s) {
   if (a <= s.actu.vu) return;
   for (let an = s.actu.vu + 1; an <= a; an++) {
     // Les vrais repères historiques (avant 2026) vont aussi dans l'app Actus ; histoireTick les écrit au journal
-    for (const [y, txt] of HISTOIRE) if (y === an) s.actu.news.push({ an, age: s.age, txt, k: 'histoire' });
+    for (const [y, txt] of HISTOIRE) if (y === an) { s.actu.news.push({ an, age: s.age, txt, k: 'histoire' }); marquer(s, an, txt); }
     const prevues = [];
     if (s.actu.eco && s.actu.eco.an === an) prevues.push({ k: 'eco', txt: s.actu.eco.txt, fx: () => {} });
     if (an > ANNEE_ACTUELLE) {

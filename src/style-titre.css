@@ -144,6 +144,14 @@
 .fin-cote { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; gap: 14px; padding: 2.4vh clamp(18px, 2.4vw, 34px) 22px; background: rgba(8, 14, 16, .34); }
 .fin-cote h2 { font-family: var(--display); font-size: 19px; }
 .fin-moments { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; line-height: 1.35; }
+.fin-chap { display: flex; flex-wrap: wrap; gap: 6px; align-content: start; }
+.fin-chap input { position: absolute; opacity: 0; pointer-events: none; }
+.fin-chap label { font-size: 12px; padding: 4px 10px; border: 1px solid rgba(255, 246, 232, .28); border-radius: 999px; cursor: pointer; opacity: .75; transition: opacity .15s; }
+.fin-chap label:hover { opacity: 1; }
+.fin-chap input:checked + label { background: #fff6e8; color: #101a1c; opacity: 1; border-color: #fff6e8; }
+.fin-chap input:focus-visible + label { outline: 2px solid #fff6e8; outline-offset: 2px; }
+.fin-chap .fin-moments { display: none; width: 100%; margin-top: 6px; }
+#fc0:checked ~ #fl0, #fc1:checked ~ #fl1, #fc2:checked ~ #fl2, #fc3:checked ~ #fl3, #fc4:checked ~ #fl4, #fc5:checked ~ #fl5, #fc6:checked ~ #fl6 { display: grid; }
 .fin-moments li { display: grid; grid-template-columns: 54px 1fr; gap: 10px; } .fin-moments b { font-family: var(--display); opacity: .7; }
 .fin-chiffres { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; margin: 0; }
 .fin-chiffres dt { font-size: 12px; opacity: .7; } .fin-chiffres dd { margin: 0; font-weight: 650; font-size: 14.5px; }

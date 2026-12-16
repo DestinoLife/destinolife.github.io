@@ -24,6 +24,28 @@ function titreVie(S) {
   return { mot: S.mort.age >= 80 ? 'Une longue vie' : 'Une vie à soi', cat: '' };
 }
 
+// V1.9 · Album par chapitres : chaque chapitre ramasse ses lignes du journal (au plus cinq : les deux premières, les trois dernières)
+const CHAPITRES = [
+  ['amour', 'Amours et famille', /^(Mariage avec |Naissance de |Séparation avec )/],
+  ['reussite', 'Réussites', /^(Diplôme obtenu|Promotion|Consécration|Ambition accomplie|Nouveau départ|Tu obtiens la nationalité|Élu|Contrat signé|Nouveau record)/],
+  ['epreuve', 'Épreuves', /^(Condamné|Évadé|Ton poste est supprimé|Saisie des)|(fait faillite|est en liquidation)/],
+  ['argent', 'Argent et entreprises', /^(Ouverture : |Héritage reçu|Ton pari sur|Tu revends)|(fait faillite|est en liquidation|te laisse .* en héritage)/],
+  ['scandale', 'Scandales', /^(Scandale|Les journalistes fouillent)/],
+];
+const garder = (L) => (L.length > 5 ? [...L.slice(0, 2), ...L.slice(-3)] : L);
+/** Les chapitres non vides de la vie, avec le pouvoir (mandats, guerres) et le monde vécu. */
+function chapitres(S) {
+  const age = S.mort?.age ?? S.age;
+  const out = CHAPITRES.map(([id, nom, re]) => [id, nom, garder(S.log.filter((l) => re.test(l.txt) && !/^Décès de /.test(l.txt)).map((l) => ({ a: l.age, t: l.txt })))]);
+  const pouvoir = [...(S.mem?.mandats || []).map((m) => ({ a: null, t: `${m.type === 'ville' ? `Maire de ${m.nom}` : m.type === 'pays' ? 'À la tête du pays' : `Au pouvoir à ${m.nom}`} pendant ${ans(m.ans)}.` })), ...(S.mem?.guerres || []).map((g) => ({ a: g.age, t: `Guerre contre ${g.pays} : ${g.fin}.` }))];
+  out.push(['pouvoir', 'Pouvoir', garder(pouvoir)]);
+  // Le monde de ta vie : victoires, technologies, grands repères, vécus après six ans
+  const monde = (S.actu?.marquants || []).filter((n) => n.age >= 6 && n.age <= age).map((n) => ({ a: n.age, t: n.txt }));
+  out.push(['monde', 'Le monde de ta vie', garder(monde)]);
+  return out.filter(([, , L]) => L.length);
+}
+const listeHTML = (L, vide) => L.map((x) => `<li>${x.a != null ? `<b>${ans(x.a)}</b>` : '<b>·</b>'}<span>${esc(x.t)}</span></li>`).join('') || `<li><b>·</b><span>${vide}</span></li>`;
+
 /** Les moments forts, du plus ancien au plus récent ; un mandat ou une guerre compte aussi. */
 function moments(S) {
   // Une condamnation s'écrit parfois deux fois la même année : on n'en garde qu'une
@@ -61,7 +83,8 @@ export function finHTML(S, { kids, bilan, patrimoine, metier }) {
     </section>
     <aside class="fin-cote">
       <h2>Les grands moments</h2>
-      <ol class="fin-moments">${M.map((x) => `<li>${x.a != null ? `<b>${ans(x.a)}</b>` : '<b>·</b>'}<span>${esc(x.t)}</span></li>`).join('') || '<li><b>·</b><span>Une vie discrète, loin des grands titres.</span></li>'}</ol>
+      <div class="fin-chap">${[['essentiel', 'L’essentiel', M], ...chapitres(S).slice(0, 6)].map(([id, nom], i) => `<input type="radio" name="fin-ch" id="fc${i}"${i ? '' : ' checked'}><label for="fc${i}">${nom}</label>`).join('')}
+        ${[['essentiel', 'L’essentiel', M], ...chapitres(S).slice(0, 6)].map(([, , L], i) => `<ol class="fin-moments" id="fl${i}">${listeHTML(L, 'Une vie discrète, loin des grands titres.')}</ol>`).join('')}</div>
       <dl class="fin-chiffres">${chiffres.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${bilan}
       <div class="fin-actions">${kids.vivants.map((k) => `<button class="fin-go" data-a="heir" data-v="${k.id}">${icon('play', 16)} Continuer avec ${esc(k.prenom)} <small>${ans(k.age)}</small></button>`).join('')}
         <button class="fin-go ${kids.vivants.length ? 'deux' : ''}" data-a="new">${icon('user', 16)} Nouvelle vie</button>
