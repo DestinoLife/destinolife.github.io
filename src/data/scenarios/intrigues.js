@@ -2,6 +2,7 @@
 // Chaque intrigue part d'une décision, puis revient en 3 ou 4 étapes (Living Stories : chaque suite plante la suivante).
 // Le même personnage ({nomFil}) suit toute l'intrigue. Les choix illégaux portent la mention « Illégal ».
 import { E, c, x, suite, job, catJob, st, S, conj, enf } from './outils.js';
+import { FACES } from '../../engine/fame.js';
 
 const illegal = { h: 'Illégal' };
 const elu = (s) => job('politique')(s) && (s.carriere?.niveau ?? 0) >= 1;
@@ -13,7 +14,6 @@ const acteur = job('acteur');
 const flic = job('police');
 const ombre = (s) => catJob(s) === 'crime' || st(s, 'crime') >= 22;
 // Face cachée : un choix illégal d'une intrigue, ou une vie dans le crime. Les proches peuvent la découvrir.
-const FACES = ['pol_dette', 'pol_marche', 'biz_maquille', 'foot_efface', 'ombre_sac', 'rap_argent', 'cine_silence', 'flic_indic'];
 const faceCachee = (s) => FACES.some((f) => s.flags[f]) || catJob(s) === 'crime' || st(s, 'crime') >= 45;
 const tenu = (s) => catJob(s) !== 'crime' && !(s.justice.recherche > 0);
 
@@ -50,19 +50,19 @@ export const INTRIGUES = [
     c('Y aller et payer la tournée', { money: -3000, bonheur: 10, forme: -6, notoriete: 2, flag: 'foot_fetard', seme: ['foot_video', 1, 2] }, 'Le carré déborde. Les téléphones filment.'),
   ], { si: sportif, inconnu: true, w: 5 }),
   suite('foot_video', 'Sport', 'Une vidéo de la soirée circule : bouteilles, bagarre floue au fond, et ton visage bien net au premier plan. Ton sponsor appelle.', [
-    c('T’excuser publiquement', { reputation: -4, karma: 4, seme: ['foot_coach', 1, 2] }, 'Un message sobre, sans excuse bidon. Le sponsor reste… pour l’instant.'),
-    x('Nier : « Ce n’est pas moi »', 0.4, [{ karma: -4, seme: ['foot_coach', 1, 2] }, 'Ça passe. De justesse.'], [{ reputation: -12, perdreSponsors: 1, seme: ['foot_coach', 1, 2] }, 'Une deuxième vidéo sort. Ton sponsor annonce la fin du contrat.']),
+    c('T’excuser publiquement', { repPublic: -4, karma: 4, seme: ['foot_coach', 1, 2] }, 'Un message sobre, sans excuse bidon. Le sponsor reste… pour l’instant.'),
+    x('Nier : « Ce n’est pas moi »', 0.4, [{ karma: -4, seme: ['foot_coach', 1, 2] }, 'Ça passe. De justesse.'], [{ repPublic: -12, perdreSponsors: 1, seme: ['foot_coach', 1, 2] }, 'Une deuxième vidéo sort. Ton sponsor annonce la fin du contrat.']),
     c('Payer pour faire retirer la vidéo', { flag: 'foot_efface', money: -20000, karma: -8, seme: ['foot_chantage', 1, 3] }, 'Un « spécialiste » s’en charge. La vidéo disparaît en une nuit.', illegal),
   ]),
   suite('foot_coach', 'Sport', 'L’entraîneur te met sur le banc. « Tu choisis : le foot, ou {nomFil} et ses soirées. »', [
-    c('Couper les ponts avec {nomFil}', { forme: 5, bonheur: -5, reputation: 5 }, 'Tu changes de numéro. Ta saison repart.'),
-    c('Rester fidèle à ton ami', { bonheur: 4, karma: 4, reputation: -5 }, 'Tu restes sur le banc. {nomFil}, lui, se souviendra de ce que tu as fait.'),
+    c('Couper les ponts avec {nomFil}', { forme: 5, bonheur: -5, repPro: 5 }, 'Tu changes de numéro. Ta saison repart.'),
+    c('Rester fidèle à ton ami', { bonheur: 4, karma: 4, repPro: -5 }, 'Tu restes sur le banc. {nomFil}, lui, se souviendra de ce que tu as fait.'),
     x('Demander un transfert', 0.5, [{ money: 40000, notoriete: 4, bonheur: 6 }, 'Un autre club te veut. Nouveau maillot, nouvelle ville, nouveau départ.'], [{ bonheur: -6 }, 'Personne ne veut d’un joueur « à problèmes ». Tu restes.']),
   ]),
   suite('foot_chantage', 'Sport', 'Le « spécialiste » a gardé une copie de la vidéo. Il veut 50 000 €, sinon {nomFil} et toi faites la une.', [
     c('Payer', { money: -50000, karma: -5 }, 'Tu paies. Tu sais qu’il pourrait revenir.'),
-    c('Porter plainte', { karma: 6, reputation: -8 }, 'Il est arrêté. La vidéo sort quand même, mais l’histoire, c’est lui.'),
-    x('Tout raconter toi-même en interview', S('charisme'), [{ reputation: 8, notoriete: 5 }, 'Tu prends tout le monde de vitesse. On parle de ton courage.'], [{ reputation: -8 }, 'L’interview tourne mal. Tu as l’air de te justifier.']),
+    c('Porter plainte', { karma: 6, repPublic: -8 }, 'Il est arrêté. La vidéo sort quand même, mais l’histoire, c’est lui.'),
+    x('Tout raconter toi-même en interview', S('charisme'), [{ repPublic: 8, notoriete: 5 }, 'Tu prends tout le monde de vitesse. On parle de ton courage.'], [{ repPublic: -8 }, 'L’interview tourne mal. Tu as l’air de te justifier.']),
   ]),
 
   // ---------- 3. Entreprise : le prix de l’ambition ----------
@@ -75,17 +75,17 @@ export const INTRIGUES = [
     c('Tout corriger en silence', { money: -30000, karma: 6 }, 'Des nuits de travail pour effacer l’erreur. Personne n’en saura rien. Presque.'),
   ]),
   suite('biz_journaliste', 'Business', 'Un journaliste économique t’appelle. Il a des documents, et il cite {nomFil}.', [
-    c('Répondre franchement', { reputation: -6, karma: 4, seme: ['biz_aveu', 1, 3] }, 'L’article est dur, mais il cite ta version.'),
+    c('Répondre franchement', { repPublic: -6, karma: 4, seme: ['biz_aveu', 1, 3] }, 'L’article est dur, mais il cite ta version.'),
     c('Menacer le journal d’un procès', { money: -15000, seme: ['biz_aveu', 1, 3] }, 'L’article sort quand même, avec ta menace en encadré.'),
   ]),
   suite('biz_aveu', 'Business', 'Entendu{pe} par les enquêteurs, {nomFil} a tout raconté. {Pil} dit que c’était ton idée.', [
     c('Assumer et coopérer', { money: -60000, karma: 10, casier: 'Comptes inexacts' }, 'Amende, casier, mais tu dors de nouveau.'),
-    x('Te défendre jusqu’au bout', S('intel'), [{ money: -40000, reputation: -4 }, 'Ton avocat démonte le dossier. Relaxe, mais la réputation est entamée.'], [{ money: -120000, reputation: -12, casier: 'Faux et usage de faux' }, 'Le tribunal ne te croit pas. Condamnation, et ton nom dans tous les journaux.']),
+    x('Te défendre jusqu’au bout', S('intel'), [{ money: -40000, repPublic: -4 }, 'Ton avocat démonte le dossier. Relaxe, mais la réputation est entamée.'], [{ money: -120000, repPublic: -12, casier: 'Faux et usage de faux' }, 'Le tribunal ne te croit pas. Condamnation, et ton nom dans tous les journaux.']),
     c('Tout recommencer ailleurs', { money: -50000, bonheur: -6, karma: 2 }, 'Tu vends tes parts et repars de zéro, plus prudent{e}.'),
   ]),
   suite('biz_debauche', 'Business', '{nomFil} a monté une boîte concurrente, et part avec tes trois plus gros clients.', [
-    x('Te battre sur la qualité', S('intel'), [{ money: 30000, reputation: 5 }, 'Deux clients reviennent. Le troisième aussi, un an plus tard.'], [{ money: -20000 }, 'La guerre des prix te coûte cher.']),
-    c('Racheter sa boîte', { money: -100000, reputation: 4 }, 'Tu signes. {nomFil} redevient ton employé{pe}. L’ambiance est étrange.'),
+    x('Te battre sur la qualité', S('intel'), [{ money: 30000, repPro: 5 }, 'Deux clients reviennent. Le troisième aussi, un an plus tard.'], [{ money: -20000 }, 'La guerre des prix te coûte cher.']),
+    c('Racheter sa boîte', { money: -100000, repPro: 4 }, 'Tu signes. {nomFil} redevient ton employé{pe}. L’ambiance est étrange.'),
     c('Laisser faire', { bonheur: -3 }, 'Il y aura d’autres clients.'),
   ]),
 

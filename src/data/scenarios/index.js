@@ -14,5 +14,6 @@ import { RECITS } from './recits.js';
 import { INTRIGUES } from './intrigues.js';
 import { DEUILS } from './deuils.js';
 import { MILIEUX_VIE } from './milieux.js';
+import { IMAGE } from './image.js';
 
-export const SCENARIOS = [...GRANDIR, ...JEUNESSE, ...COUPLE, ...ENFANTS, ...FAMILLE, ...MAISON, ...ARGENT, ...TRAVAIL, ...SOCIETE, ...VIEILLESSE, ...RECITS, ...INTRIGUES, ...DEUILS, ...MILIEUX_VIE];
+export const SCENARIOS = [...GRANDIR, ...JEUNESSE, ...COUPLE, ...ENFANTS, ...FAMILLE, ...MAISON, ...ARGENT, ...TRAVAIL, ...SOCIETE, ...VIEILLESSE, ...RECITS, ...INTRIGUES, ...DEUILS, ...MILIEUX_VIE, ...IMAGE];

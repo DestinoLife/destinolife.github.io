@@ -267,7 +267,7 @@ export function businessAction(s, uid, act) {
       if (s.energie <= 0) return { r: 'Plus d’énergie cette année.', err: true };
       s.energie--;
       b.leveAn = s.age;
-      const p = Math.min(0.8, Math.max(0.04, 0.08 + Math.max(0, b.g) * 0.9 + b.rep / 600 + (s.stats.charisme - 50) / 400) * eco(s).fund);
+      const p = Math.min(0.8, Math.max(0.04, 0.08 + Math.max(0, b.g) * 0.9 + b.rep / 600 + (s.stats.charisme - 50) / 400 + ((s.rep?.public ?? 50) - 50) / 300 - (s.justice?.recherche || 0) * 0.03) * eco(s).fund);
       if (chance(p)) {
         const m = Math.min(60000000, Math.round(b.valo * (0.18 + rand() * 0.1)));
         b.part = Math.round(b.part * (b.valo / (b.valo + m)) * 10) / 10;
@@ -277,7 +277,7 @@ export function businessAction(s, uid, act) {
         const T = ['d’amorçage', 'de série A', 'de série B', 'de série C', 'de série D'][Math.min(4, b.tour - 1)];
         return { r: `Levée ${T} réussie : ${euros(m)} ! Tu ne détiens plus que ${Math.round(b.part)} % de ta boîte.`, good: true };
       }
-      return { r: b.g < 0.1 ? 'Les investisseurs veulent voir de la croissance. Là, ça stagne.' : 'Les investisseurs ne sont pas convaincus. Peut-être l’an prochain.', err: true };
+      return { r: (s.rep?.public ?? 50) < 40 ? 'Les investisseurs ont lu la presse sur toi. Ils ne veulent pas que leur nom soit associé au tien.' : b.g < 0.1 ? 'Les investisseurs veulent voir de la croissance. Là, ça stagne.' : 'Les investisseurs ne sont pas convaincus. Peut-être l’an prochain.', err: true };
     }
   }
   return { r: '' };

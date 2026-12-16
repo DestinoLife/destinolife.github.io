@@ -121,17 +121,17 @@ export const STRATEGIES = [
 const V = (s) => s.pouvoir?.type === 'ville', N = (s) => s.pouvoir?.type === 'pays', R = (s) => s.pouvoir?.type === 'regime', E = (s) => N(s) || R(s);
 const ouvert = (s) => s.pouvoir && !s.pouvoir.guerre;
 const G = (o) => ({ gouv: o });
-const voix = (bonus = 0) => (s) => 0.5 + (s.pouvoir.pop - 47) / 55 + s.stats.charisme / 900 + bonus + (s.pouvoir.aut || 0) / 500;
+const voix = (bonus = 0) => (s) => 0.5 + (s.pouvoir.pop - 47) / 55 + s.stats.charisme / 900 + bonus + (s.pouvoir.aut || 0) / 500 + ((s.rep?.public ?? 50) - 50) / 250; // V1.7 : ton image publique pèse dans l'urne
 
 export const EVENTS_POUVOIR = [
   // ----- Échéances -----
-  { id: 'pouvoir_reelection_ville', forced: 1, major: 30, cat: 'Élections municipales', lieu: 'meeting', txt: (s) => `Fin de mandat. ${s.id.ville} vote dimanche. Ta popularité : ${Math.round(s.pouvoir?.pop ?? 50)} %.`, ch: [
+  { id: 'pouvoir_reelection_ville', forced: 1, major: 30, cat: 'Élections municipales', lieu: 'meeting', txt: (s) => `Fin de mandat. ${s.id.ville} vote dimanche. Ta popularité : ${Math.round(s.pouvoir?.pop ?? 50)} %. Ton image publique : ${Math.round(s.rep?.public ?? 50)} sur 100.`, ch: [
     { t: 'Défendre ton bilan', out: [{ p: voix(), fx: { ...G({ mandat: 6, pop: 4 }), notoriete: 4, bonheur: 10 }, r: 'Réélu{e} ! Six ans de plus pour finir ce que tu as commencé.', days: 14 }, { p: 1, fx: { job: null, bonheur: -12 }, r: 'Battu{e}. Tu rends l’écharpe à ton adversaire, devant les caméras.', days: 14 }] },
     { t: 'Promettre de baisser les taxes', out: [{ p: voix(0.1), fx: { ...G({ mandat: 6, pop: 2, promesse: 1 }), bonheur: 8 }, r: 'Réélu{e}. Maintenant il va falloir les baisser.', days: 14 }, { p: 1, fx: { job: null, bonheur: -12 }, r: 'Personne n’y a cru. Battu{e}.', days: 14 }] },
     { t: 'Viser plus haut : l’Assemblée', fx: { notoriete: 4 }, out: [{ p: voix(0.02), fx: { jobLvl: 1, bonheur: 10 }, r: 'Élu{e} député{e} ! Tu quittes la mairie sous les applaudissements.', days: 21 }, { p: 1, fx: { job: null, bonheur: -10 }, r: 'Ni mairie ni siège. La politique est cruelle.', days: 21 }] },
     { t: 'Laisser la place', fx: { job: null, karma: 4 }, r: 'Tu pars sur tes deux pieds. On rebaptisera peut-être un gymnase.' },
   ] },
-  { id: 'pouvoir_reelection_pays', forced: 1, major: 60, cat: 'Présidentielle', lieu: 'meeting', txt: (s) => `Cinq ans ont passé. Le pays vote à nouveau. Ta popularité : ${Math.round(s.pouvoir?.pop ?? 50)} %.`, ch: [
+  { id: 'pouvoir_reelection_pays', forced: 1, major: 60, cat: 'Présidentielle', lieu: 'meeting', txt: (s) => `Cinq ans ont passé. Le pays vote à nouveau. Ta popularité : ${Math.round(s.pouvoir?.pop ?? 50)} %. Ton image publique : ${Math.round(s.rep?.public ?? 50)} sur 100.`, ch: [
     { t: 'Faire campagne sur ton bilan', c: (s) => (s.pouvoir?.mandats || 1) <= 2 || s.pouvoir?.faits?.includes('constitution'), out: [{ p: voix(-0.02), fx: { ...G({ mandat: 5, pop: 5 }), notoriete: 8, bonheur: 15 }, r: 'Réélu{e} ! La foule reprend ton nom jusqu’à minuit.', days: 60 }, { p: 1, fx: { job: null, bonheur: -15 }, r: 'Battu{e}. Passation de pouvoir dans la cour, sourire figé.', days: 60 }] },
     { t: 'Truquer le scrutin', h: 'Très risqué', c: (s) => (s.pouvoir?.aut || 0) >= 30, fx: { karma: -14 }, out: [{ p: (s) => 0.35 + s.pouvoir.aut / 140, fx: G({ mandat: 5, aut: 12, pop: -8 }), r: 'Élu{e} avec 87 %. Les observateurs étrangers n’ont rien pu observer.', days: 60 }, { p: 1, fx: { job: null, arrest: { motif: 'Fraude électorale et abus de pouvoir', peine: [3, 8] } }, r: 'Un préfet publie les vrais chiffres. Tu es arrêté{e} le soir même.', days: 30 }] },
     { t: 'Refuser de partir', h: 'Point de non-retour', c: (s) => (s.pouvoir?.aut || 0) >= 55, next: 'pouvoir_bascule', r: 'Tu annules l’élection « pour raisons de sécurité ».' },

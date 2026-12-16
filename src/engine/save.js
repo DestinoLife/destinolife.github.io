@@ -7,6 +7,7 @@ import { AMBITIONS } from '../data/ambitions.js';
 import { DESTINS } from '../data/destins.js';
 import { SKILLS, FILIERES } from '../data/skills.js';
 import { AGENTS } from '../data/fame.js';
+import { PROFILS } from './fame.js';
 import { LOISIRS, CONFORT } from '../data/lifestyle.js';
 
 const KEY = 'destino.save.v1';
@@ -118,6 +119,7 @@ export function validerEtat(s) {
   // v0.14 : réputations bornées, contrat, agent et sponsors cohérents
   if (s.rep) {
     if (!num(s.rep.public, 0, 100)) return 'réputation';
+    if (s.rep.profil != null && !own(PROFILS, s.rep.profil)) return 'réputation';
     for (const [k, x] of Object.entries(s.rep.milieux || {})) if (!own(CAREERS, k) || !num(x, 0, 100)) return 'réputation';
   }
   if (s.ent) {

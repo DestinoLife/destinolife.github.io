@@ -51,7 +51,7 @@ import { adopterAmbition, abandonnerAmbition } from './engine/goals.js';
 import { banqueHTML, creditHTML } from './ui/bank.js';
 import { emploiHTML, competencesHTML, filieresHTML, diplomesHTML } from './ui/skills.js';
 import { entHTML } from './ui/fame.js';
-import { engagerAgent, renvoyerAgent, repMilieu } from './engine/fame.js';
+import { engagerAgent, renvoyerAgent, repMilieu, PROFILS } from './engine/fame.js';
 import { datingAction } from './engine/digital.js';
 import { ANNEES_NAISSANCE } from './data/epoques.js';
 import { toggleLoisir, passerPermis, amenager } from './engine/lifestyle.js';
@@ -613,7 +613,7 @@ function sheetHTML() {
       <button class="bug-row" data-a="bug">${icon('alert', 15)}<span><b>Un bug, un truc bizarre ?</b><small>Signale-le en 1 clic : les infos de ta partie sont jointes automatiquement.</small></span>${icon('chevron', 14)}</button>
       <div class="sec"><h3>État</h3><div class="bars">${bar('Bonheur', st.bonheur, '#f0b649')}${bar('Santé', st.sante, '#6fbf8a')}${bar('Intelligence', st.intel, '#7fb8c4')}${bar('Apparence', st.apparence, '#7fb8c4')}</div></div>
       <div class="sec"><h3>Compétences</h3><div class="bars">${bar('Forme physique', st.forme, '#7cc7b4')}${bar('Talent artistique', st.art, '#e58f4a')}${bar('Charisme', st.charisme, '#e58f6f')}${bar('Savoir-faire criminel', st.crime, '#f2604f')}</div></div>
-      <div class="sec"><h3>Réputation</h3><div class="bars">${bar('Image publique', S.rep?.public ?? 50, '#7fb8c4')}${S.carriere ? bar(`Réputation · ${CAREERS[S.carriere.id].nom}`, repMilieu(S), '#6fbf8a') : ''}${bar('Réputation de rue', st.reputation, '#e58f6f')}${bar('Karma', st.karma, '#5fa39b')}${bar('Notoriété', st.notoriete, '#f0b649')}</div></div>
+      <div class="sec"><h3>Réputation</h3>${S.rep?.profil && PROFILS[S.rep.profil] ? `<p class="profil-image"><b>${tpl(PROFILS[S.rep.profil][0], S)}</b> · ${PROFILS[S.rep.profil][1]}</p>` : ''}<div class="bars">${bar('Image publique', S.rep?.public ?? 50, '#7fb8c4')}${S.carriere ? bar(`Réputation · ${CAREERS[S.carriere.id].nom}`, repMilieu(S), '#6fbf8a') : ''}${bar('Réputation de rue', st.reputation, '#e58f6f')}${bar('Karma', st.karma, '#5fa39b')}${bar('Notoriété', st.notoriete, '#f0b649')}</div></div>
       ${ambitionsHTML(S)}${pistesHTML(S)}
       ${healthHTML(S)}
       <div class="sec"><h3>Justice</h3><dl class="kv"><dt>Niveau de recherche</dt><dd>${S.justice.recherche}/5${S.justice.motif && S.justice.recherche ? ` · ${esc(S.justice.motif)}` : ''}</dd><dt>Casier judiciaire</dt><dd>${S.justice.casier.length ? '' : 'Vierge'}</dd></dl>

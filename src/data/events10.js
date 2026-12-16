@@ -36,16 +36,6 @@ export const EVENTS10 = [
       { t: 'Accepter', h: 'Revenus · image engagée', fx: { sponsor: 1 }, r: 'Ton visage est bientôt sur les panneaux.' },
       { t: 'Refuser', h: 'Garder ta liberté', fx: { repPro: 1, sponsorNon: 1 }, r: 'Tu refuses poliment. Pas envie d’être un panneau publicitaire.' },
     ] },
-  { id: 'scandale', cat: 'Image', w: 0, cond: (s) => estEnt(s) && libre(s),
-    pre: (s) => (s.tmp.affaire = ['une vidéo de toi en soirée qui tourne mal', 'des messages privés sortis de leur contexte', 'une altercation avec un photographe', 'un vieux tweet très maladroit'][Math.floor(s.age % 4)]),
-    txt: 'Polémique : {affaire} fait le tour des réseaux. Les journalistes attendent ta réaction.', ch: [
-      { t: 'Présenter des excuses sincères', fx: { repPublic: -4, karma: 2 }, r: 'Tes excuses sont plutôt bien reçues. L’affaire retombe vite.' },
-      { t: 'Nier en bloc', out: [
-        { p: 0.45, fx: { repPublic: -2 }, r: 'Personne ne peut rien prouver. L’histoire s’essouffle.' },
-        { p: 1, fx: { repPublic: -18, perdreSponsors: 1, notoriete: -4 }, r: 'De nouvelles preuves sortent. Tes sponsors prennent leurs distances.' },
-      ] },
-      { t: 'Contre-attaquer sur les réseaux', fx: { repPublic: -10, notoriete: 5 }, r: 'Le clash fait des millions de vues. On parle de toi… pas forcément en bien.' },
-    ] },
   { id: 'finale_sport', cat: 'Sport', major: 1, w: 0, cond: (s) => estSportif(s) && !!s.ent?.trophee && libre(s), pre: exposer,
     txt: 'Finale : {trophee}. Dernières minutes, le score est serré, et le ballon arrive vers toi.', ch: [
       { t: 'Prendre tes responsabilités', out: [

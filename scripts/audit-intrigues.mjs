@@ -2,11 +2,12 @@
 // et on compte les étapes atteintes, avec des choix au hasard. node scripts/audit-intrigues.mjs [vies par intrigue = 80]
 import { createLife, apply } from '../src/engine/core.js';
 import { randomConfig } from '../src/engine/random.js';
-import { ageUp, choose, choicesView, continueResult, busy, migrate, migrate3 } from '../src/engine/flow.js';
+import { ageUp, choose, choicesView, continueResult, busy, migrate, migrate3, presentNext } from '../src/engine/flow.js';
 import { pick } from '../src/engine/rng.js';
 import { EV } from '../src/data/events.js';
 
 const N = Number(process.argv[2]) || 80;
+const SEUL = process.argv[3];
 const DOMAINES = {
   politique: { a: 30, mise: (s, i) => { apply(s, { job: 'politique' }); s.carriere.niveau = i % 2 ? 5 : 1; }, ids: ['pol_industriel', 'pol_faveur', 'pol_journaliste', 'pol_derive', 'pol_vengeance'] },
   sport: { a: 19, mise: (s) => apply(s, { job: 'foot' }), ids: ['foot_soiree', 'foot_video', 'foot_coach', 'foot_chantage'] },
@@ -14,18 +15,20 @@ const DOMAINES = {
   rap: { a: 19, mise: (s) => apply(s, { job: 'rappeur' }), ids: ['rap_label', 'rap_clash', 'rap_descente', 'rap_seul'] },
   cinema: { a: 22, mise: (s) => apply(s, { job: 'acteur' }), ids: ['cine_role', 'cine_accident', 'cine_proces', 'cine_ceremonie', 'cine_temoins'] },
   police: { a: 23, mise: (s) => apply(s, { job: 'police' }), ids: ['flic_indic', 'flic_igpn', 'flic_menace', 'flic_vengeance'] },
+  image: { a: 26, mise: (s) => { apply(s, { job: 'foot' }); s.stats.notoriete = 45; s.queue.push('scandale'); presentNext(s); }, ids: ['scandale', 'img_enquete', 'img_rival', 'img_couple', 'img_retour', 'img_redemption'] },
+  elu: { a: 32, mise: (s) => { apply(s, { job: 'politique' }); s.carriere.niveau = 2; s.queue.push('img_scandale_elu'); presentNext(s); }, ids: ['img_scandale_elu', 'img_enquete', 'img_rival', 'img_alliance', 'img_couple', 'img_redemption'] },
   proches: { a: 30, mise: (s) => { s.flags.biz_maquille = 1; }, ids: ['proche_double_vie', 'proche_promesse', 'enfant_double_vie'] },
   ombre: { a: 21, mise: (s) => { s.stats.crime = 35; }, ids: ['ombre_ami', 'ombre_dette', 'ombre_sortie', 'ombre_retour'] },
 };
 let erreurs = 0;
-for (const [nom, d] of Object.entries(DOMAINES)) {
+for (const [nom, d] of Object.entries(DOMAINES).filter(([n]) => !SEUL || SEUL.split(',').includes(n))) {
   for (const id of d.ids) if (!EV[id]) { console.log('absent :', id); erreurs++; }
   const vues = {}, etapes = [], fin = {};
   for (let i = 0; i < N; i++) {
     const s = createLife(randomConfig(), {}); migrate(s); migrate3(s);
-    const vu = [];
+    const vu = []; let mis = false;
     while (s.vivant && s.age < 70) {
-      if (s.age === d.a) d.mise(s, i);
+      if (s.age === d.a && !mis) { mis = true; d.mise(s, i); }
       ageUp(s);
       for (let g = 0; busy(s) && g < 60; g++) {
         if (s.current) {

@@ -4,6 +4,7 @@ import { rnd, pick, chance, clamp, euros } from './rng.js';
 import { rand } from './hitman.js';
 import { addLog, registerFx, setCareer, changeLevel, salary, careerHooks, tpl } from './core.js';
 import { CAREERS } from '../data/careers.js';
+import { souvenir, ressent } from './npc.js';
 import { AGENTS, NOMS_AGENTS, EMPLOYEURS_ENT, COMPETITIONS, MARQUES, RECONVERSIONS } from '../data/fame.js';
 
 export const ENT = Object.keys(EMPLOYEURS_ENT);
@@ -29,6 +30,39 @@ export function repPro(s, d, id = s.carriere?.id) {
 }
 // Bonus de promotion donné par la réputation dans le milieu (−0,05 à +0,12)
 export const bonusRep = (s) => (s.carriere ? (repMilieu(s) - 45) / 450 : 0);
+
+// ---------- V1.7 · Image contrastée ----------
+// Face cachée : les choix illégaux des intrigues (V1.6). Ils nourrissent les soupçons sans être prouvés.
+export const FACES = ['pol_dette', 'pol_marche', 'biz_maquille', 'foot_efface', 'ombre_sac', 'rap_argent', 'cine_silence', 'flic_indic', 'img_menace', 'img_achat'];
+// Soupçons (0-100) : déduits de ce que le monde sait ou devine, jamais stockés
+export function soupcons(s) {
+  const faces = FACES.filter((f) => s.flags?.[f]).length;
+  return clamp(Math.round((s.justice?.recherche || 0) * 12 + faces * 11 + Math.min(3, s.justice?.casier?.length || 0) * 8 + Math.max(0, 40 - (s.stats.karma ?? 50)) * 0.6));
+}
+// Ce que les gens disent de toi : les contradictions entre public, milieu, rue et soupçons
+export const PROFILS = {
+  adore: ['Aimé{|e} de tous', 'Le public t’adore et ton milieu te respecte.'],
+  public_contre_milieu: ['Aimé{|e} du public, détesté{|e} du milieu', 'Les gens t’applaudissent ; tes collègues, beaucoup moins.'],
+  milieu_contre_public: ['Respecté{|e} au travail, controversé{|e} en privé', 'Ton milieu te respecte, mais le public n’aime pas ce qu’il voit.'],
+  soupconne: ['Populaire, mais soupçonné{|e}', 'On t’aime bien, mais des rumeurs circulent sur ce que tu caches.'],
+  scandaleux: ['Célèbre, puis scandaleu{x|se}', 'Tout le monde te connaît. Pour les mauvaises raisons.'],
+  eminence: ['Inconnu{|e} du public, influent{|e} dans ton milieu', 'Ton nom ne dit rien aux gens, mais dans ton milieu, il ouvre les portes.'],
+  craint: ['Craint{|e} dans la rue', 'Dans le quartier, on baisse les yeux quand tu passes.'],
+  double: ['Respecté{|e} dans la rue, insoupçonné{|e} ailleurs', 'Deux vies, deux réputations. Pour l’instant, elles ne se croisent pas.'],
+};
+export function profilImage(s) {
+  if (!s.rep || s.age < 16) return null;
+  const pub = s.rep.public, pro = s.carriere ? repMilieu(s) : null, rue = s.stats.reputation ?? 0, noto = s.stats.notoriete ?? 0, sp = soupcons(s);
+  if (rue >= 50 && pub >= 50 && sp < 40) return 'double';
+  if (rue >= 50) return 'craint';
+  if (noto >= 40 && pub < 35) return 'scandaleux';
+  if (pub >= 55 && sp >= 40) return 'soupconne';
+  if (pro != null && pub >= 60 && pro <= 35) return 'public_contre_milieu';
+  if (pro != null && pro >= 62 && pub <= 42) return 'milieu_contre_public';
+  if (pro != null && noto < 20 && pro >= 75 && s.carriere.niveau >= 2) return 'eminence';
+  if (pro != null && pub >= 65 && pro >= 65 && noto >= 25) return 'adore';
+  return null;
+}
 
 // ---------- Contrats et agents ----------
 const agentDe = (s) => (s.ent?.agent ? AGENTS[s.ent.agent.tier] : null);
@@ -162,6 +196,10 @@ export function fameTick(s) {
   if (s.carriere && !enPrison(s)) repPro(s, Math.round((s.carriere.perf - 50) / 9 + rnd(-1, 2)));
   // Les milieux quittés s'oublient doucement
   for (const id of Object.keys(s.rep.milieux)) if (id !== s.carriere?.id && s.rep.milieux[id] > 20) s.rep.milieux[id] = clamp(s.rep.milieux[id] - 2);
+  // Ce que les gens disent de toi : noté dans le journal quand ça change
+  const pf = profilImage(s);
+  if (pf && pf !== s.rep.profil) addLog(s, `On dit de toi : « ${tpl(PROFILS[pf][0], s).toLowerCase()} ». ${PROFILS[pf][1]}`);
+  s.rep.profil = pf;
   // Sponsors : versement annuel, fin de contrat, rupture si l'image s'effondre
   for (const sp of [...e.sponsors]) {
     if (s.rep.public < 28) {
@@ -262,6 +300,17 @@ registerFx('sponsorNon', (s) => s.ent && (s.ent.spOffre = null));
 registerFx('libreOffre', (s) => s.ent && (s.ent.offre = null));
 registerFx('repPublic', (s, v) => repPublic(s, v));
 registerFx('repPro', (s, v) => repPro(s, v));
+// V1.7 · Mémoire du monde : parents, partenaire, enfants (10 ans et plus) et amis proches retiennent les grandes
+// décisions publiques. Le souvenir s'affiche sur leur fiche ; une blessure nourrit la rancune, un beau geste l'admiration.
+const PROCHES = ['mere', 'pere', 'conjoint', 'partenaire', 'enfant', 'ami', 'fratrie'];
+registerFx('memoire', (s, v) => {
+  const txt = tpl(v.t, s), w = v.w || 0;
+  for (const r of s.relations) {
+    if (!r.vivant || !PROCHES.includes(r.lien) || (r.lien === 'enfant' && r.age < 10) || (r.lien === 'ami' && r.rel < 50)) continue;
+    souvenir(s, r, txt, w);
+    if (w) ressent(r, w < 0 ? 'ranc' : 'adm', Math.abs(w) * 4);
+  }
+});
 registerFx('perdreSponsors', (s) => {
   if (!s.ent?.sponsors.length) return;
   addLog(s, `Tes sponsors (${s.ent.sponsors.map((x) => x.marque).join(', ')}) prennent leurs distances.`);
