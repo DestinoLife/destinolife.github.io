@@ -273,7 +273,7 @@ function opportunites(s, r, inits) {
   if (libre && s.age >= 18 && s.age <= 62 && !s.carriere && r.rel >= 45 && !r.chomage && !r.retraite && ((r.fort ?? 1) >= 3 || r.destin === 'patron') && posteOffert(s)) {
     inits.push({ e: 'pnj_emploi', r: r.id, w: 2 + bilanSouvenirs(r) / 3 });
   }
-  if (libre && s.age >= 16 && !r.dette && ((r.fort ?? 1) === 0 || r.chomage) && r.rel >= 55 && s.money >= 3000) {
+  if (libre && s.age >= 16 && !r.dette && s.age - (s.lastSeen?.pnj_pret ?? -99) >= 5 && (s.nbSeen?.pnj_pret || 0) < 4 && ((r.fort ?? 1) === 0 || r.chomage) && r.rel >= 55 && s.money >= 3000) {
     inits.push({ e: 'pnj_pret', r: r.id, w: 0.45, x: Math.min(Math.round(s.money * 0.15 / 100) * 100, pick([500, 1000, 2000, 5000])) });
   }
   if (!r.retour && (r.fort ?? 1) >= 3 && bilanSouvenirs(r) >= 3 && s.age >= 18) inits.push({ e: 'pnj_retour', r: r.id, w: 1.6 });

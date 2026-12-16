@@ -124,7 +124,9 @@ function diseaseTick(s) {
     } else if (chance(0.55)) m.stade++;
     s.stats.sante = clamp(s.stats.sante - m.stade * (d.letal ? 3 : 1));
     if (m.id === 'depression') s.stats.bonheur = clamp(s.stats.bonheur - 8);
-    if (!m.connue && m.stade <= 3) {
+    // V1.9 : un symptôme ignoré ne revient qu'en s'aggravant (sinon la même scène tous les ans)
+    if (!m.connue && m.stade <= 3 && m.signale !== m.stade) {
+      m.signale = m.stade;
       s.mem.symptome = d.symp[Math.min(m.stade - 1, d.symp.length - 1)].toLowerCase();
       s.queue.push('symptome');
     }
