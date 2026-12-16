@@ -21,16 +21,25 @@ function crime({ id, nom, desc, icon, age, p, gain, motif, peine, rech = 0.35, c
     id, tab: 'crime', nom, desc, icon, age, cond, days, hour, risk: p,
     run: (s) => {
       const bonus = (s.traits.includes('malin') ? 0.06 : 0) + (s.traits.includes('impulsif') ? -0.05 : 0);
-      if (chance(Math.min(0.95, p(s) + bonus))) {
+      // Crime et justice · étape 6 : l'expérience de ce délit aide, l'âge compte, et revenir trop souvent la même année se paie
+      const cpt = (s.cpt ??= {}), an = (s.annee.crimes ??= {});
+      const exp = Math.min(0.12, (cpt['cr_' + id] || 0) * 0.015);
+      const ageM = s.age < 14 ? -0.08 : s.age < 18 ? -0.04 : s.age > 50 ? -0.04 : 0;
+      const deja = an[id] || 0;
+      an[id] = deja + 1;
+      const rech2 = Math.min(0.9, rech + deja * 0.12 + (s.age < 18 ? 0.08 : 0));
+      if (chance(Math.max(0.05, Math.min(0.95, p(s) + bonus + exp + ageM - deja * 0.06)))) {
+        cpt['cr_' + id] = (cpt['cr_' + id] || 0) + 1;
         const g = rnd(gain[0], gain[1]);
         const boost = s.relations.some((r) => r.vivant && (r.role === 'receleur' || r.role === 'ferrailleur')) ? 1.3 : 1;
         const g2 = Math.round(g * boost);
         const fx = { money: g2, sale: g2, crime: rnd(2, 4), karma, reputation: rnd(1, 3) };
-        if (chance(rech)) Object.assign(fx, { recherche: 1, motif });
+        if (chance(rech2)) Object.assign(fx, { recherche: 1, motif });
         if (extra) Object.assign(fx, extra);
-        return { fx, r: g ? `${nom} : réussi. +${euros(g2)}${boost > 1 ? " (ton receleur paie mieux)" : ""}.` : `${nom} : réussi.`, good: true };
+        const note = deja >= 2 ? ' On commence à reconnaître ta tête dans le coin.' : (cpt['cr_' + id] === 10 ? ' Tu as maintenant le coup de main.' : '');
+        return { fx, r: (g ? `${nom} : réussi. +${euros(g2)}${boost > 1 ? " (ton receleur paie mieux)" : ""}.` : `${nom} : réussi.`) + note, good: true };
       }
-      if (chance(0.55)) return { fx: { arrest: { motif, peine } }, r: `${nom} : raté. Pris{e} sur le fait.` };
+      if (chance(s.age < 18 ? 0.62 : 0.55)) return { fx: { arrest: { motif, peine } }, r: `${nom} : raté. Pris{e} sur le fait.` };
       return { fx: { recherche: 1, motif, karma: -2 }, r: `${nom} : raté, mais tu t’enfuis.` };
     },
   };

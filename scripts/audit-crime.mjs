@@ -46,7 +46,7 @@ const PARCOURS = {
 };
 for (const [nom, [age, mise]] of Object.entries(PARCOURS)) {
   if (SEUL && SEUL !== 'parcours') break;
-  const vus = {}, rep = [];
+  const vus = {}, rep = [], tous = {};
   let arret18 = 0, prison18 = 0, arrets = 0, condamn = 0, ans = 0, proces = 0, acquit = 0;
   for (let i = 0; i < N; i++) {
     const s = createLife(randomConfig(), {}); migrate(s); migrate3(s);
@@ -72,6 +72,7 @@ for (const [nom, [age, mise]] of Object.entries(PARCOURS)) {
     condamn += s.justice.casier.length;
     ans += s.justice.casier.reduce((t, c) => t + (parseInt(c.peine) || 0), 0);
     for (const id of new Set(ids)) vus[id] = (vus[id] || 0) + 1;
+    for (const id of ids) tous[id] = (tous[id] || 0) + 1;
     const c = {}; for (const id of ids) c[id] = (c[id] || 0) + 1;
     rep.push(Math.max(0, ...Object.values(c)));
   }
@@ -79,6 +80,7 @@ for (const [nom, [age, mise]] of Object.entries(PARCOURS)) {
   console.log(`interpellations : ${(arrets / N).toFixed(1)} par vie · avant 18 ans : ${p(arret18)} · en prison avant 18 ans : ${p(prison18)}`);
   console.log(`procès : ${(proces / N).toFixed(1)} par vie, relaxe ${p(acquit, proces || 1)} · condamnations : ${(condamn / N).toFixed(1)} par vie · années de prison ferme : ${(ans / N).toFixed(1)} par vie`);
   console.log(`scène la plus répétée dans une vie : ${(rep.reduce((a, b) => a + b, 0) / N).toFixed(1)} fois en moyenne`);
+  console.log(`  les plus répétées (fois par vie) : ${Object.entries(tous).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([id, n]) => `${id} ${(n / N).toFixed(1)}`).join(', ')}`);
   const top = Object.entries(vus).filter(([id]) => /juge_enf|controle|proces|interpel|prison|braqu|reseau|rue|crime|indic|balanc|guet|deal|vol|ombre|go_fast|stup|guerre|rival|cambri|evasion|cavale|garde/i.test(id)).sort((a, b) => b[1] - a[1]).slice(0, 20);
   console.log(`  ${top.map(([id, n]) => `${id} ${p(n)}`).join(', ')}`);
 }

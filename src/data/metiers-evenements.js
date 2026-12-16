@@ -4,6 +4,8 @@ import { METIERS } from './metiers.js';
 const J = (...ids) => (s) => ids.includes(s.carriere?.id);
 const SANTE = J('medecin', 'infirmier', 'aide_soignant'), BUREAU = J('commercial', 'comptable', 'developpeur', 'avocat'), SPORT = J('foot', 'basket', 'boxe'), SCENE = J('rappeur', 'acteur', 'artiste', 'influenceur');
 
+// Crime et justice · étape 6 : une scène qui revient change de texte à chaque passage
+const variante = (s, id, L) => L[((s.nbSeen?.[id] || 1) - 1) % L.length];
 export const EVENTS_METIER = [
   { id: 'mt_livreur_colis', cond: J('livreur'), txt: 'Le colis fait du bruit. Un miaulement, très faible, sous le ruban adhésif.', ch: [
     { t: 'Ouvrir', fx: { karma: 6, bonheur: 5, perf: -4 }, r: 'Trois chatons. L’un dort maintenant dans ton sac de livraison.' },
@@ -77,16 +79,16 @@ export const EVENTS_METIER = [
     { t: 'Vendre', fx: { money: 350000, job: null, bonheur: 5 }, r: 'Le lundi matin, tu te lèves pour aller nulle part.' },
     { t: 'Refuser', fx: { renom: 14, karma: 2 }, out: [{ p: 0.4, fx: { jobLvl: 1 }, r: 'Deux ans plus tard, c’est toi qui les rachètes.' }, { p: 1, fx: { perf: -12 }, r: 'Ils copient ton produit, en mieux, en six mois.' }] },
     { t: 'Vendre la moitié, garder les commandes', fx: { money: 120000, renom: 6 }, r: 'L’argent d’un géant, les clés dans ta poche.' }] },
-  { id: 'mt_reseau_petit', cond: J('reseau'), lieu: 'cite', txt: 'Le nouveau guetteur a douze ans. Il dit seize. Il a son cartable.', ch: [
+  { id: 'mt_reseau_petit', cond: J('reseau'), lieu: 'cite', txt: (s) => variante(s, 'mt_reseau_petit', ['Le nouveau guetteur a douze ans. Il dit seize. Il a son cartable.', 'Un petit du bâtiment B veut « bosser ». Sa mère fait des ménages la nuit ; il dit qu’il veut l’aider.', 'Le petit que tu avais laissé faire revient avec un œil au beurre noir. Un plus jeune attend derrière lui.']), ch: [
     { t: 'Le ramener à l’école par l’oreille', fx: { karma: 12, reputation: -2 }, r: 'Il te déteste. À dix-huit ans, il t’enverra une photo de son bac.' },
     { t: 'Le laisser', fx: { karma: -14, perf: 5 }, r: 'Il apprend vite. Trop.' }] },
-  { id: 'mt_reseau_taupe', cond: J('reseau'), lieu: 'cite', txt: 'Quelqu’un parle à la police. Tous les indices désignent {ami}.', ch: [
+  { id: 'mt_reseau_taupe', cond: J('reseau'), lieu: 'cite', txt: (s) => variante(s, 'mt_reseau_taupe', ['Quelqu’un parle à la police. Tous les indices désignent {ami}.', 'Une descente a raté de justesse. Quelqu’un a encore parlé, et les regards se tournent vers {ami}.', 'Le téléphone de {ami} a sonné trois fois pendant la réunion. Numéro masqué. Dans le réseau, on chuchote.']), ch: [
     { t: 'L’aider à disparaître', fx: { karma: 8, recherche: 1 }, r: 'Un billet de train, une étreinte. Pas un mot de plus.' },
     { t: 'Vérifier encore', out: [{ p: 0.6, fx: { renom: 8 }, r: 'Fausse piste. Le bavard, c’était le comptable.' }, { p: 1, fx: { recherche: 2 }, r: 'C’était bien {ami}. Et ça lui a laissé le temps de finir.' }] },
     { t: 'Donner son nom aux autres', fx: { karma: -25, bonheur: -15, rel: { lien: 'ami', d: -60 } }, r: 'Tu ne poses aucune question. C’est ta réponse.' }] },
-  { id: 'mt_escroc_mamie', cond: J('escroc'), txt: 'Au bout du fil, la victime te prend pour un membre de sa famille. Elle est si contente que tu appelles.', ch: [
+  { id: 'mt_escroc_mamie', cond: J('escroc'), txt: (s) => variante(s, 'mt_escroc_mamie', ['Au bout du fil, la victime te prend pour un membre de sa famille. Elle est si contente que tu appelles.', 'Un vieil homme te lit son numéro de carte, chiffre par chiffre, en s’excusant d’être si lent.', 'La victime d’hier rappelle. Elle veut juste savoir si « son petit-fils » est bien rentré.']), ch: [
     { t: 'Raccrocher doucement et tout arrêter', fx: { karma: 10, perf: -6 }, r: 'Le lendemain, tu rappelles. Juste pour parler.' },
-    { t: 'Aller au bout', fx: { karma: -18, money: 6000, sale: 6000 }, r: 'Elle te dit de bien te couvrir.' }] },
+    { t: 'Aller au bout', fx: { karma: -18, money: 6000, sale: 6000 }, r: (s) => (variante(s, 'mt_escroc_mamie', [0, 1, 0]) ? 'Il te remercie de ta patience.' : 'Elle te dit de bien te couvrir.') }] },
   { id: 'mt_scene_copie', cond: SCENE, txt: 'Une star mondiale sort une œuvre. C’est la tienne. Au millimètre près.', ch: [
     { t: 'L’attaquer en justice', c: (s) => s.money >= 5000, fx: { money: -5000 }, out: [{ p: 0.45, fx: { money: 90000, notoriete: 10, renom: 10 }, r: 'Accord à l’amiable, et ton nom au générique.' }, { p: 1, fx: { bonheur: -8 }, r: 'Quatre ans de procédure, onze avocats en face.' }] },
     { t: 'En rire en public', fx: { notoriete: 7, renom: 8 }, r: '« Merci d’avoir repris mon brouillon. » La phrase fait le tour du monde.' },

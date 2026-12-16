@@ -161,3 +161,16 @@ Mesure (`node scripts/audit-crime.mjs 150 --seul=meurtre`), condamnation dans le
 - Véhicule : un des tiens (ta plaque mène à toi), une voiture volée la veille (peu de traces, mais un délit de plus), une location sous un faux nom, ou à pied. Tout alimente le dossier d'enquête.
 
 Mesure (`node scripts/audit-crime.mjs 120 --seul=braquage`, pros, plan discret) : condamnation dans les 8 ans avec ton SUV 45 à 78 % selon la cible, avec une voiture volée 9 à 18 %, en location 18 à 28 %, à pied 14 à 17 %.
+
+### Étape 6 · équilibre et répétition
+
+- Petits délits (`crime()` dans `activities.js`) : l'expérience de chaque délit aide (+1,5 % par réussite, jusqu'à +12 %), l'âge compte (−8 % avant 14 ans, −4 % avant 18 ans et après 50 ans), et refaire le même délit dans l'année se paie (−6 % de réussite et +12 % de chances d'être recherché à chaque fois, « on commence à reconnaître ta tête »). Un mineur raté est pris sur le fait un peu plus souvent (62 % contre 55 %).
+- Scènes de crime les plus répétées (`mt_reseau_petit`, `mt_reseau_taupe`, `mt_escroc_mamie`, environ deux fois par vie) : trois textes différents qui s'enchaînent d'un passage à l'autre.
+
+| Mesure (120 vies) | Audit | Après le chantier |
+|---|---|---|
+| Guetteur interpellé avant 18 ans | 7 % | 28 % |
+| Guetteur en prison avant 18 ans | 8 % | 0 % |
+| Guetteur : prison ferme par vie | 3,1 ans | 4,5 ans |
+| Escroc : prison ferme par vie | 2,9 ans | 2,6 ans |
+| Vol à l'étalage, pris sur le fait à 16 ans / 25 ans | 0 % / 0 % | 25 % / 0 % (juge des enfants) |
