@@ -239,9 +239,9 @@ export function fameTick(s) {
     evt = 'sponsor_offre';
   }
   if (!evt && enVue && chance(0.05 + (s.stats.karma < 40 ? 0.05 : 0) + (s.traits?.includes('fetard') ? 0.04 : 0))) evt = 'scandale';
-  // Reconversion : une carrière d'artiste qui s'essouffle, ou l'âge
+  // Reconversion : une carrière d'artiste qui s'essouffle (pas avant 30 ans ni 6 ans de métier, V1.8), ou l'âge
   e.ansBas = s.stats.notoriete < 22 && !estSportif(s) ? e.ansBas + 1 : 0;
-  if (!evt && RECONVERSIONS[k.id] && s.age - e.reconv >= 5 && ((!estSportif(s) && (e.ansBas >= 3 || (s.age >= 46 && k.niveau < max))) || (estSportif(s) && s.age >= 31 && k.niveau <= 1))) {
+  if (!evt && RECONVERSIONS[k.id] && s.age - e.reconv >= 5 && ((!estSportif(s) && s.age >= 30 && k.annees >= 6 && (e.ansBas >= 3 || (s.age >= 46 && k.niveau < max))) || (estSportif(s) && s.age >= 31 && k.niveau <= 1))) {
     e.reconv = s.age;
     evt = 'reconversion';
   }

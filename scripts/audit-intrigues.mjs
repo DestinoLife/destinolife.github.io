@@ -20,6 +20,7 @@ const DOMAINES = {
   scandale_memoire: { a: 34, mise: (s) => { apply(s, { job: 'politique' }); s.carriere.niveau = 2; s.queue.push('img_scandale_elu'); presentNext(s); }, ids: ['img_scandale_elu', 'mem_rancune', 'mem_fierte', 'mem_enfant_question'] },
   elu: { a: 32, mise: (s) => { apply(s, { job: 'politique' }); s.carriere.niveau = 2; s.queue.push('img_scandale_elu'); presentNext(s); }, ids: ['img_scandale_elu', 'img_enquete', 'img_rival', 'img_alliance', 'img_couple', 'img_redemption'] },
   proches: { a: 30, mise: (s) => { s.flags.biz_maquille = 1; }, ids: ['proche_double_vie', 'proche_promesse', 'enfant_double_vie'] },
+  palais: { a: 52, mise: (s) => { s.money = Math.max(s.money, 120000); apply(s, { graine: { id: 'apres_palais', min: 1, max: 2 } }); }, ids: ['apres_palais', 'apres_fondation', 'apres_enquete', 'apres_retour'] },
   ombre: { a: 21, mise: (s) => { s.stats.crime = 35; }, ids: ['ombre_ami', 'ombre_dette', 'ombre_sortie', 'ombre_retour'] },
 };
 let erreurs = 0;

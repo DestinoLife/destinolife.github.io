@@ -4,6 +4,7 @@
 import { rnd, pick } from '../engine/rng.js';
 import { exposerFil, filDe } from '../engine/stories.js';
 import { vehicules, loisirDe } from '../engine/lifestyle.js';
+import { metierOrdinaire } from './careers.js';
 
 const libre = (s) => s.justice.prison === 0 && !s.cavale;
 const single = (s) => !s.relations.some((r) => r.vivant && (r.lien === 'partenaire' || r.lien === 'conjoint'));
@@ -45,7 +46,7 @@ export const EVENTS11 = [
     ] },
   { id: 'ami_a_reussi', cat: 'Amitié', ...suite('ami_a_reussi'),
     txt: (s) => (s.filActif?.data?.aide ? '{nomFil} a fait de son food-truck une entreprise florissante. Ton ami{pe} n’a pas oublié tes samedis derrière le comptoir.' : '{nomFil} a fait de son food-truck une entreprise florissante, celle où tu as refusé d’investir. Ton ami{pe} t’appelle quand même.'), ch: [
-      { t: 'Accepter le poste qu’on te propose', c: (s) => libre(s) && s.age < 60, h: 'Nouveau métier', fx: { job: 'commercial', jobLvl: 1, bonheur: 4, finFil: 1 }, r: 'Te voilà responsable commercial chez ton ami{pe}.' },
+      { t: 'Accepter le poste qu’on te propose', c: (s) => libre(s) && s.age < 60 && metierOrdinaire(s), h: 'Nouveau métier', fx: { job: 'commercial', jobLvl: 1, bonheur: 4, finFil: 1 }, r: 'Te voilà responsable commercial chez ton ami{pe}.' },
       { t: 'Le féliciter sincèrement', fx: (s) => ({ bonheur: s.filActif?.data?.aide ? 5 : 2, karma: 2, finFil: 1 }), r: 'Vous trinquez à sa réussite. Vraiment content{e} pour {plui}.' },
       { t: 'Avoir un pincement au cœur', fx: { bonheur: -3, finFil: 1 }, r: 'Et si tu avais dit oui ?' },
     ] },

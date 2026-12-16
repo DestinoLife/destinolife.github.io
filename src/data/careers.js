@@ -72,6 +72,9 @@ Object.assign(CAREERS, CARRIERES_RECONVERSION);
 // Sommets de carrière ajoutés en v1.4 : toujours après les échelons existants (les sauvegardes gardent leur niveau)
 for (const [id, l] of Object.entries(ECHELONS)) CAREERS[id].niveaux.push(...l);
 
+// V1.8 : métier ordinaire (ni sport, ni scène, ni politique, ni métier de reconversion) : on peut tout plaquer pour autre chose
+export const metierOrdinaire = (s) => !s.carriere || (['classique', 'police', 'militaire'].includes(CAREERS[s.carriere.id].cat) && CAREERS[s.carriere.id].apply !== false);
+
 export const hasPapers = (s) => s.id.statut !== 'sans_papiers';
 export const isFrench = (s) => s.id.statut === 'ne_france' || s.id.statut === 'naturalise';
 

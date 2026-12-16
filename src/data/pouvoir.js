@@ -121,6 +121,8 @@ export const STRATEGIES = [
 const V = (s) => s.pouvoir?.type === 'ville', N = (s) => s.pouvoir?.type === 'pays', R = (s) => s.pouvoir?.type === 'regime', E = (s) => N(s) || R(s);
 const ouvert = (s) => s.pouvoir && !s.pouvoir.guerre;
 const G = (o) => ({ gouv: o });
+// V1.8 : quitter le palais n'est pas la fin : la vie d'après revient un ou deux ans plus tard (scenarios/carrieres.js)
+const APRES = { id: 'apres_palais', min: 1, max: 2 };
 const voix = (bonus = 0) => (s) => 0.5 + (s.pouvoir.pop - 47) / 55 + s.stats.charisme / 900 + bonus + (s.pouvoir.aut || 0) / 500 + ((s.rep?.public ?? 50) - 50) / 250; // V1.7 : ton image publique pèse dans l'urne
 
 export const EVENTS_POUVOIR = [
@@ -132,10 +134,10 @@ export const EVENTS_POUVOIR = [
     { t: 'Laisser la place', fx: { job: null, karma: 4 }, r: 'Tu pars sur tes deux pieds. On rebaptisera peut-être un gymnase.' },
   ] },
   { id: 'pouvoir_reelection_pays', forced: 1, major: 60, cat: 'Présidentielle', lieu: 'meeting', txt: (s) => `Cinq ans ont passé. Le pays vote à nouveau. Ta popularité : ${Math.round(s.pouvoir?.pop ?? 50)} %. Ton image publique : ${Math.round(s.rep?.public ?? 50)} sur 100.`, ch: [
-    { t: 'Faire campagne sur ton bilan', c: (s) => (s.pouvoir?.mandats || 1) <= 2 || s.pouvoir?.faits?.includes('constitution'), out: [{ p: voix(-0.02), fx: { ...G({ mandat: 5, pop: 5 }), notoriete: 8, bonheur: 15 }, r: 'Réélu{e} ! La foule reprend ton nom jusqu’à minuit.', days: 60 }, { p: 1, fx: { job: null, bonheur: -15 }, r: 'Battu{e}. Passation de pouvoir dans la cour, sourire figé.', days: 60 }] },
+    { t: 'Faire campagne sur ton bilan', c: (s) => (s.pouvoir?.mandats || 1) <= 2 || s.pouvoir?.faits?.includes('constitution'), out: [{ p: voix(-0.02), fx: { ...G({ mandat: 5, pop: 5 }), notoriete: 8, bonheur: 15 }, r: 'Réélu{e} ! La foule reprend ton nom jusqu’à minuit.', days: 60 }, { p: 1, fx: { job: null, bonheur: -15, graine: APRES }, r: 'Battu{e}. Passation de pouvoir dans la cour, sourire figé.', days: 60 }] },
     { t: 'Truquer le scrutin', h: 'Très risqué', c: (s) => (s.pouvoir?.aut || 0) >= 30, fx: { karma: -14 }, out: [{ p: (s) => 0.35 + s.pouvoir.aut / 140, fx: G({ mandat: 5, aut: 12, pop: -8 }), r: 'Élu{e} avec 87 %. Les observateurs étrangers n’ont rien pu observer.', days: 60 }, { p: 1, fx: { job: null, arrest: { motif: 'Fraude électorale et abus de pouvoir', peine: [3, 8] } }, r: 'Un préfet publie les vrais chiffres. Tu es arrêté{e} le soir même.', days: 30 }] },
     { t: 'Refuser de partir', h: 'Point de non-retour', c: (s) => (s.pouvoir?.aut || 0) >= 55, next: 'pouvoir_bascule', r: 'Tu annules l’élection « pour raisons de sécurité ».' },
-    { t: 'Respecter la Constitution et partir', fx: { job: null, karma: 6, notoriete: 4 }, r: 'Tu quittes le palais à pied. Des gens pleurent. D’autres klaxonnent.' },
+    { t: 'Respecter la Constitution et partir', fx: { job: null, karma: 6, notoriete: 4, graine: APRES }, r: 'Tu quittes le palais à pied. Des gens pleurent. D’autres klaxonnent.' },
   ] },
   { id: 'pouvoir_bascule', forced: 1, major: 3, cat: 'Coup de force', lieu: 'palais', txt: 'Minuit. Le Parlement est encerclé. L’état-major attend un mot de toi au téléphone.', ch: [
     { t: 'Donner l’ordre', fx: { karma: -20 }, out: [{ p: (s) => 0.4 + (s.pouvoir.armee + s.pouvoir.aut) / 420 + (s.pouvoir.faits.includes('police_pol') ? 0.08 : 0), fx: { job: 'dictateur', notoriete: 20, lieu: 'palais', ...G({ sanctions: 30, pop: -10, loyaute: 62 }) }, r: 'À l’aube, la télévision passe de la musique militaire. Le pays t’appartient.', days: 3 }, { p: 0.75, fx: { job: null, arrest: { motif: 'Tentative de coup d’État', peine: [10, 20] } }, r: 'L’armée refuse de tirer. Ce sont tes gardes qui te passent les menottes.', days: 1 }, { p: 1, fx: { job: null, cavaleFin: true, recherche: 5, motif: 'Tentative de coup d’État', money: 400000 }, r: 'Des millions de gens dans la rue. Tu t’enfuis par les jardins avec une valise.', days: 1 }] },

@@ -5,7 +5,7 @@
 //          out: [{ p (proba ou fonction), fx, r, next, days }] }] }
 // Textes : {prenom} {ami} {partenaire} {pays} {€montant} {e} (accord) {masculin|féminin}.
 import { rnd, pick, chance } from '../engine/rng.js';
-import { CAREERS, DIPLOMES } from './careers.js';
+import { CAREERS, DIPLOMES, metierOrdinaire } from './careers.js';
 import { MILIEUX } from './identity.js';
 import { EVENTS2 } from './events2.js';
 import { EVENTS3 } from './events3.js';
@@ -25,6 +25,7 @@ import { EVENTS_PORTES } from './portes.js';
 const P = (s) => s.justice.prison > 0;
 const job = (s, id) => s.carriere?.id === id;
 const cat = (s, c) => !!s.carriere && CAREERS[s.carriere.id].cat === c;
+const ordinaire = metierOrdinaire;
 const lvl = (s) => s.carriere?.niveau ?? -1;
 const single = (s) => !s.relations.some((r) => r.vivant && (r.lien === 'partenaire' || r.lien === 'conjoint'));
 const partner = (s) => s.relations.find((r) => r.vivant && (r.lien === 'partenaire' || r.lien === 'conjoint'));
@@ -294,7 +295,7 @@ export const EVENTS = [
     { t: 'Mettre la moitié de ton argent', fx: (s) => ((s.tmp.x = Math.round(s.money / 2)), {}), out: [{ p: 0.04, fx: (s) => ({ money: s.tmp.x * 3 }), r: 'Jackpot ! x4. Tu encaisses au bon moment.' }, { p: 0.25, fx: (s) => ({ money: Math.round(s.tmp.x * 0.3) }), r: 'Petit gain. Tu sors à temps.' }, { p: 1, fx: (s) => ({ money: -Math.round(s.tmp.x * 0.9), bonheur: -8 }), r: 'Rug pull. La crypto ne vaut presque plus rien.' }] },
     { t: 'Passer ton tour', r: 'Six mois plus tard, {ami} ne parle plus de crypto.' },
   ] },
-  { id: 'startup', cat: 'Business', age: [20, 55], once: 1, w: 0.3, cond: (s) => (st(s, 'intel') >= 52 || s.talent === 'business' || s.talent === 'tech') && !job(s, 'entrepreneur') && !cat(s, 'crime') && !P(s),
+  { id: 'startup', cat: 'Business', age: [20, 55], once: 1, w: 0.3, cond: (s) => (st(s, 'intel') >= 52 || s.talent === 'business' || s.talent === 'tech') && ordinaire(s) && !P(s),
     txt: 'Une idée d’appli te trotte dans la tête depuis des mois. Tu pourrais tout quitter pour la lancer.', ch: [
     { t: 'Tout plaquer et te lancer', c: (s) => s.money >= 3000, fx: { job: 'entrepreneur', money: -3000, bonheur: 6 }, r: 'Ta start-up est née. Les nuits seront courtes.' },
     { t: 'Garder ton job', fx: { bonheur: -2 }, r: 'Un jour, peut-être.' },
@@ -504,11 +505,11 @@ export const EVENTS = [
     { t: 'Tout donner sur scène', fx: { notoriete: 10, money: 90000, bonheur: 15 }, r: '20 000 personnes chantent tes paroles. Inoubliable.', days: 1, hour: [20, 23] },
     { t: 'Faire venir des invités surprises', fx: { notoriete: 14, money: 60000 }, r: 'Le concert de l’année.', days: 1, hour: [20, 23] },
   ] },
-  { id: 'casting', cat: 'Cinéma', age: [16, 55], once: 1, cond: (s) => (s.talent === 'comedie' || st(s, 'charisme') >= 56) && (!s.carriere || cat(s, 'classique')) && !P(s), txt: 'Une directrice de casting te repère dans la rue pour un rôle dans une série.', ch: [
+  { id: 'casting', cat: 'Cinéma', age: [16, 55], once: 1, cond: (s) => (s.talent === 'comedie' || st(s, 'charisme') >= 56) && ordinaire(s) && !P(s), txt: 'Une directrice de casting te repère dans la rue pour un rôle dans une série.', ch: [
     { t: 'Passer l’audition', out: [{ p: (s) => 0.3 + st(s, 'charisme') / 200 + (s.talent === 'comedie' ? 0.15 : 0), fx: { job: 'acteur', notoriete: 20, bonheur: 10 }, r: 'Tu décroches le rôle !' }, { p: 1, fx: { bonheur: -4 }, r: '« On vous rappellera. » Personne ne rappelle.' }] },
     { t: 'Refuser', r: 'Ce n’est pas pour toi.' },
   ] },
-  { id: 'expo', cat: 'Art', age: [16, 60], once: 1, cond: (s) => (s.talent === 'dessin' || st(s, 'art') >= 50) && (!s.carriere || cat(s, 'classique')) && !P(s), txt: 'Une galerie veut exposer tes graffs.', ch: [
+  { id: 'expo', cat: 'Art', age: [16, 60], once: 1, cond: (s) => (s.talent === 'dessin' || st(s, 'art') >= 50) && ordinaire(s) && !P(s), txt: 'Une galerie veut exposer tes graffs.', ch: [
     { t: 'Accepter', fx: { job: 'artiste', notoriete: 20, bonheur: 10 }, r: 'Vernissage plein à craquer. Tu vends trois toiles.' },
     { t: 'Rester dans la rue', fx: { art: 4, reputation: 5 }, r: 'L’art doit rester libre.' },
   ] },
@@ -516,7 +517,7 @@ export const EVENTS = [
     { t: 'La peindre de nuit', out: [{ p: 0.6, fx: { notoriete: 14, art: 3 }, r: 'Au matin, toute la ville en parle.' }, { p: 1, fx: { casier: 'Dégradation de bien public', money: -1500 }, r: 'La police ferroviaire t’attendait.' }] },
     { t: 'Demander une autorisation', fx: { notoriete: 5 }, r: 'Trois mois de paperasse, mais une fresque légale.' },
   ] },
-  { id: 'buzz', cat: 'Réseaux', age: [13, 40], once: 1, cond: (s) => (st(s, 'apparence') >= 55 || st(s, 'charisme') >= 55) && (!s.carriere || cat(s, 'classique')) && !P(s), txt: 'Une de tes vidéos commence à tourner sur les réseaux.', ch: [
+  { id: 'buzz', cat: 'Réseaux', age: [13, 40], once: 1, cond: (s) => (st(s, 'apparence') >= 55 || st(s, 'charisme') >= 55) && ordinaire(s) && !P(s), txt: 'Une de tes vidéos commence à tourner sur les réseaux.', ch: [
     { t: 'Enchaîner les vidéos', out: [{ p: (s) => 0.35 + st(s, 'charisme') / 200, fx: { notoriete: 18, job: 'influenceur', bonheur: 8 }, r: 'Tu deviens {influenceur|influenceuse}. Les marques t’écrivent.' }, { p: 1, fx: { notoriete: 4 }, r: 'Le buzz retombe aussi vite qu’il est venu.' }] },
     { t: 'Rester discret{|e}', r: 'Tu préfères ta tranquillité.' },
   ] },
@@ -537,7 +538,7 @@ export const EVENTS = [
   ] },
   { id: 'blessure', cat: 'Sport', cond: (s) => cat(s, 'sport'), w: 0.6, txt: 'Rupture des ligaments croisés à l’entraînement.', ch: [
     { t: 'Rééducation sérieuse', fx: { forme: -10, bonheur: -8 }, days: 60, out: [{ p: 0.6, r: 'Neuf mois d’absence, mais tu reviens plus fort{e}.' }, { p: 1, fx: { jobLvl: -1, bonheur: -6 }, r: 'Pendant ton absence, un autre a pris ta place. Tu redescends d’un niveau.' }] },
-    { t: 'Revenir trop vite', out: [{ p: 0.4, fx: { forme: -4 }, r: 'Ça tient. Ouf.' }, { p: 1, fx: { forme: -25, job: null }, r: 'Rechute. Ta carrière est finie.' }] },
+    { t: 'Revenir trop vite', out: [{ p: 0.4, fx: { forme: -4 }, r: 'Ça tient. Ouf.' }, { p: 1, fx: { forme: -25 }, r: 'Rechute. Ton genou ne tiendra plus une saison entière.', next: 'fin_carriere_sport' }] },
   ] },
   { id: 'dopage', cat: 'Sport', once: 1, cond: (s) => cat(s, 'sport'), txt: 'Un préparateur te propose un « protocole » indétectable pour passer un cap.', ch: [
     { t: 'Accepter', out: [{ p: 0.6, fx: { forme: 12, jobLvl: 1, karma: -8 }, r: 'Tes performances explosent.' }, { p: 1, fx: { job: null, notoriete: -30, casier: 'Dopage', bonheur: -20 }, r: 'Contrôle positif. Suspendu{e} quatre ans.' }] },

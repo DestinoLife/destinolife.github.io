@@ -91,7 +91,7 @@ export const EVENTS6 = [
     { t: 'Accepter', fx: { money: 2400, sale: 2400, crime: 4 }, out: [{ p: 0.8, r: 'Quelques allers-retours bien payés.' }, { p: 1, fx: { arrest: { motif: 'Transport de stupéfiants', peine: [1, 3] } }, r: 'Contrôle routier. Le chien renifle le colis.' }] },
     { t: 'Refuser', r: 'Tu livres des burgers, pas autre chose.' },
   ] },
-  { id: 'faux_projet_crypto', cat: 'Argent', age: [18, 45], once: 1, w: 0.9, cond: (s) => adulte(s) && s.stats.charisme >= 55 && cat(s) !== 'crime',
+  { id: 'faux_projet_crypto', cat: 'Argent', age: [18, 45], once: 1, w: 0.9, cond: (s) => adulte(s) && s.stats.charisme >= 55 && !['crime', 'politique', 'sport'].includes(cat(s)),
     txt: 'Avec ton charisme, {ami} pense que tu pourrais vendre n’importe quoi. Son idée : lancer une fausse crypto et partir avec la caisse.', ch: [
     { t: 'Se lancer dans l’arnaque', h: 'Vie d’escroc', fx: { job: 'escroc', crime: 8, karma: -6 }, r: 'Site, influenceurs, promesses. Les premiers « investisseurs » arrivent.' },
     { t: 'Refuser', fx: { karma: 2 }, r: 'Tu préfères dormir tranquille.' },

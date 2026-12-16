@@ -1,0 +1,65 @@
+# Audit V1.8 · Profondeur des carrières
+
+Audit du 16 décembre 2026 sur `main` (v1.7). Référence : [`ROADMAP_POST_V1.4.md`](ROADMAP_POST_V1.4.md), § 6.
+
+Mesure : `node scripts/audit-carrieres.mjs 100 --assidu` (100 vies par carrière, placées dans le métier puis jouées au hasard jusqu'à 80 ans ; `--assidu` fait aussi les gestes du métier chaque année et sort deux sons par an pour le rap). Une scène est « propre » à une carrière quand on la voit au moins quatre fois plus souvent que dans les autres vies.
+
+## 0. Constat
+
+Beaucoup existe déjà : niveaux et sommets (`careers.js`, `ECHELONS`), gestes et renom (`metiers.js`), légende du métier (`mt_legende`), saisons, finales et cérémonies (`events10.js`), agents et sponsors (`fame.js`), intrigues V1.6 (`intrigues.js`), reconversions (`RECONVERSIONS` : entraîneur, consultant, producteur, réalisateur, directeur artistique).
+
+Le problème n'est pas l'absence de systèmes, mais **des carrières qui s'arrêtent trop tôt, sans raison liée au métier**, et des carrières pauvres en scènes.
+
+| Carrière | Années | Sommet atteint | Scènes propres | Sortie (médiane) | Première cause de sortie |
+|---|---|---|---|---|---|
+| Politique | 17 | 51 % | 37 | 42 ans | fin du mandat présidentiel (46 %), puis **rien** |
+| Football | 6 | 0 % | 8 | **22 ans** | « Revenir trop vite » après une blessure (33 %), **start-up** (29 %) |
+| Basket | 6 | 9 % | 6 | **22 ans** | **start-up** (28 %), blessure (23 %) |
+| Boxe | 6 | 7 % | **2** | **22 ans** | **start-up** (35 %), blessure (21 %) |
+| Entreprise | 20 | 18 % | 26 | 35 ans | rachat accepté (27 %), retraite (20 %) |
+| Rap | 7 | 8 % | 17 | **22 ans** | **start-up** (28 %), **reconversion proposée à 22 ans** (51 %) |
+| Cinéma | 7 | 2 % | 8 | 26 ans | **reconversion proposée à 25 ans** (74 %) |
+| Entraîneur, producteur, réalisateur, consultant | 11 à 13 | 38 à 54 % | **0** | 38 à 40 ans | scènes d'autres métiers (exposition, casting, buzz) |
+
+## 1. Classement des attentes de la feuille de route
+
+| Attente | Classement | Détail |
+|---|---|---|
+| Niveaux, consécration | **Déjà existante** | Échelons, renom, `mt_legende`, cérémonies. |
+| Événements exclusifs : politique, entreprise, rap | **Déjà existante** | 17 à 37 scènes propres. |
+| Événements exclusifs : boxe, basket, cinéma | **À améliorer** | 2 à 8 scènes ; le basket emprunte surtout les intrigues du football. |
+| Événements exclusifs : métiers de reconversion | **Nouvelle** | Aucune scène propre : ils vivent les scènes de bureau. |
+| Personnages récurrents | **Existante mais sous-exploitée** | L'agent n'est qu'un nom ; les PNJ avec mémoire (V1.7) ne servent pas aux carrières. |
+| Réussites et échecs propres | **Déjà existante** | Gestes du métier, finales, combats pour le titre. |
+| Plusieurs fins | **À améliorer** | Le sport a `fin_carriere_sport` ; un président qui respecte la Constitution sort vers « rien » ; la blessure met fin à la carrière sans choix de reconversion. |
+| Reconversions : footballeur → entraîneur, rappeur → producteur, acteur → réalisateur | **Déjà existante** | `RECONVERSIONS`. |
+| Reconversions : entrepreneur → politique, sportif → investisseur | **Nouvelle** | Rien ne relie ces carrières. |
+| Cohérence | **Défaut** | La scène `startup` (« Tout plaquer et te lancer ») vise aussi les sportifs, les élus et les artistes ; la reconversion des artistes arrive dès 22 ans ; un réalisateur reçoit l'offre d'exposer ses graffs. |
+
+## 2. Plan
+
+1. **Cohérence** (petites corrections mesurées) : `startup` réservée aux métiers ordinaires, reconversion des artistes pas avant 30 ans et 6 ans de carrière, scènes d'entrée (casting, exposition, buzz) fermées aux métiers de reconversion, la rechute après blessure ouvre le choix de fin de carrière, la fin du mandat présidentiel ouvre une vie d'après.
+2. **Personnages récurrents** : un PNJ par grande carrière, avec mémoire (entraîneur de coin et rival en boxe, coéquipier ou coach, producteur ou mentor, directeur de cabinet, associé), qui revient dans plusieurs scènes.
+3. **Scènes propres** aux carrières pauvres : boxe, basket, cinéma, puis entraîneur, producteur, réalisateur, consultant.
+4. **Fins et reconversions** : plusieurs fins par grande carrière (jubilé, retour raté, sortie par la petite porte) ; entrepreneur → politique ; sportif → investisseur.
+
+Critères d'acceptation : médiane de sortie des sportifs au-delà de 28 ans, aucune scène d'un autre métier parmi les premières causes de sortie, au moins 8 scènes propres par grande carrière et 4 par métier de reconversion, scénarios, anti-triche et simulation sans régression.
+
+## 3. Fait
+
+### Étape 1 · Cohérence
+
+- `metierOrdinaire` (`careers.js`) : seules les personnes sans métier ou dans un métier ordinaire reçoivent `startup` (« Tout plaquer »), `casting`, `expo`, `buzz` et le poste proposé par l'ami qui a réussi (`ami_a_reussi`). La fausse crypto (`faux_projet_crypto`) n'est plus proposée aux élus ni aux sportifs.
+- Reconversion des artistes (`fame.js`) : pas avant 30 ans ni 6 ans de métier.
+- Blessure : la rechute ouvre le choix de fin de carrière (`fin_carriere_sport`) au lieu d'effacer le métier.
+- Après la présidence (`scenarios/carrieres.js`) : battu ou parti en respectant la Constitution, la vie d'après revient un ou deux ans plus tard : mémoires, conférences, fondation (suite `apres_fondation`), conseil d'un industriel (suite `apres_enquete`, illégale si l'on nie), retour aux législatives (suite `apres_retour`). Mesure : `node scripts/audit-intrigues.mjs 150 palais` → commencée 87 %, fondation 19 %, enquête 16 %, retour 8 %.
+
+| Carrière | Années (avant → après) | Sortie médiane | Sommet atteint | Première cause de sortie maintenant |
+|---|---|---|---|---|
+| Football | 6 → 9,5 | 22 → 28 ans | 0 → 6 % | fin de carrière choisie (entraîneur, consultant, salle de sport, raccrocher) |
+| Basket | 6 → 10 | 22 → 29 ans | 9 → 25 % | fin de carrière choisie |
+| Boxe | 6 → 8,7 | 22 → 26 ans | 7 → 11 % | fin de carrière choisie, dopage |
+| Rap | 7 → 18,5 | 22 → 35 ans | 8 → 23 % | reconversion (chroniqueur, beatmaker) |
+| Cinéma | 7 → 13 | 26 → 31 ans | 2 → 5 % | reconversion (réalisation, médias) |
+
+Reste de l'étape 1 : les sportifs blessés tôt partent encore avant 30 ans dans un peu plus de la moitié des vies au hasard (le joueur au hasard choisit « Revenir trop vite » une fois sur deux) ; la boxe reste pauvre en scènes (étape 3).
