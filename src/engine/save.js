@@ -4,6 +4,7 @@ import { sign, stringify, parse, comptaOk } from './hitman.js';
 import { ASSETS, BUSINESS } from '../data/world.js';
 import { CAREERS, DIPLOMES } from '../data/careers.js';
 import { AMBITIONS } from '../data/ambitions.js';
+import { DESTINS } from '../data/destins.js';
 import { SKILLS, FILIERES } from '../data/skills.js';
 import { AGENTS } from '../data/fame.js';
 import { LOISIRS, CONFORT } from '../data/lifestyle.js';
@@ -105,6 +106,7 @@ export function validerEtat(s) {
   for (const b of s.biens || []) if (!b || !own(ASSETS, b.id) || !num(b.valeur, 0, 1e9)) return 'patrimoine';
   for (const b of s.business || []) if (!b || !own(BUSINESS, b.type) || (b.valo != null && !num(b.valo, -1e9, 1e9)) || (b.px != null && !num(b.px, 0.8, 1.25))) return 'entreprise';
   if (!num(s.justice.prison, 0, 1000)) return 'peine de prison';
+  if (s.reve != null && !own(DESTINS, s.reve)) return 'rêve';
   // v0.10 : ambitions connues et en nombre limité, dettes des proches bornées
   if (s.amb && (!Array.isArray(s.amb.act) || s.amb.act.length > 3 || s.amb.act.some((a) => !own(AMBITIONS, a?.id)))) return 'ambition';
   for (const r of s.relations || []) if (r?.dette != null && !num(r.dette, 0, 1e7)) return 'dette d’un proche';

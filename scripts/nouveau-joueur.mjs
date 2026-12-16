@@ -8,6 +8,9 @@ import { ageUp, choose, choicesView, continueResult, busy, presentNext, doActivi
 import { pick } from '../src/engine/rng.js';
 import { CAREERS } from '../src/data/careers.js';
 import { PORTES } from '../src/data/portes.js';
+import { DESTINS } from '../src/data/destins.js';
+// 4e argument : un rêve du menu (« Vivre ce destin »), ex. node scripts/nouveau-joueur.mjs 150 passif foot
+const REVE = process.argv[4];
 const tous = {};
 const out = console.log; console.log = () => {}; console.warn = () => {};
 const N = Number(process.argv[2]) || 150;
@@ -16,7 +19,7 @@ const GRANDES = ['detection_foot', 'detection_basket', 'boxe_gala', 'freestyle',
 for (const profil of (process.argv[3] ? [process.argv[3]] : ['passif', 'curieux'])) {
   const pres = {}, lives = [];
   for (let i = 0; i < N; i++) {
-    const s = createLife(randomConfig(), {}); migrate(s); migrate3(s);
+    const s = createLife(REVE ? { ...randomConfig(), ...DESTINS[REVE].cfg, reve: REVE } : randomConfig(), {}); migrate(s); migrate3(s);
     const seen = {}, parAn = [], metiers = new Set(); let y = 0, anVide = 0, anDejaVu = 0, porte30 = false;
     const play = (log) => { let g = 0; while (busy(s) && g++ < 60) { if (s.current) { log.push(s.current.id); seen[s.current.id] = (seen[s.current.id] || 0) + 1; const ch = choicesView(s).filter((c) => c.ok); if (!ch.length) { s.current = null; break; } choose(s, pick(ch).i); } else if (s.result) continueResult(s); } };
     while (s.vivant && y++ < 95) {

@@ -8,6 +8,8 @@ const peut = (id) => (s) => canApply(s, id) === true;
 const libre = (s) => !s.carriere || CAREERS[s.carriere.id].cat === 'classique';
 const petitBoulot = (s) => !s.carriere || ['plonge', 'caissier', 'livreur', 'chantier', 'securite'].includes(s.carriere.id);
 const uneOffre = (...ids) => (s) => ids.some((id) => canApply(s, id) === true);
+// La Légion : possible si seule la forme manque (on peut s'entraîner pour les tests)
+const legionPossible = (s) => { const r = canApply(s, 'legion'); return r === true || String(r).startsWith('Forme'); };
 const offre = (id, t, r) => ({ t, h: CAREERS[id].nom, c: peut(id), fx: { job: id, bonheur: 4 }, r });
 
 export const EVENTS_PORTES = [
@@ -39,9 +41,10 @@ export const EVENTS_PORTES = [
       { t: 'Continuer à chercher', fx: { bonheur: -1 }, r: 'Tu veux mieux. Tu verras bien.' },
     ] },
   // Armée : la Légion recrute ceux qui veulent tout recommencer
-  { id: 'porte_legion', cat: 'Armée', age: [18, 32], once: 1, w: 0, cond: (s) => s.stats.forme >= 40 && petitBoulot(s) && canApply(s, 'legion') === true,
+  { id: 'porte_legion', cat: 'Armée', age: [18, 32], once: 1, w: 0, cond: (s) => (s.stats.forme >= 40 || s.reve === 'militaire') && petitBoulot(s) && legionPossible(s),
     txt: 'Une affiche à la gare : « Légion étrangère. Une nouvelle vie. » Tu restes planté{e} devant.', ch: [
-      { t: 'Se présenter au recrutement', out: [{ p: (s) => 0.45 + s.stats.forme / 200, fx: { job: 'legion', forme: 4, bonheur: 6 }, r: 'Tu es pris{e}. Le crâne rasé, un nouveau nom, une nouvelle famille.' }, { p: 1, fx: { bonheur: -4 }, r: 'Recalé{e} aux tests physiques. Il faudra revenir plus fort{e}.' }] },
+      { t: 'Se présenter au recrutement', c: peut('legion'), out: [{ p: (s) => 0.45 + s.stats.forme / 200, fx: { job: 'legion', forme: 4, bonheur: 6 }, r: 'Tu es pris{e}. Le crâne rasé, un nouveau nom, une nouvelle famille.' }, { p: 1, fx: { bonheur: -4 }, r: 'Recalé{e} aux tests physiques. Il faudra revenir plus fort{e}.' }] },
+      { t: 'S’entraîner six mois, puis se présenter', h: 'Forme +8 à +12', out: [{ p: (s) => (s.stats.forme >= 35 ? 0.75 : 0.45), fx: { forme: 12, job: 'legion', bonheur: 5 }, r: 'Six mois de course à l’aube. Aux tests, tu tiens. Te voilà légionnaire.' }, { p: 1, fx: { forme: 8, bonheur: -2 }, r: 'Six mois d’efforts, mais pas assez pour les tests. Tu es quand même en bien meilleure forme.' }] },
       { t: 'Passer son chemin', fx: {}, r: 'Une autre vie, peut-être. Pas celle-là.' },
     ] },
   // Sport : transmettre plutôt que jouer

@@ -4,6 +4,7 @@ import { feminin } from '../data/metiers.js';
 import { nameFor, surnameFor, MILIEUX } from '../data/identity.js';
 import { randomLook, childLook } from '../data/look.js';
 import { LIENS_V10 } from '../data/npc.js';
+import { DESTINS } from '../data/destins.js';
 
 export const STATS = ['bonheur', 'sante', 'intel', 'apparence', 'forme', 'art', 'crime', 'charisme', 'reputation', 'karma', 'notoriete'];
 export const isF = (s) => s.id.genre === 'f';
@@ -391,6 +392,7 @@ export function createLife(cfg, opts = {}) {
       arrivee: immigrant ? (cfg.statut === 'sans_papiers' ? rnd(8, 15) : rnd(3, 12)) : null,
     },
     look: cfg.look, traits: cfg.traits, talent: cfg.talent, milieu: cfg.milieu,
+    ...(Object.hasOwn(DESTINS, cfg.reve || '') && { reve: cfg.reve }), // V1.5 : rêve choisi au menu
     birthT, t: now, age: startAge,
     stats: {
       bonheur: rnd(62, 82), sante: rnd(78, 95),

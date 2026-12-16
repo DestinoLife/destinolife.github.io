@@ -7,6 +7,7 @@ import {
 } from './core.js';
 import { EVENTS, EV } from '../data/events.js';
 import { PORTES, PRIO_PORTE } from '../data/portes.js';
+import { portesDuReve } from '../data/destins.js';
 import { ACTIVITIES, ACT } from '../data/activities.js';
 import { CAREERS, canApply, dipRank } from '../data/careers.js';
 import { HOUSING, originScene } from '../data/housing.js';
@@ -108,7 +109,8 @@ function porteDeLAnnee(s) {
   const derniere = Math.max(-99, ...PORTES.map((id) => s.lastSeen[id] ?? -99));
   if (s.age - derniere < 3 || !chance(0.5)) return null;
   const ok = PORTES.map((id) => EV[id]).filter((e) => e && !s.nbSeen?.[e.id] && eligible(s, e));
-  return ok.length ? weighted(ok, (e) => PRIO_PORTE[e.id] || 1) : null;
+  const reve = portesDuReve(s); // le rêve choisi au menu passe devant
+  return ok.length ? weighted(ok, (e) => (PRIO_PORTE[e.id] || 1) * (reve.includes(e.id) ? 6 : 1)) : null;
 }
 
 function pickYearEvents(s) {

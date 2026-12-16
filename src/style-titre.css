@@ -164,3 +164,21 @@
 }
 @media (prefers-reduced-motion: reduce) { .fin, .fin-p { animation: fadein .3s both; } }
 .fin-bilan { grid-column: 1 / -1; } .fin-bilan dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13.5px; } .fin-bilan dt { opacity: .7; } .fin-bilan dd { margin: 0; }
+/* V1.5 : rêve, pression et chemin du destin affiché */
+.t-reve { position: relative; height: 4.6em; margin: -12px 0 20px; max-width: 620px; font-size: clamp(14px, 1.1vw, 17px); line-height: 1.4; }
+.t-reve span { position: absolute; inset: 0 0 auto; opacity: 0; }
+.pret .t-reve span { transition: opacity 0.3s ease; }
+.t-reve .on { opacity: 1; }
+.t-reve b { font-weight: 700; }
+.t-reve small { display: block; margin-top: 2px; font-size: 0.9em; opacity: 0.8; }
+.t-choix .t-destin { background: rgba(8, 14, 16, 0.55); }
+.t-choix .t-destin[hidden] { display: none; }
+@media (max-width: 900px) {
+  .t-reve { height: 5.4em; margin: -8px 0 10px; font-size: 13.5px; }
+  .t-perso { bottom: 44dvh; }
+  .t-choix { flex-wrap: wrap; }
+  /* avec une partie en cours : trois boutons sur une ligne */
+  .t-choix:has(> :nth-child(3)) { flex-wrap: nowrap; gap: 6px; }
+  .t-choix:has(> :nth-child(3)) button { flex: 1 1 auto; padding: 0 6px; gap: 5px; font-size: 13.5px; white-space: nowrap; }
+  .t-choix:has(> :nth-child(3)) .t-destin svg { display: none; }
+}

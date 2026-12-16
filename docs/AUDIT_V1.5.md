@@ -87,6 +87,25 @@ Mesure sur 400 vies du joueur passif ; à 150 vies, l'écart d'une simulation à
 - « Commencer ma vie » reste disponible à tout moment.
 - Vérifié dans le navigateur à 375 × 812 et à 1366 × 768.
 
+### Étape 5 faite : destins du menu (16 décembre 2026)
+
+- `src/data/destins.js` : pour chacun des 12 destins du carrousel, le rêve, la pression et le **vrai chemin** dans le jeu. Le texte décrit une porte qui existe. Il contient aussi les réglages de départ (talent, traits, milieu) et les portes qui mènent à ce destin.
+- Menu (`titre.js`) : sous le grand mot, le rêve en gras, puis la pression, puis le chemin, avec un fondu en `opacity`. Le bouton « Vivre ce destin » ouvre la création réglée pour ce destin, sur l'onglet Identité. Tout reste modifiable.
+  - Le bouton est masqué pour « Encore enfant », « Centenaire ? » et la partie en cours.
+- Moteur : `s.reve` est retenu à la création (`createLife`) et vérifié à la sauvegarde. `porteDeLAnnee` multiplie par 6 le poids des portes de ce rêve.
+- La Légion peut maintenant s'ouvrir même quand seule la forme manque, avec un choix « S'entraîner six mois, puis se présenter ».
+- Le « Découvrir » prévu avec une carte qui se retourne est remplacé par la ligne du chemin, toujours visible : il y a moins à cliquer.
+
+Joueur passif qui choisit un rêve (100 vies) :
+
+| Rêve | Porte du rêve vue | Vies qui touchent au domaine |
+|---|---|---|
+| Footballeur | détection 63 %, club 61 % | sport 22 % (sans rêve : 1 à 8 %) |
+| Soldat | Légion 60 % (0 % avant) | militaire 17 % |
+| Président | liste municipale 33 % | politique 7 % |
+
+Vérifié dans le navigateur à 1366 × 768 et à 375 × 812, avec et sans partie en cours. Sur mobile, le personnage est monté (`bottom: 44dvh`) et les trois boutons tiennent sur une ligne.
+
 ## 1. Ce que voit un nouveau joueur aujourd'hui
 
 1. **Menu** (`src/ui/titre.js`) : carrousel plein écran « Et si tu devenais… » avec 12 destins dessinés (rappeur, médecin, détenu, footballeur, milliardaire, enfant, président, à la rue, police, champion, soldat, centenaire), « Commencer une vie », « Vie au hasard », badge 18+. Les destins sont **décoratifs** : ni promesse, ni risque, ni lien avec la partie.

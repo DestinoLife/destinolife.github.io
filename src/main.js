@@ -62,6 +62,7 @@ let filiereChoix = null; // choix d'interface (pas dans l'état de la partie)
 import { souscrire, simuler } from './engine/credit.js';
 import { livret, livretEnfant, basculerAssurance, rembourserAnticipe, travaux } from './engine/bank.js';
 import { exporterSauvegarde, importerSauvegarde } from './engine/save.js';
+import { DESTINS } from './data/destins.js';
 
 const app = document.getElementById('app');
 let S = null; // vie en cours
@@ -856,6 +857,17 @@ function handle0(a, v, el) {
       cTab = 'identite';
       screen = 'creator';
       return renderCreator();
+    case 'destin': {
+      // V1.5 : « Vivre ce destin » ouvre la création réglée pour ce rêve (tout reste modifiable)
+      const d = DESTINS[v];
+      if (!d?.cfg) return;
+      C = { ...baseConfig(el.dataset.g === 'f' ? 'f' : 'h'), ...d.cfg, reve: v };
+      ed = { rub: 'silhouette', fam: null, piece: 'style', age: 24 };
+      cTab = 'identite';
+      screen = 'creator';
+      renderCreator();
+      return toast(`${d.reve} Tes réglages de départ vont dans ce sens ; tout reste modifiable.`);
+    }
     case 'random':
       return startLife(randomConfig());
     case 'continue': {
