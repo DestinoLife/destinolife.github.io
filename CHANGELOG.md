@@ -1,6 +1,12 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.9**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.9.1**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.9.1 · Le président élu et les grandes compétitions te concernent
+
+- Chaque président élu applique son programme à ton argent : la relance taxe davantage les hauts revenus, les sociétés et les fortunes mais verse des aides aux petits revenus ; la rigueur baisse les impôts et rabote les aides et les allocations ; le centre ne change rien aux impôts et garde de petites aides. À voir dans les Actus (« Impôts et aides ») et dans ton bilan annuel.
+- Footballeur appelé en équipe de France : tu vis la vraie Coupe du monde, de la demi-finale à la finale aux tirs au but, et la nouvelle du pays suit ton match. La convocation ne revient plus chaque année.
+- Basketteur ou boxeur de haut niveau : tu disputes une finale olympique. Or, argent, ou blessure si tu forces.
 
 ## v1.9 · Monde vivant : l’actualité continue, et ta vie la traverse
 

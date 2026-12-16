@@ -1,7 +1,12 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.9';
+export const VERSION = 'v1.9.1';
 
 export const CHANGELOG = [
+  { v: 'v1.9.1', titre: 'Le président élu et les grandes compétitions te concernent', items: [
+    'Chaque président élu applique son programme à ton argent : la relance taxe davantage les hauts revenus, les sociétés et les fortunes mais verse des aides aux petits revenus ; la rigueur baisse les impôts et rabote les aides et les allocations ; le centre ne change rien aux impôts et garde de petites aides. À voir dans les Actus (« Impôts et aides ») et dans ton bilan annuel.',
+    'Footballeur appelé en équipe de France : tu vis la vraie Coupe du monde, de la demi-finale à la finale aux tirs au but, et la nouvelle du pays suit ton match. La convocation ne revient plus chaque année.',
+    'Basketteur ou boxeur de haut niveau : tu disputes une finale olympique. Or, argent, ou blessure si tu forces.',
+  ] },
   { v: 'v1.9', titre: 'Monde vivant : l’actualité continue, et ta vie la traverse', items: [
     'Après 2026, le monde continue sans toi : présidentielles tous les cinq ans, Coupe du monde et Jeux olympiques, nouvelles technologies, modes du moment et scandales. Tout est fictif, deux nouvelles par an au plus, chacune avec un effet sur ta vie.',
     'L’app Actus a sa rubrique « En France » : l’état de l’économie, la présidence, ce qui est à la mode, et le fil de l’actualité.',
