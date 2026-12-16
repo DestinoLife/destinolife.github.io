@@ -1,7 +1,16 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.5';
+export const VERSION = 'v1.6';
 
 export const CHANGELOG = [
+  { v: 'v1.6', titre: 'Dark Side : le rêve, puis ce qui peut tout faire basculer', items: [
+    'Sept intrigues sur plusieurs années, côté légal ou illégal : élu ou élue qu’un industriel tient par une dette, footballeur après une soirée qui dérape, patron qui maquille ses comptes, rappeur payé par un label douteux, acteur qui couvre un accident, policier et son indic, ami d’enfance qui t’entraîne dans l’ombre',
+    'Président : une crise peut te pousser vers le coup de force et la dictature',
+    'Tes proches peuvent découvrir ta face cachée : ton conjoint, puis tes enfants devenus grands',
+    'Dérive autoritaire visible : ton pays passe de démocratie à démocratie autoritaire, pouvoir concentré, puis au bord de la dictature, et le bilan affiche le régime',
+    '53 scènes selon ta vie : ton milieu d’origine (précaire, modeste, classe moyenne, aisé, riche), ta ville (Marseille, Paris, Lyon, Lille, Toulouse, Nice, Bordeaux, Nantes, Strasbourg, Montpellier), ton logement, ta fortune et tes origines. Deux vies se ressemblent beaucoup moins',
+    '« Vivre ce destin » : les destins sans talent prévu (médecin, président, police…) laissent choisir ton talent',
+    'Plus cohérent : on ne demande plus d’argent à ses parents avant 10 ans ; l’héritage d’une vie sanctionnée par l’anti-triche reste saisi',
+  ] },
   { v: 'v1.5', titre: 'Destiny Experience : les destins viennent à toi', items: [
     'Les grands destins viennent à toi : au bon âge, une vraie porte s’ouvre (club de sport, détection, casting, freestyle, start-up, liste municipale, Légion, intérim, offres d’emploi après ton diplôme), seulement si ce chemin t’est vraiment possible',
     'Menu principal : chaque destin montre son rêve, son intrigue, côté légal ou illégal (« Fais-toi élire… puis ne rends jamais le pouvoir »), et le vrai chemin pour y arriver ; « Vivre ce destin » prépare ta création dans ce sens',
