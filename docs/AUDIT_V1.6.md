@@ -36,8 +36,17 @@ Chaque intrigue a une branche honnête et une branche sombre. Les deux sont joua
 | Entreprise | 70 % | 25 % |
 | Crime | 82 % | 8 % |
 
+## 2 bis. Fait : proches et dérive autoritaire
+
+- **Face cachée** : un choix illégal d'une intrigue laisse une trace (`pol_dette`, `pol_marche`, `biz_maquille`, `foot_efface`, `ombre_sac`), tout comme un métier criminel ou une stat crime d'au moins 45.
+  - Le conjoint peut la découvrir (`proche_double_vie`) : avouer, mentir ou promettre d'arrêter. Une promesse revient 2 à 4 ans plus tard (`proche_promesse`) : as-tu tenu parole ?
+  - Un enfant de 16 ans ou plus peut lire l'article (`enfant_double_vie`).
+  - Mesure : les proches réagissent dans 52 % des vies concernées.
+- **Paliers de dérive** (`palierDe`, `pouvoir.js`) : démocratie (0), démocratie autoritaire (25), pouvoir concentré (50), au bord de la dictature (75), dictature (régime).
+  - Le panneau du pouvoir affiche le régime dans le bilan, et le palier à côté de la jauge.
+  - Le journal annonce chaque bascule (« Ton pays bascule : pouvoir concentré ») et chaque retour en arrière.
+  - Vérifié par un rendu du panneau dans Node. Pas encore vu dans le navigateur : il faudrait une partie arrivée à la présidence.
+
 ## 3. Reste pour la V1.6
 
-- **Suivi entre systèmes** : la feuille de route demande qu'une intrigue touche plusieurs systèmes. Aujourd'hui, ses effets passent par la popularité, les sponsors, le casier, l'avis de recherche et l'argent. Il reste à faire réagir les proches, par exemple un conjoint qui découvre la double vie.
-- **Dérive autoritaire graduée** : la jauge `aut` existe déjà. Il reste à afficher ses paliers (démocratique, autoritaire, concentration du pouvoir, dictature) dans le panneau du pouvoir.
 - Des intrigues de plus par destin (rap, cinéma, police), pour baisser le tronc commun, encore à 31 %.

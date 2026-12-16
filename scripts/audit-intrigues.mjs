@@ -11,6 +11,7 @@ const DOMAINES = {
   politique: { a: 30, mise: (s, i) => { apply(s, { job: 'politique' }); s.carriere.niveau = i % 2 ? 5 : 1; }, ids: ['pol_industriel', 'pol_faveur', 'pol_journaliste', 'pol_derive', 'pol_vengeance'] },
   sport: { a: 19, mise: (s) => apply(s, { job: 'foot' }), ids: ['foot_soiree', 'foot_video', 'foot_coach', 'foot_chantage'] },
   entreprise: { a: 27, mise: (s) => apply(s, { job: 'entrepreneur' }), ids: ['biz_associe', 'biz_proche', 'biz_journaliste', 'biz_aveu', 'biz_debauche'] },
+  proches: { a: 30, mise: (s) => { s.flags.biz_maquille = 1; }, ids: ['proche_double_vie', 'proche_promesse', 'enfant_double_vie'] },
   ombre: { a: 21, mise: (s) => { s.stats.crime = 35; }, ids: ['ombre_ami', 'ombre_dette', 'ombre_sortie', 'ombre_retour'] },
 };
 let erreurs = 0;

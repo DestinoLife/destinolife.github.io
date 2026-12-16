@@ -91,10 +91,30 @@ export function tauxPerso(s) {
 // ---------- Une année de pouvoir ----------
 const BORNES = ['pop', 'eco', 'secu', 'attrait', 'armee', 'aut', 'loyaute', 'sanctions', 'tension'];
 const borne = (p) => { for (const k of BORNES) p[k] = clamp(Math.round(p[k] * 10) / 10); p.dette = Math.round(clamp(p.dette, 0, BASE[p.type] * 4)); p.tresor = Math.round(clamp(p.tresor, -50, BASE[p.type] * 20)); };
+// V1.6 · Dérive autoritaire graduée : le palier se lit dans la jauge d'autorité (aut) ; la dictature est un régime
+export const PALIERS = [
+  [0, 'Démocratie', 'La presse est libre, l’opposition aussi.'],
+  [25, 'Démocratie autoritaire', 'Les journalistes se méfient. Tes alliés étrangers aussi.'],
+  [50, 'Pouvoir concentré', 'Le Parlement plie. La rue, pas encore.'],
+  [75, 'Au bord de la dictature', 'Un pas de plus, et tu ne rendras plus le pouvoir.'],
+];
+export function palierDe(p) {
+  if (!p || p.type === 'ville') return null;
+  if (p.type === 'regime') return { i: 4, nom: 'Dictature', txt: 'Plus d’élections. Seulement l’armée, et la peur.' };
+  const i = PALIERS.reduce((r, [min], k) => (p.aut >= min ? k : r), 0);
+  return { i, nom: PALIERS[i][1], txt: PALIERS[i][2] };
+}
+
 export function pouvoirTick(s) {
   syncPouvoir(s);
   const p = s.pouvoir;
   if (!p) return;
+  const pl = palierDe(p);
+  if (pl) {
+    if (p.palier != null && pl.i > p.palier) addLog(s, `Ton pays bascule : ${pl.nom.toLowerCase()}. ${pl.txt}`);
+    else if (p.palier != null && pl.i < p.palier) addLog(s, `Le pays respire : ${pl.nom.toLowerCase()}.`);
+    p.palier = pl.i;
+  }
   p.ans++;
   p.dec = 3;
   p.act = {};

@@ -3,7 +3,7 @@ import { icon } from './icons.js';
 import { esc } from './html.js';
 import { ans } from '../engine/rng.js';
 import { RIVAUX, STRATEGIES } from '../data/pouvoir.js';
-import { comptes, taxesDe, budgetsDe, projetsDe, decisionsDe, projetOk, decisionOk, argentPublic, rival, forceDe, chanceVote, DIPLO } from '../engine/pouvoir.js';
+import { comptes, taxesDe, budgetsDe, projetsDe, decisionsDe, projetOk, decisionOk, argentPublic, rival, forceDe, chanceVote, DIPLO, palierDe } from '../engine/pouvoir.js';
 
 const TITRE = { ville: (p) => `Mairie de ${p.nom}`, pays: () => 'Présidence de la République', regime: (p) => `Palais de ${p.nom}` };
 const jauge = (nom, v, c) => `<div class="gv-j"><span>${nom}</span><b>${Math.round(v)}</b><div class="mini-bar"><i style="width:${Math.max(2, v)}%;background:${c || (v > 60 ? 'var(--good)' : v > 33 ? 'var(--warn)' : 'var(--bad)')}"></i></div></div>`;
@@ -26,7 +26,7 @@ function bilan(S, p) {
   const cinq = p.projets.filter((x) => x.reste > 0);
   return `<div class="gv-grille">${jauge('Popularité', p.pop)}${jauge('Économie', p.eco)}${jauge('Sécurité', p.secu)}${jauge('Attractivité', p.attrait)}${p.type === 'ville' ? '' : jauge('Armée', p.armee)}${p.type === 'regime' ? jauge('Loyauté de l’armée', p.loyaute) : ''}${p.type !== 'ville' && p.aut > 0 ? jauge('Autorité', p.aut, '#b4502f') : ''}${p.sanctions > 0 ? jauge('Sanctions', p.sanctions, '#f2604f') : ''}</div>
     <div class="gv-deux"><section><h4>Les comptes</h4>${lignesComptes(p)}</section>
-    <section><h4>Situation</h4><dl class="kv"><dt>Trésor</dt><dd>${argentPublic(p, p.tresor)}</dd><dt>Dette</dt><dd>${argentPublic(p, p.dette)}</dd>${p.type === 'regime' ? `<dt>Au pouvoir depuis</dt><dd>${ans(p.ans)}</dd>` : `<dt>Prochaine élection</dt><dd>${p.mandat > 0 ? `dans ${ans(p.mandat)}` : 'cette année'}</dd>`}${p.conquetes.length ? `<dt>Conquêtes</dt><dd>${p.conquetes.map((i) => rival(i).court).join(', ')}</dd>` : ''}</dl>
+    <section><h4>Situation</h4><dl class="kv">${palierDe(p) ? `<dt>Régime</dt><dd title="${esc(palierDe(p).txt)}">${palierDe(p).nom}</dd>` : ''}<dt>Trésor</dt><dd>${argentPublic(p, p.tresor)}</dd><dt>Dette</dt><dd>${argentPublic(p, p.dette)}</dd>${p.type === 'regime' ? `<dt>Au pouvoir depuis</dt><dd>${ans(p.ans)}</dd>` : `<dt>Prochaine élection</dt><dd>${p.mandat > 0 ? `dans ${ans(p.mandat)}` : 'cette année'}</dd>`}${p.conquetes.length ? `<dt>Conquêtes</dt><dd>${p.conquetes.map((i) => rival(i).court).join(', ')}</dd>` : ''}</dl>
     ${cinq.length ? `<h4>Chantiers</h4>${cinq.map((x) => { const d = projetsDe(p).find((y) => y.id === x.id); return `<div class="gv-ch"><span>${d.nom}</span><small>${ans(x.reste)}</small><div class="mini-bar"><i style="width:${Math.max(6, (1 - x.reste / d.ans) * 100)}%"></i></div></div>`; }).join('')}` : ''}</section></div>
     ${p.hist.length ? `<h4>Chronique</h4><ul class="gv-hist">${p.hist.slice(-6).reverse().map((h) => `<li><b>${ans(h.age)}</b> ${esc(h.txt)}</li>`).join('')}</ul>` : ''}`;
 }
@@ -51,7 +51,7 @@ function decisions(S, p) {
     return `<button class="act ${ok === true ? '' : 'off'}" data-a="gvdec" data-v="${d.id}" ${ok === true ? '' : 'disabled'}><span class="n">${d.nom}</span><span class="d">${d.desc}</span><span class="m">${ok === true ? (d.cout ? argentPublic(p, d.cout) : d.tresor ? `+${argentPublic(p, d.tresor)}` : 'Sans frais') : ok}</span></button>`;
   };
   const dur = p.type === 'pays' ? L.filter((d) => d.min || d.aut > 0) : [];
-  return `<div class="acts">${L.filter((d) => !dur.includes(d)).map(carte).join('')}</div>${dur.length ? `<h4>Pente autoritaire</h4><div class="gv-aut"><div class="mini-bar"><i style="width:${p.aut}%;background:#b4502f"></i></div><span>${Math.round(p.aut)} / 100</span></div><p class="gv-note">À 75, tu peux prendre les pleins pouvoirs. Chaque pas peut aussi mettre le pays dans la rue.</p><div class="acts">${dur.map(carte).join('')}</div>` : ''}`;
+  return `<div class="acts">${L.filter((d) => !dur.includes(d)).map(carte).join('')}</div>${dur.length ? `<h4>Pente autoritaire</h4><div class="gv-aut"><div class="mini-bar"><i style="width:${p.aut}%;background:#b4502f"></i></div><span>${Math.round(p.aut)} / 100 · ${palierDe(p)?.nom || ''}</span></div><p class="gv-note">${palierDe(p)?.txt || ''} À 75, tu peux prendre les pleins pouvoirs. Chaque pas peut aussi mettre le pays dans la rue.</p><div class="acts">${dur.map(carte).join('')}</div>` : ''}`;
 }
 function monde(S, p) {
   const g = p.guerre;
