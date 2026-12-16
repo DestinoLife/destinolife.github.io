@@ -77,3 +77,18 @@ Les PNJ ont déjà une mémoire : `souvenir()` et `ressent()` dans `src/engine/n
 | Aimé de tous | 1 % |
 
 Une vie ordinaire n'a pas de profil (image publique entre 49 et 60 pour 80 % des vies à 40 ans) : seules les vies exposées en reçoivent un.
+
+`node scripts/audit-intrigues.mjs 40 image,elu` (scandale forcé, choix au hasard) :
+
+| Intrigue | Commencée | 3 étapes ou plus |
+|---|---|---|
+| Scandale d'un sportif | 98 % | 68 % |
+| Scandale d'un élu | 98 % | 25 % |
+
+Vérifications : scénarios 0 problème, anti-triche 67 sur 67, simulation 0 avertissement, build OK.
+
+## 4. Reste à faire pour la V1.7
+
+- Jouer un scandale complet dans une vraie partie.
+- Les PNJ qui reparlent de leurs souvenirs dans les scènes (aujourd'hui, ils ne s'affichent que sur leur fiche).
+- Les labels et les concerts du rappeur, les castings et les récompenses de l'acteur : vérifier qu'ils lisent bien l'image publique, pas seulement le milieu.
