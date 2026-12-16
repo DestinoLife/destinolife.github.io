@@ -59,4 +59,4 @@ En chemin, le script a trouvé un effet `arrest` mal formé, qui aurait planté 
 
 ## 3. Reste pour la V1.6
 
-- Tronc commun remesuré le 16/12 (800 vies) : 29-30 % (passif), 26 % (curieux), contre 31 % avant les intrigues. Baisser le poids des récits courts (0,5 → 0,4) l'aggrave (30 %), baisser celui des 8 événements génériques les plus fréquents ne change rien : le tronc commun est structurel (jeunesse et jalons communs à toutes les vies). Pour passer sous 25 %, il faut du contenu propre à un mode de vie, pas des réglages de poids.
+- Tronc commun (800 vies) : 29-30 % (passif) et 26 % (curieux) avant les modes de vie. Les réglages de poids ne changeaient rien ; 53 scènes propres à un mode de vie (`scenarios/milieux.js` : milieu d’origine, ville, logement, fortune, origine) le font passer à **26 % (passif) et 23 % (curieux)**. Le reste est structurel : jalons, proches (pnj_*), grands événements du monde.
