@@ -106,3 +106,22 @@ Principe : pas d'événements isolés, mais un **dossier d'enquête commun** que
 | Guetteur en prison avant 18 ans | 8 % | 0 % |
 | Guetteur : prison ferme par vie | 3,1 ans | 3,8 ans |
 | Escroc : interpellations par vie | 1,1 | 0,9 |
+
+### Étape 2 · procès interactif
+
+- `proces` : on choisit d'abord sa défense (ami avocat, commis d'office, ténor à 25 000 €), ou on plaide coupable, ou on fuit.
+- `audience` (`src/data/proces.js`, moteur dans `justice.js`) : 2 questions (3 si la peine encourue atteint 5 ans), tirées selon le crime (stupéfiants, vol, violence, fraude), la dernière toujours générale. Les réponses sont mélangées à chaque question.
+- Trois types de réponse : nier (bon si le dossier est mince, désastreux face à des preuves lourdes), reconnaître et expliquer (bon quand les preuves sont là), attaquer la procédure (ne marche qu'avec un bon avocat). Le premier énoncé dit ce que le tribunal a sous les yeux.
+- L'avocat souffle une réponse : juste dans 92 % des cas pour un ténor, 75 % pour un ami, 50 % pour un commis d'office.
+- Délibéré : la relaxe dépend de l'avocat, des preuves et des réponses ; sinon la peine est modulée de −35 % à +35 % par les réponses.
+
+Mesure (`node scripts/audit-crime.mjs 200 --seul=proces`), peine ferme moyenne, réponses toujours bonnes contre toujours mauvaises :
+
+| Affaire | Commis d'office | Ami avocat | Ténor |
+|---|---|---|---|
+| Cambriolage, dossier mince | 0,7 an contre 2,0 | 0,3 contre 0,8 | 0,3 contre 1,0 |
+| Cambriolage, dossier lourd | 1,5 contre 3,3 | 0,6 contre 1,8 | 0,8 contre 2,0 |
+| Braquage, dossier moyen | 5,1 contre 8,9 | 2,1 contre 2,9 | 2,1 contre 3,5 |
+| Braquage, dossier lourd | 4,5 contre 10,3 | 2,2 contre 5,4 | 2,7 contre 6,9 |
+
+Face à un dossier lourd, la relaxe devient rare (1 à 31 % selon l'avocat et les réponses, contre 30 à 60 % avant). En jeu au hasard, la relaxe passe d'environ 30 % à 8 %, mais les années de prison par vie ne bougent pas (guetteur 3,8 ans, escroc 2,9) : les aveux bien placés allègent les peines.

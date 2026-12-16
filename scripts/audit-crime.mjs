@@ -2,10 +2,11 @@
 // node scripts/audit-crime.mjs [vies = 150]
 import { createLife, apply } from '../src/engine/core.js';
 import { randomConfig } from '../src/engine/random.js';
-import { ageUp, choose, choicesView, continueResult, busy, migrate, migrate3, doActivity, ACTIVITIES } from '../src/engine/flow.js';
+import { ageUp, choose, choicesView, continueResult, busy, migrate, migrate3, doActivity, ACTIVITIES, presentNext } from '../src/engine/flow.js';
 import { pick } from '../src/engine/rng.js';
 
 const N = Number(process.argv[2]) || 150;
+const SEUL = process.argv.find((a) => a.startsWith('--seul='))?.slice(7);
 const p = (n, d = N) => `${Math.round((n / d) * 100)} %`;
 const neuve = (age) => {
   const s = createLife(randomConfig(), {}); migrate(s); migrate3(s);
@@ -13,6 +14,7 @@ const neuve = (age) => {
   return s;
 };
 
+if (!SEUL || SEUL === 'delits') {
 // 1. Chaque délit, tenté une fois par une personne de 16 ans puis de 25 ans (savoir-faire criminel 20)
 console.log('## Délits (une tentative)');
 for (const a of ACTIVITIES.filter((x) => x.tab === 'crime')) {
@@ -35,6 +37,7 @@ for (const a of ACTIVITIES.filter((x) => x.tab === 'crime')) {
   }
 }
 
+}
 // 2. Parcours : guetteur à 15 ans, braqueur à 25 ans, vie témoin. Choix au hasard jusqu'à 60 ans.
 const PARCOURS = {
   temoin: [15, () => {}],
@@ -42,11 +45,12 @@ const PARCOURS = {
   escroc: [22, (s) => apply(s, { job: 'escroc', crime: 20 })],
 };
 for (const [nom, [age, mise]] of Object.entries(PARCOURS)) {
+  if (SEUL && SEUL !== 'parcours') break;
   const vus = {}, rep = [];
   let arret18 = 0, prison18 = 0, arrets = 0, condamn = 0, ans = 0, proces = 0, acquit = 0;
   for (let i = 0; i < N; i++) {
     const s = createLife(randomConfig(), {}); migrate(s); migrate3(s);
-    let mis = false, arr = false, pr = false; const ids = [];
+    let mis = false, arr = false, pr = false, cas0 = -1; const ids = [];
     while (s.vivant && s.age < 60) {
       if (s.age === age && !mis) { mis = true; mise(s); }
       ageUp(s);
@@ -54,11 +58,11 @@ for (const [nom, [age, mise]] of Object.entries(PARCOURS)) {
         if (s.current) {
           const id = s.current.id;
           if (mis) ids.push(id);
-          if (id === 'proces') proces++;
+          if (id === 'proces') { proces++; cas0 = s.justice.casier.length; }
           const ch = choicesView(s).filter((c) => c.ok);
           if (!ch.length) { s.current = null; break; }
           choose(s, pick(ch).i);
-          if (id === 'proces' && !s.justice.prison && !s.justice.pending) acquit++;
+          if (['proces', 'audience'].includes(id) && !s.justice.pending && s.justice.casier.length === cas0 && !s.flags.cavale && cas0 >= 0) { acquit++; cas0 = -1; }
           if (['interpellation', 'juge_enfants'].includes(id) && s.age < 18 && !arr) { arr = true; arret18++; }
         } else if (s.result) continueResult(s); else break;
       }
@@ -77,4 +81,36 @@ for (const [nom, [age, mise]] of Object.entries(PARCOURS)) {
   console.log(`scène la plus répétée dans une vie : ${(rep.reduce((a, b) => a + b, 0) / N).toFixed(1)} fois en moyenne`);
   const top = Object.entries(vus).filter(([id]) => /juge_enf|controle|proces|interpel|prison|braqu|reseau|rue|crime|indic|balanc|guet|deal|vol|ombre|go_fast|stup|guerre|rival|cambri|evasion|cavale|garde/i.test(id)).sort((a, b) => b[1] - a[1]).slice(0, 20);
   console.log(`  ${top.map(([id, n]) => `${id} ${p(n)}`).join(', ')}`);
+}
+
+// 3. Procès : même affaire (cambriolage, 1 à 4 ans ; braquage, 5 à 12 ans), réponses toujours bonnes, toujours mauvaises, ou le conseil suivi
+if (!SEUL || SEUL === 'proces') {
+  const { QUESTIONS, qualite } = await import('../src/data/proces.js');
+  console.log('\n## Procès (relaxe · peine ferme moyenne)');
+  for (const [motif, peine] of [['Cambriolage', [1, 4]], ['Braquage', [5, 12]]]) for (const pr of [25, 55, 85]) for (const av of ['office', 'ami', 'tenor']) {
+    const res = {};
+    for (const strat of ['bonnes', 'conseil', 'mauvaises']) {
+      let rel = 0, ans = 0;
+      for (let i = 0; i < N; i++) {
+        const s = createLife(randomConfig(), { age: 25 }); migrate(s); migrate3(s);
+        s.money = 30000; s.queue = []; s.current = null; s.result = null;
+        s.justice.dossiers = [{ m: motif, pe: peine, pr, a: 25, n: 1 }];
+        if (av === 'ami') s.relations.push({ ...s.relations[0], id: 'av' + i, destin: 'avocat', conf: 80, vivant: true, prenom: 'Maître' });
+        apply(s, { arrest: { motif, peine } });
+        presentNext(s);
+        for (let g = 0; busy(s) && g < 12; g++) {
+          if (s.current?.id === 'proces') { const k = choicesView(s).find((c) => c.ok && c.t.includes({ office: 'commis', ami: 'ami d’enfance', tenor: 'ténor' }[av])); choose(s, k.i); }
+          else if (s.current?.id === 'audience') {
+            const p = s.justice.pending, [f, j] = p.q[p.n];
+            const notes = p.o.map((k) => qualite(QUESTIONS[f][j][1 + k][1], p.pr, p.av));
+            choose(s, strat === 'conseil' ? p.cs : notes.indexOf(strat === 'bonnes' ? Math.max(...notes) : Math.min(...notes)));
+          } else if (s.current) choose(s, choicesView(s).find((c) => c.ok).i);
+          else if (s.result) continueResult(s); else break;
+        }
+        if (!s.justice.casier.length) rel++; ans += s.justice.prison || 0;
+      }
+      res[strat] = `${p(rel)} · ${(ans / N).toFixed(1)} an(s)`;
+    }
+    console.log(`${motif} preuves ${pr} ${av} : bonnes ${res.bonnes} | conseil ${res.conseil} | mauvaises ${res.mauvaises}`);
+  }
 }

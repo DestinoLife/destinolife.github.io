@@ -110,6 +110,8 @@ export function validerEtat(s) {
   // Chantier Crime et justice : dossiers d'enquête et mesures de mineur bornés
   const dos = s.justice.dossiers;
   if (dos != null && (!Array.isArray(dos) || dos.length > 6 || dos.some((d) => !d || typeof d.m !== 'string' || d.m.length > 80 || !num(d.pr, 0, 100) || !Array.isArray(d.pe) || !num(d.pe[0], 0, 40) || !num(d.pe[1], 0, 40) || !num(d.a, 0, 130)))) return 'dossier d’enquête';
+  const pj = s.justice.pending; // audience en cours : avocat, score et questions bornés
+  if (pj && (typeof pj.motif !== 'string' || !Array.isArray(pj.peine) || !num(pj.peine[0], 0, 40) || !num(pj.peine[1], 0, 40) || (pj.av != null && !['ami', 'tenor', 'office'].includes(pj.av)) || (pj.sc != null && !num(pj.sc, -6, 6)) || (pj.n != null && !num(pj.n, 0, 3)) || (pj.nq != null && !num(pj.nq, 2, 3)) || (pj.pr != null && !num(pj.pr, 0, 100)))) return 'procès';
   if (s.justice.mineur != null && (!Array.isArray(s.justice.mineur) || s.justice.mineur.length > 40)) return 'justice des mineurs';
   if (s.reve != null && !own(DESTINS, s.reve)) return 'rêve';
   // v0.10 : ambitions connues et en nombre limité, dettes des proches bornées

@@ -2,8 +2,9 @@
 // s.justice.dossiers = [{ m: motif, pe: [min, max] années encourues, pr: preuves 0 à 100, a: âge du dernier fait, n: faits }]
 // La jauge visible s.justice.recherche (0 à 5) reste l'entrée de tous les effets existants : syncJustice la réconcilie
 // avec les dossiers dans les deux sens (une hausse nourrit le dossier du motif, une baisse efface des preuves partout).
-import { rnd, chance, clamp } from './rng.js';
-import { addLog, registerFx, niveauRecherche, classerDossier } from './core.js';
+import { rnd, chance, clamp, pick } from './rng.js';
+import { addLog, apply, registerFx, niveauRecherche, classerDossier, tpl } from './core.js';
+import { QUESTIONS, INDICES, AVOCATS, REACTIONS, familleMotif, qualite } from '../data/proces.js';
 
 const MAX = 6;
 // Peine encourue selon le motif (années de prison ferme encourues, avant la décision du tribunal)
@@ -105,3 +106,62 @@ export function mesureMineur(s, bonus = 0) {
   addLog(s, `Juge des enfants : ${mesure.toLowerCase()} pour ${p.motif.toLowerCase()}.`);
 }
 registerFx('mineur', (s, v) => mesureMineur(s, v || 0));
+
+// ---------- Procès (étape 2) ----------
+// s.justice.pending pendant l'audience : av (avocat), pr (preuves), sc (score des réponses), n / nq (questions), f (famille),
+// q (questions tirées), o (ordre des réponses à l'écran), jg (genre du président), cs (réponse conseillée)
+const melange = (n) => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = rnd(0, i); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+export function ouvrirAudience(s, av) {
+  const p = s.justice.pending;
+  if (!p || !AVOCATS[av]) return;
+  p.av = av;
+  p.pr = dossierDe(s, p.motif)?.pr ?? 80; // pris sur le fait : flagrant délit, dossier solide
+  p.sc = 0;
+  p.n = 0;
+  p.nq = p.peine[1] >= 5 ? 3 : 2;
+  p.f = familleMotif(p.motif);
+  // La dernière question est toujours générale (« quelque chose à ajouter ? », récidive)
+  p.q = [...melange(QUESTIONS[p.f].length).slice(0, p.nq - 1).map((i) => [p.f, i]), ['general', rnd(1, 2)]];
+  p.jg = chance(0.5) ? 'f' : 'm';
+}
+registerFx('audience', (s, v) => ouvrirAudience(s, v));
+
+export function preparerQuestion(s) {
+  const p = s.justice.pending;
+  if (!p?.q) return;
+  const [f, i] = p.q[Math.min(p.n, p.q.length - 1)];
+  const [question, ...rep] = QUESTIONS[f][i];
+  p.o = melange(3);
+  s.tmp.juge = p.jg === 'f' ? 'La présidente' : 'Le président';
+  s.tmp.question = question;
+  s.tmp.indice = p.n === 0 ? pick(INDICES.find(([min]) => p.pr >= min)[1]) + ' ' : '';
+  p.o.forEach((k, pos) => (s.tmp['r' + pos] = tpl(rep[k][0], s)));
+  // L'avocat souffle une réponse : la meilleure s'il a bien préparé le dossier, une autre sinon
+  const notes = p.o.map((k) => qualite(rep[k][1], p.pr, p.av));
+  const best = notes.indexOf(Math.max(...notes));
+  p.cs = chance(AVOCATS[p.av].fiable) ? best : pick([0, 1, 2].filter((x) => x !== best));
+  s.tmp.cs = p.cs;
+  s.tmp.conseil = { ami: `{avocat} te souffle : celle-là`, tenor: 'Ton avocat te fait un signe discret', office: 'L’avocat commis d’office te glisse un mot' }[p.av];
+}
+
+export function plaider(s, pos) {
+  const p = s.justice.pending;
+  if (!p?.q || !Array.isArray(p.o)) return;
+  const [f, i] = p.q[Math.min(p.n, p.q.length - 1)];
+  const type = QUESTIONS[f][i][1 + p.o[pos]]?.[1];
+  const q = qualite(type, p.pr, p.av);
+  p.sc += q;
+  p.n++;
+  s.tmp.rep = tpl(pick(REACTIONS[q]), s);
+  s.tmp.verdict = '';
+  if (p.n < p.nq) { s.queue.unshift('audience'); return; }
+  // Délibéré : la relaxe dépend de l'avocat, du dossier et des réponses ; sinon la peine est modulée par les réponses
+  const n = clamp(p.sc / (2 * p.nq), -1, 1);
+  const a = AVOCATS[p.av];
+  const relaxe = clamp(a.relaxe + (p.av === 'office' ? (s.stats.charisme || 0) / 400 : 0) + n * 0.15 + (40 - p.pr) / 150, 0.02, 0.8);
+  if (chance(relaxe)) apply(s, { acquitte: true });
+  else apply(s, { condamne: a.facteur * (1 - 0.35 * n) });
+  s.tmp.verdict = `Délibéré. ${s.tmp.verdict}`;
+}
+registerFx('plaide', (s, v) => plaider(s, v));

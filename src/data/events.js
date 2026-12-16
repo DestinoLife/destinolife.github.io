@@ -6,7 +6,7 @@
 // Textes : {prenom} {ami} {partenaire} {pays} {€montant} {e} (accord) {masculin|féminin}.
 import { rnd, pick, chance } from '../engine/rng.js';
 import { CAREERS, DIPLOMES, metierOrdinaire } from './careers.js';
-import { dossierDe, peineDe } from '../engine/justice.js';
+import { dossierDe, peineDe, preparerQuestion } from '../engine/justice.js';
 import { classerDossier } from '../engine/core.js';
 import { MILIEUX } from './identity.js';
 import { EVENTS2 } from './events2.js';
@@ -429,13 +429,17 @@ export const EVENTS = [
     { t: 'Te barricader', out: [{ p: 0.12, fx: { reputation: 10 }, r: 'Ils finissent par repartir. Incroyable.' }, { p: 0.8, fx: (s) => ({ arrest: { motif: (s.justice.motif || 'Rébellion') + ' et rébellion', peine: [3, 7] } }), r: 'Le RAID défonce la porte.' }, { p: 1, fx: { mort: 'Abattu{e} pendant l’assaut' }, r: 'L’assaut tourne mal.' }] },
   ] },
   { id: 'proces', chain: 1, major: 2, cat: 'Tribunal', pre: (s) => { const p = s.justice.pending || { motif: 'Affaires en cours', peine: [1, 3] }; s.tmp.motifP = p.motif.toLowerCase(); s.tmp.peineMax = p.peine[1]; s.tmp.avocat = s.relations.find((r) => r.vivant && r.destin === 'avocat' && (r.conf ?? 50) >= 50)?.prenom; },
-    txt: 'Audience au tribunal correctionnel. Tu es jugé{e} pour {motifP}. Tu risques jusqu’à {peineMax} ans de prison.', ch: [
-    { t: 'Appeler {avocat}, ton ami d’enfance avocat', h: 'Gratuit · grosse chance', c: (s) => !!s.tmp.avocat, hide: (s) => !s.tmp.avocat, out: [{ p: 0.6, fx: { acquitte: true }, r: '{avocat} démonte le dossier. {verdict}', days: 2 }, { p: 1, fx: { condamne: 0.45 }, r: '{avocat} obtient une peine très réduite. {verdict}', days: 2 }] },
-    { t: 'Avocat commis d’office', out: [{ p: (s) => 0.12 + st(s, 'charisme') / 400, fx: { acquitte: true }, r: '{verdict}', days: 2 }, { p: 1, fx: { condamne: 1 }, r: '{verdict}', days: 2 }] },
-    { t: 'Payer un ténor du barreau (25 000 €)', c: (s) => s.money >= 25000, fx: { money: -25000 }, out: [{ p: 0.45, fx: { acquitte: true }, r: '{verdict}', days: 2 }, { p: 1, fx: { condamne: 0.6 }, r: '{verdict}', days: 2 }] },
+    txt: 'Audience au tribunal correctionnel. Tu es jugé{e} pour {motifP}. Tu risques jusqu’à {peineMax} ans de prison. Qui te défend ?', ch: [
+    { t: 'Appeler {avocat}, ton ami d’enfance avocat', h: 'Gratuit · bon conseil', c: (s) => !!s.tmp.avocat, hide: (s) => !s.tmp.avocat, fx: { audience: 'ami' }, r: '{avocat} s’assoit à côté de toi : « Écoute les questions, et regarde-moi avant de répondre. »', next: 'audience', days: 2 },
+    { t: 'Avocat commis d’office', h: 'Gratuit · dossier lu dans le couloir', fx: { audience: 'office' }, r: 'Ton avocat découvre ton dossier dix minutes avant l’audience.', next: 'audience', days: 2 },
+    { t: 'Payer un ténor du barreau (25 000 €)', h: 'Conseils sûrs · vices de procédure', c: (s) => s.money >= 25000, fx: { money: -25000, audience: 'tenor' }, r: 'Ton avocat a tout lu, deux fois. « Ils ont fait des erreurs. On va s’en servir. »', next: 'audience', days: 2 },
     { t: 'Plaider coupable', fx: { condamne: 0.5, karma: 3 }, r: '{verdict}', days: 1 },
     { t: 'Fuir avant l’audience', out: [{ p: 0.35, fx: (s) => { s.justice.motif = s.justice.pending?.motif; s.justice.pending = null; return { recherche: 5, flag: 'cavale' }; }, r: 'Tu ne te présentes pas. Mandat d’arrêt lancé contre toi.' }, { p: 1, fx: { condamne: 1.5 }, r: 'Arrêté{e} à la gare. {verdict}' }] },
   ] },
+
+  // Chantier Crime et justice · étape 2 : questions du tribunal, l'avocat souffle une réponse
+  { id: 'audience', chain: 1, forced: 1, cat: 'Tribunal', pre: preparerQuestion, txt: (s) => `${s.tmp.indice || ''}{juge} : « {question} »`,
+    ch: [0, 1, 2].map((i) => ({ t: `{r${i}}`, h: (s) => (s.tmp.cs === i ? s.tmp.conseil : ''), fx: { plaide: i }, r: '{rep} {verdict}' })) },
 
   // Chantier Crime et justice : justice des mineurs
   { id: 'juge_enfants', forced: 1, major: 1, cat: 'Juge des enfants', pre: (s) => { const p = s.justice.pending || { motif: 'Délit', peine: [0, 1] }; s.tmp.motifP = p.motif.toLowerCase(); s.tmp.deja = s.justice.mineur?.length || 0; },
