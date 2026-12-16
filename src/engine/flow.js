@@ -26,6 +26,7 @@ import { digitalTick } from './digital.js';
 import { existe, histoireTick } from './epoque.js';
 import { lifestyleTick, vehiculeCouts } from './lifestyle.js';
 import { storiesTick } from './stories.js';
+import { enqueteTick, syncJustice } from './justice.js';
 import { metierTick, renom } from './metiers.js';
 import { pouvoirTick, syncPouvoir, tauxPerso } from './pouvoir.js';
 import { DEUIL_PAR_LIEN } from '../data/scenarios/deuils.js';
@@ -219,6 +220,7 @@ export function choose(s, i) {
   if (s.vivant) checkGoals(s);
   if (days > 0 && s.vivant) advanceTime(s, days, res.hour || c.hour);
   s.current = null;
+  syncJustice(s);
   if (next && s.vivant) s.queue.unshift(next);
   s.result = r ? { txt: r, cat: tpl(ev.cat || 'Vie', s), dead: !s.vivant, ev: ev.id } : null;
   if (!s.result) presentNext(s);
@@ -492,10 +494,11 @@ function justiceTick(s) {
     }
     return;
   }
-  if (j.recherche > 0 && !s.cavale) {
-    if (chance(j.recherche * 0.11)) s.queue.unshift(s.relations.some((r) => r.vivant && r.destin === 'flic' && (r.conf ?? 50) >= 50) && chance(0.6) ? 'ami_flic_previent' : 'interpellation');
-    else if (chance(0.45)) j.recherche--;
-  }
+  // Chantier Crime et justice : chaque dossier d'enquête avance ou s'efface ; le plus lourd peut mener à l'interpellation
+  if (s.cavale) return syncJustice(s);
+  const suite = enqueteTick(s);
+  if (suite === 'interpellation') s.queue.unshift(s.relations.some((r) => r.vivant && r.destin === 'flic' && (r.conf ?? 50) >= 50) && chance(0.6) ? 'ami_flic_previent' : 'interpellation');
+  else if (suite) s.queue.push(suite);
 }
 
 function health(s) {
@@ -599,6 +602,7 @@ export function doActivity(s, id) {
   apply(s, out.fx);
   if (!out.err) gagnerTout(s, ACT_XP[a.id]);
   syncPouvoir(s);
+  syncJustice(s);
   if (s.vivant) {
     if (a.days) advanceTime(s, rnd(a.days[0], a.days[1]), a.hour);
     const lieu = typeof a.lieu === 'function' ? a.lieu(s) : a.lieu;

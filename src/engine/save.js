@@ -107,6 +107,10 @@ export function validerEtat(s) {
   for (const b of s.biens || []) if (!b || !own(ASSETS, b.id) || !num(b.valeur, 0, 1e9)) return 'patrimoine';
   for (const b of s.business || []) if (!b || !own(BUSINESS, b.type) || (b.valo != null && !num(b.valo, -1e9, 1e9)) || (b.px != null && !num(b.px, 0.8, 1.25))) return 'entreprise';
   if (!num(s.justice.prison, 0, 1000)) return 'peine de prison';
+  // Chantier Crime et justice : dossiers d'enquête et mesures de mineur bornés
+  const dos = s.justice.dossiers;
+  if (dos != null && (!Array.isArray(dos) || dos.length > 6 || dos.some((d) => !d || typeof d.m !== 'string' || d.m.length > 80 || !num(d.pr, 0, 100) || !Array.isArray(d.pe) || !num(d.pe[0], 0, 40) || !num(d.pe[1], 0, 40) || !num(d.a, 0, 130)))) return 'dossier d’enquête';
+  if (s.justice.mineur != null && (!Array.isArray(s.justice.mineur) || s.justice.mineur.length > 40)) return 'justice des mineurs';
   if (s.reve != null && !own(DESTINS, s.reve)) return 'rêve';
   // v0.10 : ambitions connues et en nombre limité, dettes des proches bornées
   if (s.amb && (!Array.isArray(s.amb.act) || s.amb.act.length > 3 || s.amb.act.some((a) => !own(AMBITIONS, a?.id)))) return 'ambition';

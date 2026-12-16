@@ -89,3 +89,20 @@ Principe : pas d'événements isolés, mais un **dossier d'enquête commun** que
 - Les méthodes de meurtre ont des risques d'arrestation nettement différents (de 15 à 70 %).
 - Au braquage, le choix du véhicule change le risque d'arrestation.
 - Aucune régression : anti-triche, simulation, scénarios, anciennes sauvegardes.
+
+## Fait
+
+### Étape 1 · dossier d'enquête et justice des mineurs
+
+- `src/engine/justice.js` : jusqu'à 6 dossiers (`s.justice.dossiers` : motif, peine encourue, preuves de 0 à 100). Un nouveau délit ne remplace plus le précédent ; la jauge « recherché » affiche le dossier le plus lourd, et tous les effets existants (`recherche`, `motif`) l'alimentent sans changement.
+- Chaque année, un crime grave bien documenté (braquage, meurtre) n'est jamais lâché ; un délit ordinaire s'use, sauf dossier très lourd. Prescription après 8 ans (20 pour un crime grave).
+- Une interpellation porte la peine encourue du dossier (stupéfiants 2 à 7 ans, vol 0 à 1 an, braquage 5 à 12 ans…). Un jugement ne clôt que son dossier : les autres enquêtes continuent.
+- Mineurs : garde à vue, puis `juge_enfants` (reconnaître, nier, laisser parler ses parents). La mesure dépend des antécédents : rappel à la loi, mesure éducative, sursis probatoire, puis centre éducatif fermé. Un ado du réseau ou déjà connu passe par des contrôles (`controle_mineur`).
+- Fiche : « Enquêtes en cours » (soupçons, indices, dossier lourd) et « Juge des enfants ». Migration des anciennes sauvegardes (la recherche en cours devient un dossier) ; contrôle des dossiers dans `save.js`.
+
+| Mesure (120 vies) | Avant | Après |
+|---|---|---|
+| Guetteur interpellé avant 18 ans | 7 % | 34 % |
+| Guetteur en prison avant 18 ans | 8 % | 0 % |
+| Guetteur : prison ferme par vie | 3,1 ans | 3,8 ans |
+| Escroc : interpellations par vie | 1,1 | 0,9 |

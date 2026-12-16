@@ -14,6 +14,7 @@ import { migrateFame } from './fame.js';
 import { migrateDigital } from './digital.js';
 import { migrateLifestyle } from './lifestyle.js';
 import { migrateStories } from './stories.js';
+import { migrateJustice } from './justice.js';
 
 export function migrate3(s) {
   s.addic ??= { tabac: 0, alcool: 0, cannabis: 0, coke: 0, jeu: 0 };
@@ -32,6 +33,7 @@ export function migrate3(s) {
   migrateDigital(s);
   migrateLifestyle(s);
   migrateStories(s);
+  migrateJustice(s);
   syncPouvoir(s); // une partie commencée à la mairie ou à l'Élysée avant cette version reçoit ses outils
   return s;
 }

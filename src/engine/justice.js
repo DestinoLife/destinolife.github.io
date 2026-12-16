@@ -1,0 +1,107 @@
+// Chantier Crime et justice · étape 1 : un dossier d'enquête par crime, justice des mineurs.
+// s.justice.dossiers = [{ m: motif, pe: [min, max] années encourues, pr: preuves 0 à 100, a: âge du dernier fait, n: faits }]
+// La jauge visible s.justice.recherche (0 à 5) reste l'entrée de tous les effets existants : syncJustice la réconcilie
+// avec les dossiers dans les deux sens (une hausse nourrit le dossier du motif, une baisse efface des preuves partout).
+import { rnd, chance, clamp } from './rng.js';
+import { addLog, registerFx, niveauRecherche, classerDossier } from './core.js';
+
+const MAX = 6;
+// Peine encourue selon le motif (années de prison ferme encourues, avant la décision du tribunal)
+const PEINES = [
+  [/meurtre|assassinat|homicide/i, [15, 30]],
+  [/braquage|main armée|enlèvement/i, [5, 12]],
+  [/stup|trafic|importation|go-fast/i, [2, 7]],
+  [/blanchi|fraude|escroquerie|corruption|initié|intérêts|abus|électorale/i, [1, 5]],
+  [/cambriol|voiture|recel/i, [1, 4]],
+  [/évasion|rébellion|violence/i, [1, 3]],
+  [/vol|pickpocket|dégradation|tag|graff/i, [0, 1]],
+];
+export const peineDe = (m) => PEINES.find(([r]) => r.test(m || ''))?.[1] || [1, 4];
+const GRAVE = /meurtre|assassinat|homicide|braquage|main armée|enlèvement/i;
+export const dossiers = (s) => (s.justice.dossiers ??= []);
+export const dossierDe = (s, m) => dossiers(s).find((d) => d.m === m) || null;
+export const principal = (s) => dossiers(s).reduce((a, d) => (!a || d.pr > a.pr ? d : a), null);
+
+export function migrateJustice(s) {
+  const j = s.justice;
+  if (!Array.isArray(j.dossiers)) {
+    j.dossiers = [];
+    // Ancienne sauvegarde : la recherche en cours devient un dossier
+    if (j.recherche > 0) j.dossiers.push({ m: j.motif || 'Affaires en cours', pe: peineDe(j.motif), pr: j.recherche * 20, a: s.age, n: 1 });
+  }
+  j.mineur ??= [];
+  return s;
+}
+
+/** Un fait de plus dans le dossier de ce motif (ouvert au besoin). */
+export function nourrir(s, motif, pr) {
+  const L = dossiers(s), m = motif || 'Affaires en cours';
+  let d = L.find((x) => x.m === m);
+  if (!d) {
+    if (L.length >= MAX) L.splice(L.indexOf(L.reduce((a, x) => (x.pr < a.pr ? x : a))), 1); // le plus mince est classé sans suite
+    d = { m, pe: peineDe(m), pr: 0, a: s.age, n: 0 };
+    L.push(d);
+  }
+  d.pr = clamp(d.pr + pr);
+  d.a = s.age;
+  d.n++;
+  return d;
+}
+
+/** Réconcilie la jauge « recherché » avec les dossiers après chaque action. */
+export function syncJustice(s) {
+  const j = s.justice;
+  migrateJustice(s);
+  const n = niveauRecherche(s);
+  if (j.recherche > n) nourrir(s, j.motif, (j.recherche - n) * 20);
+  else if (j.recherche < n) {
+    // Des traces effacées (indic, avocat, fuite à l'étranger…) : chaque dossier redescend au niveau voulu
+    for (const d of j.dossiers) d.pr = Math.min(d.pr, j.recherche * 20);
+    j.dossiers = j.dossiers.filter((d) => d.pr > 0);
+  }
+  j.recherche = niveauRecherche(s);
+  if (j.recherche) j.motif = principal(s).m;
+}
+
+/** Chaque année : les dossiers solides avancent, les minces s'effacent, les vieux sont prescrits ; le plus lourd peut mener à l'interpellation. */
+export function enqueteTick(s) {
+  const j = s.justice;
+  syncJustice(s);
+  // Un crime grave bien documenté n'est jamais lâché ; un délit ordinaire s'use avec le temps, sauf dossier très lourd
+  for (const d of j.dossiers) d.pr = clamp(d.pr + (GRAVE.test(d.m) && d.pr >= 40 ? rnd(0, 5) : d.pr >= 70 ? rnd(-4, 3) : -rnd(4, 11)));
+  j.dossiers = j.dossiers.filter((d) => d.pr > 0 && s.age - d.a <= (GRAVE.test(d.m) ? 20 : 8));
+  j.recherche = niveauRecherche(s);
+  const d = principal(s);
+  if (d) j.motif = d.m;
+  // Contrôles de police : un ado du réseau ou déjà connu se fait contrôler souvent, sans finir à chaque fois au tribunal
+  if (s.age >= 13 && s.age < 18 && (s.carriere?.id === 'reseau' || d) && chance(0.22)) return 'controle_mineur';
+  if (d && chance((d.pr / 100) * 0.55)) return 'interpellation';
+  return null;
+}
+
+// ---------- Justice des mineurs ----------
+// Mesure selon les antécédents et la gravité : rappel à la loi, mesure éducative, sursis probatoire, centre éducatif fermé.
+const MESURES = ['Rappel à la loi', 'Mesure éducative', 'Sursis probatoire', 'Centre éducatif fermé'];
+export function mesureMineur(s, bonus = 0) {
+  const p = s.justice.pending;
+  if (!p) return;
+  const grave = GRAVE.test(p.motif) || p.peine[1] >= 5;
+  const k = clamp(s.justice.mineur.length + bonus + (grave ? 1 : 0), 0, 3);
+  const mesure = MESURES[k === 3 && !grave && s.justice.mineur.length < 3 ? 2 : k];
+  s.justice.mineur.push({ age: s.age, motif: p.motif, mesure });
+  classerDossier(s, p.motif);
+  s.justice.pending = null;
+  if (mesure === 'Centre éducatif fermé') {
+    s.justice.prison = 1;
+    s.justice.peineTotale = (s.justice.peineTotale || 0) + 1;
+    s.justice.casier.push({ age: s.age, motif: p.motif, peine: 'Centre éducatif fermé' });
+  }
+  s.tmp.verdict = {
+    'Rappel à la loi': 'Rappel à la loi. Le juge te regarde longtemps : « La prochaine fois, ce ne sera pas une discussion. »',
+    'Mesure éducative': 'Mesure éducative : un éducateur te suivra pendant un an, et tu répareras ce que tu as abîmé.',
+    'Sursis probatoire': 'Sursis probatoire : au prochain faux pas, tu pars en centre fermé.',
+    'Centre éducatif fermé': 'Placement en centre éducatif fermé pour un an.',
+  }[mesure];
+  addLog(s, `Juge des enfants : ${mesure.toLowerCase()} pour ${p.motif.toLowerCase()}.`);
+}
+registerFx('mineur', (s, v) => mesureMineur(s, v || 0));

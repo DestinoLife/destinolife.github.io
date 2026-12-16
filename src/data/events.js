@@ -6,6 +6,8 @@
 // Textes : {prenom} {ami} {partenaire} {pays} {€montant} {e} (accord) {masculin|féminin}.
 import { rnd, pick, chance } from '../engine/rng.js';
 import { CAREERS, DIPLOMES, metierOrdinaire } from './careers.js';
+import { dossierDe, peineDe } from '../engine/justice.js';
+import { classerDossier } from '../engine/core.js';
 import { MILIEUX } from './identity.js';
 import { EVENTS2 } from './events2.js';
 import { EVENTS3 } from './events3.js';
@@ -26,6 +28,8 @@ const P = (s) => s.justice.prison > 0;
 const job = (s, id) => s.carriere?.id === id;
 const cat = (s, c) => !!s.carriere && CAREERS[s.carriere.id].cat === c;
 const ordinaire = metierOrdinaire;
+// Chantier Crime et justice : la peine encourue est celle du dossier d'enquête (plus un an si tu aggraves ton cas)
+const encourue = (s, plus = 0) => { const pe = dossierDe(s, s.justice.motif)?.pe || peineDe(s.justice.motif); return [pe[0] + plus, pe[1] + plus]; };
 const lvl = (s) => s.carriere?.niveau ?? -1;
 const single = (s) => !s.relations.some((r) => r.vivant && (r.lien === 'partenaire' || r.lien === 'conjoint'));
 const partner = (s) => s.relations.find((r) => r.vivant && (r.lien === 'partenaire' || r.lien === 'conjoint'));
@@ -420,8 +424,8 @@ export const EVENTS = [
 
   // ================= JUSTICE =================
   { id: 'interpellation', forced: 1, major: 1, cat: 'Police', txt: '6 h du matin. On frappe à ta porte : « Police ! Ouvrez ! » Tu es recherché{e}.', ch: [
-    { t: 'Ouvrir et te rendre', fx: (s) => ({ arrest: { motif: s.justice.motif || 'Affaires en cours', peine: [1, 4] }, karma: 2 }), r: 'On te passe les menottes sans résistance.' },
-    { t: 'Fuir par la fenêtre', out: [{ p: (s) => 0.25 + st(s, 'forme') / 200, fx: { flag: 'cavale', reputation: 6 }, r: 'Tu t’échappes par les toits. La cavale continue.' }, { p: 1, fx: (s) => ({ arrest: { motif: s.justice.motif || 'Rébellion', peine: [2, 5] } }), r: 'Tu te tords la cheville en sautant. Fin de la course.' }] },
+    { t: 'Ouvrir et te rendre', fx: (s) => ({ arrest: { motif: s.justice.motif || 'Affaires en cours', peine: encourue(s) }, karma: 2 }), r: 'On te passe les menottes sans résistance.' },
+    { t: 'Fuir par la fenêtre', out: [{ p: (s) => 0.25 + st(s, 'forme') / 200, fx: { flag: 'cavale', reputation: 6 }, r: 'Tu t’échappes par les toits. La cavale continue.' }, { p: 1, fx: (s) => ({ arrest: { motif: s.justice.motif || 'Rébellion', peine: encourue(s, 1) } }), r: 'Tu te tords la cheville en sautant. Fin de la course.' }] },
     { t: 'Te barricader', out: [{ p: 0.12, fx: { reputation: 10 }, r: 'Ils finissent par repartir. Incroyable.' }, { p: 0.8, fx: (s) => ({ arrest: { motif: (s.justice.motif || 'Rébellion') + ' et rébellion', peine: [3, 7] } }), r: 'Le RAID défonce la porte.' }, { p: 1, fx: { mort: 'Abattu{e} pendant l’assaut' }, r: 'L’assaut tourne mal.' }] },
   ] },
   { id: 'proces', chain: 1, major: 2, cat: 'Tribunal', pre: (s) => { const p = s.justice.pending || { motif: 'Affaires en cours', peine: [1, 3] }; s.tmp.motifP = p.motif.toLowerCase(); s.tmp.peineMax = p.peine[1]; s.tmp.avocat = s.relations.find((r) => r.vivant && r.destin === 'avocat' && (r.conf ?? 50) >= 50)?.prenom; },
@@ -431,6 +435,19 @@ export const EVENTS = [
     { t: 'Payer un ténor du barreau (25 000 €)', c: (s) => s.money >= 25000, fx: { money: -25000 }, out: [{ p: 0.45, fx: { acquitte: true }, r: '{verdict}', days: 2 }, { p: 1, fx: { condamne: 0.6 }, r: '{verdict}', days: 2 }] },
     { t: 'Plaider coupable', fx: { condamne: 0.5, karma: 3 }, r: '{verdict}', days: 1 },
     { t: 'Fuir avant l’audience', out: [{ p: 0.35, fx: (s) => { s.justice.motif = s.justice.pending?.motif; s.justice.pending = null; return { recherche: 5, flag: 'cavale' }; }, r: 'Tu ne te présentes pas. Mandat d’arrêt lancé contre toi.' }, { p: 1, fx: { condamne: 1.5 }, r: 'Arrêté{e} à la gare. {verdict}' }] },
+  ] },
+
+  // Chantier Crime et justice : justice des mineurs
+  { id: 'juge_enfants', forced: 1, major: 1, cat: 'Juge des enfants', pre: (s) => { const p = s.justice.pending || { motif: 'Délit', peine: [0, 1] }; s.tmp.motifP = p.motif.toLowerCase(); s.tmp.deja = s.justice.mineur?.length || 0; },
+    txt: (s) => `Bureau du juge des enfants. ${s.tmp.deja ? 'Il a ton dossier sous les yeux : ce n’est pas la première fois.' : 'Première fois ici.'} Tes parents sont assis derrière toi. On te reproche : {motifP}.`, ch: [
+    { t: 'Reconnaître et t’excuser', fx: { mineur: 0, karma: 2, rel: { lien: 'parents', d: -4 } }, r: '{verdict}' },
+    { t: 'Nier en bloc', out: [{ p: 0.3, fx: (s) => { const m = s.justice.pending?.motif; s.justice.pending = null; classerDossier(s, m); s.tmp.verdict = 'Faute de preuves, le juge classe l’affaire. Ta mère ne te croit pas une seconde.'; return { log: `Affaire classée : ${(m || 'délit').toLowerCase()}.`, rel: { lien: 'parents', d: -6 } }; }, r: '{verdict}' }, { p: 1, fx: { mineur: 1, rel: { lien: 'parents', d: -8 } }, r: 'Les vidéos de la caméra du hall te contredisent. {verdict}' }] },
+    { t: 'Laisser tes parents parler pour toi', fx: (s) => ({ mineur: s.relations.some((r) => r.vivant && ['mere', 'pere'].includes(r.lien) && r.rel >= 50) ? -1 : 0, rel: { lien: 'parents', d: 2 } }), r: 'Ta mère parle de toi comme tu ne l’as jamais entendue. {verdict}' },
+  ] },
+  { id: 'controle_mineur', forced: 1, cat: 'Police', txt: 'Contrôle au pied du bâtiment. Trois policiers, les mains sur les murs, les poches retournées.', ch: [
+    { t: 'Rester calme', out: [{ p: 0.65, fx: { reputation: -1 }, r: 'Ils ne trouvent rien. Un policier note ton nom : « On se reverra. »' }, { p: 1, fx: (s) => ({ arrest: { motif: s.justice.motif || 'Détention de stupéfiants', peine: [0, 1] } }), r: 'Une barrette au fond de ta poche. Direction le commissariat.' }] },
+    { t: 'Partir en courant', out: [{ p: (s) => 0.35 + st(s, 'forme') / 250, fx: { reputation: 4, recherche: 1, motif: 'Refus d’obtempérer' }, r: 'Tu connais chaque cave du quartier. Ils ne te rattrapent pas, mais ils t’ont reconnu{e}.' }, { p: 1, fx: { arrest: { motif: 'Refus d’obtempérer', peine: [0, 1] } }, r: 'Plaqué{e} au sol au bout de la rue.' }] },
+    { t: 'Les insulter', fx: { reputation: 6, arrest: { motif: 'Outrage à agent', peine: [0, 1] } }, r: 'Les grands du quartier ont tout vu. Toi, tu passes la nuit au poste.' },
   ] },
 
   // ================= PRISON =================

@@ -132,8 +132,24 @@ export function giveDiploma(s, d) {
 }
 
 // ---------- Justice ----------
+// Chantier Crime et justice : niveau de recherche = le dossier d'enquête le plus lourd (voir engine/justice.js)
+export const niveauRecherche = (s) => Math.min(5, Math.ceil(Math.max(0, ...(s.justice.dossiers || []).map((d) => d.pr)) / 20));
+/** Le dossier jugé est clos ; les autres enquêtes continuent. */
+export function classerDossier(s, motif) {
+  const j = s.justice;
+  if (Array.isArray(j.dossiers)) j.dossiers = j.dossiers.filter((d) => d.m !== motif);
+  j.recherche = Array.isArray(j.dossiers) ? niveauRecherche(s) : 0;
+  j.motif = j.recherche ? j.dossiers.reduce((a, d) => (d.pr > a.pr ? d : a)).m : null;
+}
 export function arrest(s, { motif, peine }) {
   if (!s.vivant) return;
+  // Mineur : garde à vue, puis le juge des enfants (jamais le tribunal correctionnel)
+  if (s.age < 18) {
+    s.justice.pending = { motif, peine: peine[1] <= 0 ? [0, 0] : peine };
+    if (!s.queue.includes('juge_enfants')) s.queue.unshift('juge_enfants');
+    addLog(s, `Garde à vue pour ${motif.toLowerCase()}. Tes parents viennent te chercher au commissariat.`);
+    return;
+  }
   if (peine[1] <= 0) {
     s.justice.casier.push({ age: s.age, motif, peine: 'Amende' });
     s.money -= 300;
@@ -151,8 +167,7 @@ export function condamne(s, factor) {
   if (!p) return;
   const y = Math.max(0, Math.round(rnd(p.peine[0], p.peine[1]) * factor));
   s.justice.pending = null;
-  s.justice.recherche = 0;
-  s.justice.motif = null;
+  classerDossier(s, p.motif);
   delete s.flags.cavale;
   s.justice.casier.push({ age: s.age, motif: p.motif, peine: y > 0 ? `${y} an${y > 1 ? 's' : ''} ferme` : 'Sursis' });
   if (y <= 0) {
@@ -183,9 +198,9 @@ export function condamne(s, factor) {
 }
 
 function acquitte(s) {
+  const m = s.justice.pending?.motif;
   s.justice.pending = null;
-  s.justice.recherche = 0;
-  s.justice.motif = null;
+  classerDossier(s, m);
   s.tmp.verdict = 'Relaxé{e} ! Tu sors du tribunal libre.';
   addLog(s, 'Relaxé{e} par le tribunal.');
 }
