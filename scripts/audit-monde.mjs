@@ -90,7 +90,7 @@ for (const [n, t] of Object.entries(T)) {
 }
 console.log('\n## Le monde sans le joueur (par vie)\n');
 console.log(`- Années vécues après ${ANNEE_ACTUELLE} (aucun repère historique) : ${pc(monde.futur, monde.annees)}`);
-console.log(`- Repères historiques affichés : ${r1(monde.histoire / N)}`);
+console.log(`- Nouvelles 📰 au journal (repères et actualité) : ${r1(monde.histoire / N)}`);
 console.log(`- Changements de conjoncture : ${r1(monde.eco / N)} ; scènes qu’ils déclenchent : ${r1(monde.ecoScenes / N)}`);
 console.log(`- Nouvelles des pays (Actus) : ${r1(monde.pays / N)}`);
 console.log('\n## Album et traces d’une vie\n');

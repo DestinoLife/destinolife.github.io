@@ -567,7 +567,7 @@ function family(s) {
     if (r.lien === 'conjoint') r.veuvage = true; // distingue un veuvage d’un divorce
     if (r.lien === 'partenaire' || r.lien === 'conjoint') r.lien = 'ex';
     // V1.9 : après trois deuils joués, seuls les proches très chers ont encore leur scène (le journal garde les autres)
-    const lasse = (s.nbSeen?.[typeDeuil] || 0) >= 3 && r.rel < 75 && !['conjoint', 'enfant', 'mere', 'pere'].includes(r.lien);
+    const lasse = (s.nbSeen?.[typeDeuil] || 0) >= 3 && r.rel < 85 && !['conjoint', 'enfant', 'mere', 'pere'].includes(r.lien);
     if (s.age >= 4 && (!elargi || r.rel > 60) && !lasse && !s.queue.includes(typeDeuil)) s.queue.push(typeDeuil);
   }
   const p = partnerOf(s);

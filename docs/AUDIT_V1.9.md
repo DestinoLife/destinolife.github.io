@@ -60,3 +60,17 @@ Une étape à la fois, chacune testée, mesurée puis commitée. Pas de nouveau 
 - **Réalité** : candidats, partis et scandales sont fictifs ; ton neutre, aucun vrai nom après 2026.
 - **Rythme** : une actu qui sort chaque année devient du bruit ; plafond strict et effets de jeu obligatoires.
 - **Performances** : le tirage annuel reste en temps constant (quelques entrées par an).
+
+## 5. Fait (16 décembre 2026)
+
+| Étape | Ce qui a changé | Mesure |
+|---|---|---|
+| 1. Actualité après 2026 | `src/data/actu.js`, `src/engine/actu.js` (`s.actu`) : présidentielle tous les cinq ans (partis et candidats fictifs), Coupe du monde et JO tous les quatre ans, dix technologies, douze tendances, scandales fictifs ; deux nouvelles par an au plus. App Actus : rubrique « En France » (économie, présidence, mode du moment, fil). | Années après 2026 avec au moins une nouvelle : 77 % (aucune avant). |
+| 2. Économie lisible | Chaque conjoncture dure plusieurs années (`DUREES`, `economy.js`) et s'annonce dans les Actus ; le cap du pouvoir en place l'infléchit. | Changements : 43 → 24 par vie. |
+| 3. Opportunités | Embauche selon la conjoncture (`ecoEmbauche`) et les technologies (`bonusTech`) ; métier menacé (`actu_menace` : se former, partir, ignorer puis perdre son poste) ; pari sur une technologie (`actu_invest`, dénoué trois à six ans plus tard) ; tendance : +20 % de demande pour les entreprises concernées, loisir à la mode plus heureux et plus sociable ; victoire sportive : ferveur deux ans (clubs, salles, sportifs) ; scandale : le milieu du joueur est fouillé. | — |
+| 4. Activités qui racontent | `src/data/events13.js` : 18 scènes et 4 suites (salle, course, concours, roman, scène ouverte, exposition, ami ivre, road-trip, voyage, bénévolat, skate, tournoi, sauvetage, retraite, heures sup). | Activités suivies d'une scène : 6 % → 19 %. |
+| 5. Répétition | Deuils (après trois, seuls les très proches), rencontre (attente de trois ans), prêt à un proche (tous les cinq ans, quatre au plus), contrat prolongé sans scène après trois renégociations, municipales tous les six ans, symptôme seulement quand il s'aggrave. | Joueur passif : plus aucune scène 5 fois dans plus de 25 % des vies (hors choix d'ambition). Joueur actif : seule `rencontre` dépasse (63 %), demandée par l'activité « Faire des rencontres ». |
+| 6. Album par chapitres | Écran de fin : L'essentiel, Amours et famille, Réussites, Épreuves, Argent et entreprises, Scandales, Pouvoir, Le monde de ta vie (`s.actu.marquants`). Onglets en CSS pur. | Tient dans 1366 × 768 et sur mobile (captures sans fenêtre). |
+| 7. Validation | Anti-triche 67/67 ; simulation 0 avertissement ; scénarios 566, 0 problème ; entreprises OK ; build OK ; audits crime et carrières stables ; 30 sauvegardes d'avant la V1.9 reprises et validées. | — |
+
+Défauts connus : la présidentielle ne change que l'économie (pas encore les impôts ni les aides) ; la Coupe du monde n'a pas encore de lien avec la carrière d'un footballeur sélectionné ; les nouvelles scènes n'ont pas été jouées dans une vraie partie à l'écran, seulement par scripts et sur l'écran de fin.

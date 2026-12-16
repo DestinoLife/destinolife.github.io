@@ -229,7 +229,7 @@ export function fameTick(s) {
     if (e.contrat.reste <= 0) {
       exposerOffre(s, offreContrat(s));
       // V1.9 : après trois renégociations, une fois sur deux le contrat est simplement prolongé
-      if ((s.nbSeen?.fin_contrat || 0) >= 3 && chance(0.5) && e.offre) signer(s, e.offre);
+      if ((s.nbSeen?.fin_contrat || 0) >= 3 && chance(0.75) && e.offre) signer(s, e.offre);
       else evt = 'fin_contrat';
     }
   } else if (chance(0.6)) { exposerOffre(s, offreContrat(s)); evt = 'offre_contrat'; }
