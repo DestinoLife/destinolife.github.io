@@ -94,6 +94,7 @@ Mesure sur 400 vies du joueur passif ; à 150 vies, l'écart d'une simulation à
   - Le bouton est masqué pour « Encore enfant », « Centenaire ? » et la partie en cours.
 - Moteur : `s.reve` est retenu à la création (`createLife`) et vérifié à la sauvegarde. `porteDeLAnnee` multiplie par 6 le poids des portes de ce rêve.
 - La Légion peut maintenant s'ouvrir même quand seule la forme manque, avec un choix « S'entraîner six mois, puis se présenter ».
+- Accroches dans le style voulu par Samy : le rêve, puis l'intrigue (légale ou illégale) qui peut tout faire basculer. Exemples : « Remplis des salles avec tes textes… mais gare aux soirées en boîte et aux labels payés par le trafic. » et « Fais-toi élire… puis ne rends jamais le pouvoir. La démocratie, ou la dictature ? ». Chaque intrigue cite des événements réels (`ev`). `nouveau-joueur.mjs` s'arrête si un identifiant cité n'existe pas.
 - Le « Découvrir » prévu avec une carte qui se retourne est remplacé par la ligne du chemin, toujours visible : il y a moins à cliquer.
 
 Joueur passif qui choisit un rêve (100 vies) :

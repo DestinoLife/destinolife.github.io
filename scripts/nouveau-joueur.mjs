@@ -9,8 +9,11 @@ import { pick } from '../src/engine/rng.js';
 import { CAREERS } from '../src/data/careers.js';
 import { PORTES } from '../src/data/portes.js';
 import { DESTINS } from '../src/data/destins.js';
+import { EV } from '../src/data/events.js';
 // 4e argument : un rêve du menu (« Vivre ce destin »), ex. node scripts/nouveau-joueur.mjs 150 passif foot
 const REVE = process.argv[4];
+// Le menu ne doit citer que des intrigues qui existent
+for (const [k, d] of Object.entries(DESTINS)) for (const id of [...(d.ev || []), ...(d.portes || [])]) if (!EV[id]) throw new Error(`destins.js : ${k} cite ${id}, qui n’existe pas`);
 const tous = {};
 const out = console.log; console.log = () => {}; console.warn = () => {};
 const N = Number(process.argv[2]) || 150;

@@ -866,7 +866,7 @@ function handle0(a, v, el) {
       cTab = 'identite';
       screen = 'creator';
       renderCreator();
-      return toast(`${d.reve} Tes réglages de départ vont dans ce sens ; tout reste modifiable.`);
+      return toast(`${d.reve.replace('…', '')} : tes réglages de départ vont dans ce sens, tout reste modifiable.`);
     }
     case 'random':
       return startLife(randomConfig());
