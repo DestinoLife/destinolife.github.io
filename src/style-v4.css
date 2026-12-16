@@ -380,7 +380,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .sw.libre { position: relative; display: inline-block; overflow: hidden; background: conic-gradient(#b8503f, #e0b64c, #7d8f5a, #39496f, #6d5a9c, #c98aa0, #b8503f); cursor: pointer; }
 .sw.libre input { position: absolute; inset: -6px; width: 48px; height: 48px; opacity: 0; cursor: pointer; }
 .sw:focus-visible, .sw.libre:focus-within { outline: 2px solid #f0b649; outline-offset: 2px; }
-.creator #pl, .creator #bg { transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+/* Cadrage instantané : une transition sur les groupes du dessin le faisait repeindre en entier à chaque image (saccades) */
 /* La barre d'âges a sa propre bande sous le décor : elle ne cache jamais les pieds du personnage */
 .creator .avec-ages { background: #17262a; }
 .creator .avec-ages:not(.en3d) .world { height: calc(100% - 52px); }
@@ -413,7 +413,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
   .vigs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   .vigs.larges { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (prefers-reduced-motion: reduce) { .creator #pl, .creator #bg { transition: none; } }
+/* (cadrage sans transition, voir plus haut) */
 /* Fenêtre large mais basse (tablette ou téléphone couché) : décor à gauche, réglages à droite */
 @media (min-width: 640px) and (max-width: 900px) and (orientation: landscape) {
   .creator { grid-template-columns: minmax(0, 1fr) minmax(330px, 50%); grid-template-rows: minmax(0, 1fr); }
