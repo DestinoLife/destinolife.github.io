@@ -240,7 +240,7 @@ function renderGenrePick() {
   const card = (g, t) => `<button class="gpick" data-a="cgenre" data-v="${g}"><svg viewBox="-85 -356 170 372" aria-hidden="true">${avatarSVG({ look: baseLook(g), genre: g, age: 24, outfit: 'casual' }, 'gp' + g)}</svg><b>${t}</b></button>`;
   app.innerHTML = `<div class="creator">
     <div class="preview">${worldHTML(HOUSING[MILIEUX.moyenne.logement].scene, { tod: 'soir', meteo: 'soleil' }, null, 'cr', false)}<div class="logo-wrap">${logo(34)}</div></div>
-    <div class="panel"><div class="form gstep"><h2>Qui veux-tu incarner ?</h2><p class="hint">Tu pars d’une base neutre, puis tu personnalises tout : apparence, origines, caractère.</p>
+    <div class="panel"><div class="form gstep"><h2>Qui veux-tu incarner ?</h2><p class="hint">Tu pars d’une base neutre, puis tu choisis qui tu es : identité, caractère, naissance, et enfin ton look.</p>
       <div class="gpicks">${card('h', 'Homme')}${card('f', 'Femme')}</div></div>
       <div class="panel-foot"><button class="btn" data-a="back">Retour</button><button class="btn" data-a="reroll" title="Tout aléatoire">${icon('dice', 18)} Aléatoire</button></div>
     </div></div>`;
@@ -254,13 +254,30 @@ function renderCreator() {
       <button class="btn ap3d-btn ${ap3dEl ? 'on' : ''}" data-a="ap3d" aria-pressed="${!!ap3dEl}">${ap3dEl ? 'Vue 2D' : 'Aperçu 3D'}</button>
       <div class="ages" role="group" aria-label="Voir le personnage à un autre âge">${AGES_APERCU.map((a) => `<button class="${a === ed.age ? 'on' : ''}" data-a="edage" data-v="${a}" aria-pressed="${a === ed.age}">${a} an${a > 1 ? 's' : ''}</button>`).join('')}</div></div>
     <div class="panel">
-      <div class="tabs">${[['identite', 'Identité'], ['origines', 'Origines'], ['apparence', 'Apparence'], ['perso', 'Personnalité']].map(([k, t]) => `<button class="${cTab === k ? 'on' : ''}" data-a="ctab" data-v="${k}">${t}</button>`).join('')}</div>
-      <div class="form">${creatorForm()}</div>
+      <div class="tabs">${ONGLETS_CREA.map(([k, t]) => `<button class="${cTab === k ? 'on' : ''}" data-a="ctab" data-v="${k}">${t}</button>`).join('')}</div>
+      <div class="form">${creatorForm()}${suivantCrea()}</div>
       <div class="panel-foot"><button class="btn" data-a="back">Retour</button><button class="btn" data-a="reroll" title="Tout aléatoire">${icon('dice', 18)}</button><button class="btn primary" data-a="start">Commencer ma vie ${icon('chevron', 16)}</button></div>
     </div><div class="toasts" id="toasts"></div></div>`;
   if (ap3dEl) app.querySelector('.preview').appendChild(ap3dEl);
   cadrerCreateur();
 }
+// V1.5 : on se présente d'abord (qui, quel caractère, quand et où), le look vient en dernier
+const ONGLETS_CREA = [['identite', 'Identité'], ['perso', 'Personnalité'], ['naissance', 'Naissance'], ['apparence', 'Apparence']];
+const suivantCrea = () => {
+  const i = ONGLETS_CREA.findIndex(([k]) => k === cTab), n = ONGLETS_CREA[i + 1];
+  return n ? `<button class="btn suivant-crea" data-a="ctab" data-v="${n[0]}">Suivant : ${n[1]} ${icon('chevron', 16)}</button>` : '';
+};
+// Un mot sur l'époque choisie : ce qui attend le joueur selon sa décennie de naissance
+const EPOQUE_CREA = {
+  1950: 'Enfance d’après-guerre, usines qui embauchent, télévision naissante. Pas d’ordinateur avant tes 30 ans.',
+  1960: 'Mai 68 dans l’enfance, plein emploi, premiers supermarchés. Le minitel arrive à tes 20 ans.',
+  1970: 'Chocs pétroliers, radios libres, premiers ordinateurs. Le rap français naît à tes 15 ans.',
+  1980: 'Walkman, Club Dorothée, chute du mur. Internet et le portable arrivent à tes 20 ans.',
+  1990: 'Coupe du monde 98, premiers téléphones portables, internet à la maison. Les réseaux sociaux à tes 20 ans.',
+  2000: 'Smartphone au collège, réseaux sociaux, YouTube. Influenceur devient un métier.',
+  2010: 'Tablettes dès l’enfance, confinement en primaire, TikTok. Un monde déjà connecté.',
+  2026: 'Aujourd’hui : tout existe déjà. À toi de voir ce que tu en fais.',
+};
 const chip = (k, v, label, on, off) => `<button class="chip ${on ? 'on' : ''} ${off ? 'off' : ''}" data-a="cset" data-k="${k}" data-v="${esc(v)}" ${off ? 'disabled' : ''}>${label}</button>`;
 function creatorForm() {
   const f = C.genre === 'f';
@@ -268,13 +285,15 @@ function creatorForm() {
     return `<div class="row2"><div class="field"><label>Prénom</label><input data-k="prenom" value="${esc(C.prenom)}" maxlength="20"></div><div class="field"><label>Nom</label><input data-k="nom" value="${esc(C.nom)}" maxlength="24"></div></div>
     <div><span class="lbl">Genre</span><div class="chips">${chip('genre', 'h', 'Homme', !f)}${chip('genre', 'f', 'Femme', f)}</div></div>
     <div><span class="lbl">Attirance</span><div class="chips">${chip('attirance', 'h', 'Hommes', C.attirance === 'h')}${chip('attirance', 'f', 'Femmes', C.attirance === 'f')}${chip('attirance', 'hf', 'Les deux', C.attirance === 'hf')}</div></div>
-    <div class="field"><label>Ville</label><select data-k="ville">${VILLES.map((v) => `<option ${v === C.ville ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
-    <div><span class="lbl">Milieu social</span><div class="chips">${Object.entries(MILIEUX).map(([k, m]) => chip('milieu', k, m.nom, C.milieu === k)).join('')}</div><p class="hint">Détermine ton logement de départ, l’argent de poche et l’héritage.</p></div>
-    <div><span class="lbl">Année de naissance</span><div class="chips">${ANNEES_NAISSANCE.map((a) => chip('annee', a, a === 2026 ? 'Aujourd’hui' : String(a), Number(C.annee || 2026) === a)).join('')}</div><p class="hint">Naître en 1950 ou en 2026 ne donne pas la même vie : métiers, téléphone et grands événements suivent l’époque.</p></div>`;
-  if (cTab === 'origines') {
+    <p class="hint">Ensuite : ton caractère, puis où et quand tu nais. Ton look vient en dernier.</p>`;
+  if (cTab === 'naissance') {
     const o = ORIGINES[C.origine];
     const fr = C.origine === 'france' || o.francais;
-    return `<div><span class="lbl">Origine</span><div class="chips">${Object.entries(ORIGINES).map(([k, x]) => chip('origine', k, x.nom, C.origine === k)).join('')}</div></div>
+    const an = Number(C.annee || 2026);
+    return `<div><span class="lbl">Année de naissance</span><div class="chips">${ANNEES_NAISSANCE.map((a) => chip('annee', a, a === 2026 ? 'Aujourd’hui' : String(a), an === a)).join('')}</div><p class="hint">${EPOQUE_CREA[an] || ''}</p></div>
+    <div class="field"><label>Ville</label><select data-k="ville">${VILLES.map((v) => `<option ${v === C.ville ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <div><span class="lbl">Milieu social</span><div class="chips">${Object.entries(MILIEUX).map(([k, m]) => chip('milieu', k, m.nom, C.milieu === k)).join('')}</div><p class="hint">Détermine ton logement de départ, l’argent de poche et l’héritage.</p></div>
+    <div><span class="lbl">Origine</span><div class="chips">${Object.entries(ORIGINES).map(([k, x]) => chip('origine', k, x.nom, C.origine === k)).join('')}</div></div>
     ${o.pays.length > 1 ? `<div><span class="lbl">Pays d’origine</span><div class="chips">${o.pays.map((p) => chip('pays', p, p, C.pays === p)).join('')}</div></div>` : ''}
     <div><span class="lbl">Statut à la naissance</span><div class="chips">${chip('statut', 'ne_france', gF({ id: { genre: C.genre } }, 'Né en France', 'Née en France'), C.statut === 'ne_france')}${chip('statut', 'titre', 'Arrivée enfant (titre de séjour)', C.statut === 'titre', fr)}${chip('statut', 'sans_papiers', 'Arrivée sans papiers', C.statut === 'sans_papiers', fr)}</div>
     <p class="hint">${C.statut === 'ne_france' ? 'Tu as la nationalité française dès la naissance.' : C.statut === 'titre' ? 'Tu nais au pays et ta famille s’installe en France pendant ton enfance, avec des papiers.' : 'Tu nais au pays et tu arrives en France sans papiers : pas de travail déclaré, peur des contrôles, régularisation possible.'}</p></div>`;
@@ -312,7 +331,7 @@ function refreshCreator() {
   pv.querySelectorAll('.ages button').forEach((b) => { const on = +b.dataset.v === ed.age; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
   cadrerCreateur();
   apercuMaj();
-  form.innerHTML = creatorForm();
+  form.innerHTML = creatorForm() + suivantCrea();
   form.scrollTop = top;
   form.querySelectorAll('.segs').forEach((x, i) => (x.scrollLeft = segs[i] || 0));
 }
@@ -828,13 +847,13 @@ function handle0(a, v, el) {
   switch (a) {
     case 'new':
       C = { step: 'genre' };
-      cTab = 'apparence';
+      cTab = 'identite';
       screen = 'creator';
       return renderCreator();
     case 'cgenre':
       C = baseConfig(v);
       ed = { rub: 'silhouette', fam: null, piece: 'style', age: 24 };
-      cTab = 'apparence';
+      cTab = 'identite';
       screen = 'creator';
       return renderCreator();
     case 'random':

@@ -5,6 +5,7 @@ Simulateur de vie web en français (PEGI 18), jouable sur PC et mobile. Vite + J
 ## Documents de référence
 
 - `ROADMAP_V1.md` : feuille de route du jeu 2D jusqu'à la v1.0.
+- `docs/ROADMAP_POST_V1.4.md` : feuille de route **V1.5 à V1.9** (découverte des destins, intrigues, réputation, carrières, monde vivant). Chaque phase commence par un audit ; celui de la V1.5 : `docs/AUDIT_V1.5.md`.
 - `docs/v2/ROADMAP.md` : feuille de route **Destino 2.0** (monde 3D), document directeur permanent.
 - `docs/v2/ART_DIRECTION.md`, `ARCHITECTURE.md`, `ASSET_REGISTRY.md`, `PERFORMANCE_BUDGET.md`, `VALIDATION_REPORTS.md`, `V2.1_CHARACTER_STUDIO.md`.
 

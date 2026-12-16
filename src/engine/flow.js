@@ -6,6 +6,7 @@ import {
   parentsOf, childrenOf, ensureFriend, newPerson, createLife, partnerGenre, g,
 } from './core.js';
 import { EVENTS, EV } from '../data/events.js';
+import { PORTES, PRIO_PORTE } from '../data/portes.js';
 import { ACTIVITIES, ACT } from '../data/activities.js';
 import { CAREERS, canApply, dipRank } from '../data/careers.js';
 import { HOUSING, originScene } from '../data/housing.js';
@@ -99,11 +100,28 @@ function jalonsTick(s) {
   }
 }
 
+// V1.5 · Portes d'entrée : de 9 à 45 ans, si aucune porte ne s'est ouverte depuis 3 ans, une chance sur deux
+// qu'un chemin réellement possible se présente (sport, art, politique, entreprise, métiers). Sans elles,
+// un joueur qui ne connaît pas les onglets ne croisait presque jamais les grands destins.
+function porteDeLAnnee(s) {
+  if (s.age < 9 || s.age > 45 || s.justice.prison > 0) return null;
+  const derniere = Math.max(-99, ...PORTES.map((id) => s.lastSeen[id] ?? -99));
+  if (s.age - derniere < 3 || !chance(0.5)) return null;
+  const ok = PORTES.map((id) => EV[id]).filter((e) => e && !s.nbSeen?.[e.id] && eligible(s, e));
+  return ok.length ? weighted(ok, (e) => PRIO_PORTE[e.id] || 1) : null;
+}
+
 function pickYearEvents(s) {
   jalonsTick(s);
   const pool = EVENTS.filter((e) => !JALONS[e.id] && eligible(s, e));
+  const porte = porteDeLAnnee(s);
   // L'enfance et l'adolescence comptent autant que le reste : un peu plus de moments ces années-là
   let n = s.age < 3 ? (chance(0.8) ? 1 : 0) : 1 + (chance(s.age < 18 ? 0.68 : 0.55) ? 1 : 0) + (chance(0.2) ? 1 : 0);
+  if (porte) {
+    s.queue.push(porte.id);
+    if (pool.includes(porte)) pool.splice(pool.indexOf(porte), 1);
+    n--;
+  }
   while (n-- > 0 && pool.length) {
     const e = weighted(pool, (x) => {
       const w = typeof x.w === 'function' ? x.w(s) : x.w ?? 1;

@@ -423,3 +423,4 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 /* Écran d'apparence : décor figé. Ses animations redessinaient tout le grand dessin à chaque image (2 images/s). */
 .creator .world .drift, .creator .world .pass, .creator .world .idle, .creator .world .blink,
 #salon-ap .drift, #salon-ap .pass, #salon-ap .idle, #salon-ap .blink { animation: none; }
+.creator .suivant-crea { align-self: flex-end; margin-top: 4px; }

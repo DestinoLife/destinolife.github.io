@@ -20,6 +20,7 @@ import { EVENTS11 } from './events11.js';
 import { EVENTS_POUVOIR } from './pouvoir.js';
 import { EVENTS_METIER } from './metiers-evenements.js';
 import { SCENARIOS } from './scenarios/index.js';
+import { EVENTS_PORTES } from './portes.js';
 
 const P = (s) => s.justice.prison > 0;
 const job = (s, id) => s.carriere?.id === id;
@@ -113,21 +114,21 @@ export const EVENTS = [
     { t: 'Refuser poliment', fx: { karma: 3 }, r: 'Il hausse les épaules. « La porte est ouverte. »' },
     { t: 'En parler à tes parents', fx: { karma: 4, reputation: -6, rel: { lien: 'parents', d: 6 } }, r: 'Ta famille te surveille de près maintenant.' },
   ] },
-  { id: 'detection_foot', cat: 'Sport', age: [12, 17], once: 1, cond: (s) => (s.talent === 'football' || s.flags.club_foot) && st(s, 'forme') >= 45 && !s.carriere,
+  { id: 'detection_foot', cat: 'Sport', age: [12, 17], once: 1, cond: (s) => (s.talent === 'football' || s.flags.club_foot || st(s, 'forme') >= 58) && st(s, 'forme') >= 45 && !s.carriere,
     txt: 'Un recruteur d’un centre de formation pro t’a repéré{e} pendant un match. Il te propose des essais.', ch: [
     { t: 'Tout donner aux essais', out: [{ p: (s) => 0.25 + st(s, 'forme') / 180 + (s.talent === 'football' ? 0.2 : 0), fx: { job: 'foot', bonheur: 15, forme: 5, notoriete: 5 }, r: 'Tu es pris{e} au centre de formation !' }, { p: 1, fx: { bonheur: -10 }, r: 'Recalé{e}. « Pas assez physique. » Ça fait mal.' }] },
     { t: 'Refuser, l’école d’abord', fx: { intel: 3, rel: { lien: 'parents', d: 5 } }, r: 'Tes parents sont soulagés. Toi, un peu moins.' },
   ] },
-  { id: 'detection_basket', cat: 'Sport', age: [14, 19], once: 1, cond: (s) => (s.talent === 'basket' || s.flags.club_basket) && st(s, 'forme') >= 45 && !s.carriere,
+  { id: 'detection_basket', cat: 'Sport', age: [14, 19], once: 1, cond: (s) => (s.talent === 'basket' || s.flags.club_basket || st(s, 'forme') >= 60) && st(s, 'forme') >= 45 && !s.carriere,
     txt: 'Un coach de Pro B t’a vu{e} dunker au playground. Il t’invite à un stage de détection.', ch: [
     { t: 'Y aller', out: [{ p: (s) => 0.25 + st(s, 'forme') / 180 + (s.talent === 'basket' ? 0.2 : 0), fx: { job: 'basket', bonheur: 14, notoriete: 5 }, r: 'Contrat espoir signé !' }, { p: 1, fx: { bonheur: -8 }, r: 'Pas retenu{e} cette fois.' }] },
     { t: 'Rester au playground', fx: { forme: 2 }, r: 'Tu continues pour le plaisir.' },
   ] },
-  { id: 'boxe_gala', cat: 'Sport', age: [14, 22], once: 1, cond: (s) => (s.talent === 'boxe' || s.flags.club_boxe) && !s.carriere, txt: 'Ton coach t’inscrit à ton premier gala de boxe. En face, ton adversaire a l’air solide.', ch: [
+  { id: 'boxe_gala', cat: 'Sport', age: [14, 22], once: 1, cond: (s) => (s.talent === 'boxe' || s.flags.club_boxe || (st(s, 'forme') >= 60 && st(s, 'crime') >= 10)) && !s.carriere, txt: 'Ton coach t’inscrit à ton premier gala de boxe. En face, ton adversaire a l’air solide.', ch: [
     { t: 'Monter sur le ring', out: [{ p: (s) => 0.3 + st(s, 'forme') / 150, fx: { job: 'boxe', reputation: 8, notoriete: 4, bonheur: 8 }, r: 'Victoire par KO au 2e round ! Tu prends ta licence.' }, { p: 1, fx: { sante: -8, bonheur: -4 }, r: 'Défaite aux points. Tu as quand même tenu.' }] },
     { t: 'Te désister', fx: { bonheur: -4 }, r: 'Ton coach est déçu.' },
   ] },
-  { id: 'freestyle', cat: 'Musique', age: [13, 26], once: 1, cond: (s) => (s.talent === 'musique' || s.flags.conservatoire || st(s, 'art') >= 45) && !s.carriere,
+  { id: 'freestyle', cat: 'Musique', age: [13, 26], once: 1, cond: (s) => (s.talent === 'musique' || s.flags.conservatoire || st(s, 'art') >= 42) && (!s.carriere || cat(s, 'classique')),
     txt: '{ami} filme ton freestyle en bas du bâtiment. Il veut le poster.', ch: [
     { t: 'Poster la vidéo', out: [{ p: (s) => 0.25 + st(s, 'art') / 200 + st(s, 'charisme') / 300, fx: { notoriete: 18, job: 'rappeur', bonheur: 10 }, r: '500 000 vues en une semaine. Les labels t’écrivent.' }, { p: 1, fx: { notoriete: 3, bonheur: -3 }, r: '200 vues et des commentaires méchants. Il faut bosser.' }] },
     { t: 'Garder ça pour toi', fx: { art: 3 }, r: 'Tu continues à écrire dans ton coin.' },
@@ -293,7 +294,7 @@ export const EVENTS = [
     { t: 'Mettre la moitié de ton argent', fx: (s) => ((s.tmp.x = Math.round(s.money / 2)), {}), out: [{ p: 0.04, fx: (s) => ({ money: s.tmp.x * 3 }), r: 'Jackpot ! x4. Tu encaisses au bon moment.' }, { p: 0.25, fx: (s) => ({ money: Math.round(s.tmp.x * 0.3) }), r: 'Petit gain. Tu sors à temps.' }, { p: 1, fx: (s) => ({ money: -Math.round(s.tmp.x * 0.9), bonheur: -8 }), r: 'Rug pull. La crypto ne vaut presque plus rien.' }] },
     { t: 'Passer ton tour', r: 'Six mois plus tard, {ami} ne parle plus de crypto.' },
   ] },
-  { id: 'startup', cat: 'Business', age: [20, 55], once: 1, cond: (s) => (st(s, 'intel') >= 58 || s.talent === 'business' || s.talent === 'tech') && !job(s, 'entrepreneur') && !cat(s, 'crime') && !P(s),
+  { id: 'startup', cat: 'Business', age: [20, 55], once: 1, w: 0.3, cond: (s) => (st(s, 'intel') >= 52 || s.talent === 'business' || s.talent === 'tech') && !job(s, 'entrepreneur') && !cat(s, 'crime') && !P(s),
     txt: 'Une idée d’appli te trotte dans la tête depuis des mois. Tu pourrais tout quitter pour la lancer.', ch: [
     { t: 'Tout plaquer et te lancer', c: (s) => s.money >= 3000, fx: { job: 'entrepreneur', money: -3000, bonheur: 6 }, r: 'Ta start-up est née. Les nuits seront courtes.' },
     { t: 'Garder ton job', fx: { bonheur: -2 }, r: 'Un jour, peut-être.' },
@@ -503,11 +504,11 @@ export const EVENTS = [
     { t: 'Tout donner sur scène', fx: { notoriete: 10, money: 90000, bonheur: 15 }, r: '20 000 personnes chantent tes paroles. Inoubliable.', days: 1, hour: [20, 23] },
     { t: 'Faire venir des invités surprises', fx: { notoriete: 14, money: 60000 }, r: 'Le concert de l’année.', days: 1, hour: [20, 23] },
   ] },
-  { id: 'casting', cat: 'Cinéma', age: [16, 55], once: 1, cond: (s) => (s.talent === 'comedie' || st(s, 'charisme') >= 62) && !s.carriere && !P(s), txt: 'Une directrice de casting te repère dans la rue pour un rôle dans une série.', ch: [
+  { id: 'casting', cat: 'Cinéma', age: [16, 55], once: 1, cond: (s) => (s.talent === 'comedie' || st(s, 'charisme') >= 56) && (!s.carriere || cat(s, 'classique')) && !P(s), txt: 'Une directrice de casting te repère dans la rue pour un rôle dans une série.', ch: [
     { t: 'Passer l’audition', out: [{ p: (s) => 0.3 + st(s, 'charisme') / 200 + (s.talent === 'comedie' ? 0.15 : 0), fx: { job: 'acteur', notoriete: 20, bonheur: 10 }, r: 'Tu décroches le rôle !' }, { p: 1, fx: { bonheur: -4 }, r: '« On vous rappellera. » Personne ne rappelle.' }] },
     { t: 'Refuser', r: 'Ce n’est pas pour toi.' },
   ] },
-  { id: 'expo', cat: 'Art', age: [16, 60], once: 1, cond: (s) => (s.talent === 'dessin' || st(s, 'art') >= 55) && !s.carriere && !P(s), txt: 'Une galerie veut exposer tes graffs.', ch: [
+  { id: 'expo', cat: 'Art', age: [16, 60], once: 1, cond: (s) => (s.talent === 'dessin' || st(s, 'art') >= 50) && (!s.carriere || cat(s, 'classique')) && !P(s), txt: 'Une galerie veut exposer tes graffs.', ch: [
     { t: 'Accepter', fx: { job: 'artiste', notoriete: 20, bonheur: 10 }, r: 'Vernissage plein à craquer. Tu vends trois toiles.' },
     { t: 'Rester dans la rue', fx: { art: 4, reputation: 5 }, r: 'L’art doit rester libre.' },
   ] },
@@ -515,7 +516,7 @@ export const EVENTS = [
     { t: 'La peindre de nuit', out: [{ p: 0.6, fx: { notoriete: 14, art: 3 }, r: 'Au matin, toute la ville en parle.' }, { p: 1, fx: { casier: 'Dégradation de bien public', money: -1500 }, r: 'La police ferroviaire t’attendait.' }] },
     { t: 'Demander une autorisation', fx: { notoriete: 5 }, r: 'Trois mois de paperasse, mais une fresque légale.' },
   ] },
-  { id: 'buzz', cat: 'Réseaux', age: [13, 40], once: 1, cond: (s) => (st(s, 'apparence') >= 55 || st(s, 'charisme') >= 55) && !s.carriere && !P(s), txt: 'Une de tes vidéos commence à tourner sur les réseaux.', ch: [
+  { id: 'buzz', cat: 'Réseaux', age: [13, 40], once: 1, cond: (s) => (st(s, 'apparence') >= 55 || st(s, 'charisme') >= 55) && (!s.carriere || cat(s, 'classique')) && !P(s), txt: 'Une de tes vidéos commence à tourner sur les réseaux.', ch: [
     { t: 'Enchaîner les vidéos', out: [{ p: (s) => 0.35 + st(s, 'charisme') / 200, fx: { notoriete: 18, job: 'influenceur', bonheur: 8 }, r: 'Tu deviens {influenceur|influenceuse}. Les marques t’écrivent.' }, { p: 1, fx: { notoriete: 4 }, r: 'Le buzz retombe aussi vite qu’il est venu.' }] },
     { t: 'Rester discret{|e}', r: 'Tu préfères ta tranquillité.' },
   ] },
@@ -604,7 +605,9 @@ EVENTS.push(...EVENTS2, ...EVENTS3, ...EVENTS4, ...EVENTS5, ...EVENTS6, ...EVENT
   // Pouvoir : tirés par pouvoirTick, jamais par le hasard de l'année (poids nul)
   ...EVENTS_POUVOIR.map((e) => ({ w: 0, ...e })),
   // Métiers : tirés par metierTick
-  ...EVENTS_METIER);
+  ...EVENTS_METIER,
+  // V1.5 : portes d'entrée, tirées par porteDeLAnnee (poids nul dans le tirage normal)
+  ...EVENTS_PORTES);
 // Un identifiant = un événement. Les anciennes versions en double étaient masquées par la dernière à l'affichage
 // mais restaient tirables avec leurs propres conditions : on ne garde que la plus récente.
 for (let i = EVENTS.length - 1, vus = new Set(); i >= 0; i--) {

@@ -351,12 +351,13 @@ export function npcTick(s) {
   remboursements(s);
   // Une seule initiative à décision par an : les proches ne doivent pas saturer l'année du joueur.
   s.npcQ = (s.npcQ || []).filter((q) => s.queue.includes(q.e));
-  if (inits.length && s.age >= 10 && s.justice.prison === 0 && chance(0.6)) {
+  if (inits.length && s.age >= 10 && s.justice.prison === 0 && chance(0.45)) {
+    // V1.5 : un peu moins d'initiatives (0,45 par an) et plus rares quand elles reviennent : les mêmes nouvelles des proches dominaient toutes les vies.
     // Anti-répétition : la même initiative attend 6 ans (sauf mariage et réconciliation) et se fait plus rare à chaque fois
     const it = weighted(inits, (x) => {
       const n = s.nbSeen?.[x.e] || 0;
       if (n && !SANS_DELAI.includes(x.e) && s.age - (s.lastSeen[x.e] ?? -99) < 6) return 0;
-      return x.w / (1 + 0.8 * n);
+      return x.w / (1 + 1.4 * n);
     });
     if (it) {
       s.npcQ.push(it);

@@ -98,7 +98,9 @@ export function E(id, cat, age, txt, ch, o = {}) {
     return !o.si || !!o.si(s);
   };
   const pre = o.qui || o.inconnu ? (s) => { if (o.inconnu) inconnu(s); if (o.qui) cible(s, pick(o.qui(s))); } : undefined;
-  return { id, cat, age, cond, txt, ch, ...(pre && { pre }), ...(o.multi ? {} : { once: 1 }), ...(o.w != null && { w: o.w }) };
+  // V1.5 : une scène qui ne dépend que de l'âge (ni situation ni proche) pèse moitié moins : les vies se ressemblent moins.
+  const w = o.w ?? (o.si || o.qui ? null : 0.5);
+  return { id, cat, age, cond, txt, ch, ...(pre && { pre }), ...(o.multi ? {} : { once: 1 }), ...(w != null && { w }) };
 }
 // Suite d'un récit semé plus tôt : jamais tirée au hasard
 export function suite(id, cat, txt, ch, si) {
