@@ -1,6 +1,14 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.7**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.8**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.8 · Profondeur des carrières : ton métier, ton entourage, ta sortie
+
+- Chaque grande carrière a son entourage : entraîneur et coéquipier, rival sur le ring, directeur de cabinet, associé, producteur, réalisateur fétiche… Ces personnes reviennent d’une scène à l’autre et se souviennent de tes choix
+- Plus de cinquante scènes propres aux métiers : dernier tir des play-offs et draft américaine, combat arrangé et titre mondial à Las Vegas, festival ou série, poste de sélectionneur, catalogue racheté par une major, montage imposé, phrase de trop en direct…
+- La fin d’une carrière n’est plus la fin du jeu : match d’adieu ou saison de trop, retour sur les terrains, adieux en beauté puis retour réclamé par le public, entreprise transmise à ton enfant, vie après le palais (mémoires, fondation, conseil d’un industriel, retour en politique)
+- Nouvelles reconversions : du sport à l’investissement (un nouveau métier, de business angel à fondateur de fonds), de l’entreprise à la mairie
+- Plus cohérent : sportifs, artistes et élus ne plaquent plus tout pour une start-up ; pas de reconversion d’artiste avant 30 ans ; une rechute après une blessure ouvre le choix de la suite au lieu d’effacer ta carrière
 
 ## v1.7 · Réputation : ce que les gens disent de toi
 

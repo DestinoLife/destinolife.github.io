@@ -1,7 +1,14 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.7';
+export const VERSION = 'v1.8';
 
 export const CHANGELOG = [
+  { v: 'v1.8', titre: 'Profondeur des carrières : ton métier, ton entourage, ta sortie', items: [
+    'Chaque grande carrière a son entourage : entraîneur et coéquipier, rival sur le ring, directeur de cabinet, associé, producteur, réalisateur fétiche… Ces personnes reviennent d’une scène à l’autre et se souviennent de tes choix',
+    'Plus de cinquante scènes propres aux métiers : dernier tir des play-offs et draft américaine, combat arrangé et titre mondial à Las Vegas, festival ou série, poste de sélectionneur, catalogue racheté par une major, montage imposé, phrase de trop en direct…',
+    'La fin d’une carrière n’est plus la fin du jeu : match d’adieu ou saison de trop, retour sur les terrains, adieux en beauté puis retour réclamé par le public, entreprise transmise à ton enfant, vie après le palais (mémoires, fondation, conseil d’un industriel, retour en politique)',
+    'Nouvelles reconversions : du sport à l’investissement (un nouveau métier, de business angel à fondateur de fonds), de l’entreprise à la mairie',
+    'Plus cohérent : sportifs, artistes et élus ne plaquent plus tout pour une start-up ; pas de reconversion d’artiste avant 30 ans ; une rechute après une blessure ouvre le choix de la suite au lieu d’effacer ta carrière',
+  ] },
   { v: 'v1.7', titre: 'Réputation : ce que les gens disent de toi', items: [
     'Ce que les gens disent de toi : ta fiche montre les contradictions de ta réputation (l’amour du public mais le mépris du milieu, la popularité mais les soupçons, la célébrité puis le scandale, le respect dans la rue et une vie insoupçonnable ailleurs…), et le journal note quand ça change',
     'Le scandale devient une histoire de plusieurs années : reconnaître, nier, contre-attaquer ou te retirer décide de la suite (enquête d’un journaliste, rival, couple en crise, allié qui te lâche, retour, rédemption). Il touche aussi les élus, les patrons et les personnalités, avec leurs propres choix, légaux ou non',
