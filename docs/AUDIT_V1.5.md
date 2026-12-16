@@ -116,6 +116,19 @@ Vérifié dans le navigateur à 1366 × 768 et à 375 × 812, avec et sans parti
 - Vérifié dans le navigateur sur une vie de 57 ans : les deux pistes s'affichent, et « Biens » ouvre la bourse et les entreprises.
 - Hors du critère « 0 entreprise » : le joueur passif ne clique pas, donc la mesure ne peut pas montrer l'effet. La piste lui est seulement proposée.
 
+### Étape 7 mesurée, non codée : récits contemporains (16 décembre 2026)
+
+`scripts/audit-epoques.mjs`, joueur passif, de 16 à 35 ans, 80 vies par décennie. Un événement est « propre à l'époque » s'il apparaît dans au moins 15 % des vies de la décennie et dans moins de 3 % des vies nées en 1960.
+
+| Naissance | Événements différents | Années sans rien de neuf | Propres à l'époque |
+|---|---|---|---|
+| 1960 | 47 | 0,1 | (référence) |
+| 1980 | 48 | 0,1 | 10 |
+| 2000 | 47 | 0,1 | 22 (crypto, vidéo virale, paris sportifs, mot de passe, détox numérique, haine en ligne…) |
+| 2010 | 48 | 0,1 | 18 |
+
+**Conclusion : la mesure ne justifie pas de nouveaux récits pour la V1.5.** Les vies récentes sont déjà marquées par leur époque, autant que les autres, et le problème du nouveau joueur ne vient pas de là. Les récits en plusieurs étapes après 2008 (réputation numérique, etc.) vont plutôt dans la V1.6, avec les intrigues.
+
 ## 1. Ce que voit un nouveau joueur aujourd'hui
 
 1. **Menu** (`src/ui/titre.js`) : carrousel plein écran « Et si tu devenais… » avec 12 destins dessinés (rappeur, médecin, détenu, footballeur, milliardaire, enfant, président, à la rue, police, champion, soldat, centenaire), « Commencer une vie », « Vie au hasard », badge 18+. Les destins sont **décoratifs** : ni promesse, ni risque, ni lien avec la partie.
