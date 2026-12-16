@@ -1,7 +1,15 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.4';
+export const VERSION = 'v1.5';
 
 export const CHANGELOG = [
+  { v: 'v1.5', titre: 'Destiny Experience : les destins viennent à toi', items: [
+    'Les grands destins viennent à toi : au bon âge, une vraie porte s’ouvre (club de sport, détection, casting, freestyle, start-up, liste municipale, Légion, intérim, offres d’emploi après ton diplôme), seulement si ce chemin t’est vraiment possible',
+    'Menu principal : chaque destin montre son rêve, son intrigue, côté légal ou illégal (« Fais-toi élire… puis ne rends jamais le pouvoir »), et le vrai chemin pour y arriver ; « Vivre ce destin » prépare ta création dans ce sens',
+    'Création dans un ordre plus naturel : Identité, Personnalité, Naissance (avec ton époque en une phrase), puis Apparence, avec un bouton « Suivant »',
+    'Onglet Vie : « Et si tu essayais… » te propose ce que tu n’as jamais tenté (ta propre affaire, la bourse, un premier post, les rencontres)',
+    'Des vies moins répétitives : les mêmes nouvelles des proches reviennent moins souvent',
+    'Création du personnage plus fluide : plus de saccades pendant les retouches et les changements de cadrage',
+  ] },
   { v: 'v1.4', titre: 'Nouveaux personnages, vraies vies et pouvoir', items: [
     'Ouvre ton propre casino (dès 25 ans, casier vierge) : offre de jeux, limites de mise, gros joueurs qui peuvent faire sauter la banque, surveillance anti-triche, jeu responsable et spectacles',
     'Enfance et adolescence refaites : 61 nouveaux moments de la crèche au lycée (premier jour de sixième, colo, classe verte, premier bisou, oral du bac, blocus, premier job d’été…), dont quatre récits qui reviennent à l’âge adulte',

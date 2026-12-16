@@ -1,6 +1,15 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.4**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.5**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.5 · Destiny Experience : les destins viennent à toi
+
+- Les grands destins viennent à toi : au bon âge, une vraie porte s’ouvre (club de sport, détection, casting, freestyle, start-up, liste municipale, Légion, intérim, offres d’emploi après ton diplôme), seulement si ce chemin t’est vraiment possible
+- Menu principal : chaque destin montre son rêve, son intrigue, côté légal ou illégal (« Fais-toi élire… puis ne rends jamais le pouvoir »), et le vrai chemin pour y arriver ; « Vivre ce destin » prépare ta création dans ce sens
+- Création dans un ordre plus naturel : Identité, Personnalité, Naissance (avec ton époque en une phrase), puis Apparence, avec un bouton « Suivant »
+- Onglet Vie : « Et si tu essayais… » te propose ce que tu n’as jamais tenté (ta propre affaire, la bourse, un premier post, les rencontres)
+- Des vies moins répétitives : les mêmes nouvelles des proches reviennent moins souvent
+- Création du personnage plus fluide : plus de saccades pendant les retouches et les changements de cadrage
 
 ## v1.4 · Nouveaux personnages, vraies vies et pouvoir
 
