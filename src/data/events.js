@@ -310,7 +310,7 @@ export const EVENTS = [
     { t: 'Démissionner', fx: { job: null, bonheur: 10 }, r: 'Tu respires enfin.' },
     { t: 'Continuer coûte que coûte', fx: { sante: -12, perf: 5 }, r: 'Tu tiens… pour l’instant.' },
   ] },
-  { id: 'licenciement', cat: 'Travail', w: 0.35, cond: (s) => s.carriere && CAREERS[s.carriere.id].cat === 'classique', pre: gain(2000, 12000), txt: 'Ton entreprise annonce un plan social. Ton poste est supprimé.', ch: [
+  { id: 'licenciement', cat: 'Travail', w: 0.35, cond: (s) => s.carriere && CAREERS[s.carriere.id].cat === 'classique' && CAREERS[s.carriere.id].apply !== false, pre: gain(2000, 12000), txt: 'Ton entreprise annonce un plan social. Ton poste est supprimé.', ch: [
     { t: 'Négocier ton départ', out: [{ p: (s) => 0.4 + st(s, 'charisme') / 200, fx: (s) => ({ job: null, money: s.tmp.x * 2 }), r: 'Belle indemnité négociée.' }, { p: 1, fx: (s) => ({ job: null, money: s.tmp.x }), r: 'Indemnité légale, rien de plus.' }] },
     { t: 'Aller aux prud’hommes', fx: { job: null }, out: [{ p: 0.5, fx: (s) => ({ money: s.tmp.x * 3 }), r: 'Tu gagnes ! Dommages et intérêts.', days: 90 }, { p: 1, r: 'Tu perds. Retour à la case départ.', days: 90 }] },
   ] },
@@ -552,11 +552,18 @@ export const EVENTS = [
     { t: 'Tout lâcher pour le KO', out: [{ p: (s) => 0.35 + st(s, 'forme') / 220 + (s.tmp.bonus || 0), fx: { jobLvl: 1, notoriete: 15, money: 40000, bonheur: 15 }, r: 'KO ! La ceinture est à toi !', days: 1, hour: [22, 23] }, { p: 0.7, fx: { sante: -25, bonheur: -8 }, r: 'Contre au menton. C’est toi qui tombes.', days: 1 }, { p: 1, fx: { mort: 'Hémorragie cérébrale après un combat' }, r: 'Tu ne te relèves pas.' }] },
     { t: 'Tenir jusqu’à la cloche', out: [{ p: 0.5, fx: { jobLvl: 1, notoriete: 10, money: 25000 }, r: 'Victoire aux points. Champion{|ne} !', days: 1 }, { p: 1, fx: { bonheur: -6 }, r: 'Défaite aux points. Décision contestée.', days: 1 }] },
   ] },
+  // V1.8 : une carrière au sommet se termine par un choix : adieux, départ discret ou saison de trop
+  { id: 'jubile_sport', forced: 1, major: 2, cat: 'Sport', txt: 'Ton corps te le dit chaque matin : c’est peut-être ta dernière saison. Le club te demande comment tu veux partir.', ch: [
+    { t: 'Un match d’adieu à guichets fermés', fx: { notoriete: 6, bonheur: 12, repPublic: 4 }, r: 'Le stade chante ton nom pendant dix minutes. Tu fais le tour du terrain avec tes enfants, ou ceux des autres.', next: 'fin_carriere_sport', days: 1 },
+    { t: 'Partir sans bruit, après le dernier match', fx: { bonheur: 4, karma: 2 }, r: 'Un message court sur les réseaux, une accolade au vestiaire. C’est tout, et c’est bien.', next: 'fin_carriere_sport' },
+    { t: 'Jouer une saison de plus', out: [{ p: (s) => 0.2 + st(s, 'forme') / 300, fx: { notoriete: 6, money: 50000, bonheur: 8 }, r: 'Ta dernière saison est l’une des meilleures. Personne n’ose plus te parler de retraite.' }, { p: 1, fx: { repPro: -4, notoriete: -5, bonheur: -8 }, r: 'La saison de trop. Les sifflets du public, puis le banc.' }] },
+  ] },
   { id: 'fin_carriere_sport', forced: 1, cat: 'Sport', txt: 'Ton corps ne suit plus. Il est temps d’arrêter ta carrière.', ch: [
     { t: 'Devenir entraîneur{|e}', fx: { reconversion: 0, bonheur: 4 }, r: 'Tu transmets ce que tu as appris. Une nouvelle carrière commence.' },
     { t: 'Devenir consultant{|e} télé', fx: { reconversion: 1, notoriete: 5, money: 30000 }, r: 'Tu commentes les matchs le dimanche soir.' },
     { t: 'Ouvrir une salle de sport', c: (s) => s.money >= 20000, fx: { job: 'entrepreneur', money: -20000 }, r: 'Ta salle porte ton nom.' },
-    { t: 'Raccrocher et profiter', fx: { job: null, bonheur: 10 }, r: 'Une page se tourne.' },
+    { t: 'Investir ta fortune dans des start-up', c: (s) => s.money >= 150000, h: 'Nouveau métier', fx: { reconversion: 2, bonheur: 4 }, r: 'Tu échanges les crampons contre des tableaux de chiffres. Les fondateurs te reçoivent comme une star.' },
+    { t: 'Raccrocher et profiter', fx: (s) => ({ graine: { id: 'sp_retour', min: 1, max: 3, data: { sport: s.carriere?.id || '' } }, job: null, bonheur: 10 }), r: 'Une page se tourne.' },
   ] },
 
   // ================= SANS-ABRI & BIDONVILLE =================

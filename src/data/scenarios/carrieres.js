@@ -2,7 +2,7 @@
 // Après le palais : mémoires, conférences, fondation, conseil d'un industriel ou retour en politique.
 // Entourage : chaque grande carrière a ses personnages (entraîneur, coéquipier, rival, directeur de cabinet, associé,
 // producteur…), créés par entourage() dans engine/metiers.js. Ils reviennent d'une scène à l'autre et se souviennent.
-import { E, c, x, suite, S, job } from './outils.js';
+import { E, c, x, suite, S, job, enf } from './outils.js';
 
 // Personnes de l'entourage qui ont ce rôle (option : condition sur la personne, anciens collègues compris)
 const role = (id, f = () => true, ex = false) => (s) => s.relations.filter((r) => r.vivant && r.role === id && (r.lien === 'collegue' || (ex && r.lien === 'excollegue')) && f(r));
@@ -266,4 +266,46 @@ export const CARRIERES = [
     c('Tout raconter', { money: 60000, notoriete: 6, repPro: -8 }, 'Le livre se vend très bien. On ne t’invite plus à certains dîners.'),
     c('Écrire sans balancer', { money: 15000, repPro: 2 }, 'Un livre honnête, qui se vend honnêtement.'),
   ], { si: job('consultant') }),
+
+  // ---------- Fins et reconversions ----------
+  suite('sp_retour', 'Sport', (s) => `Cela fait ${s.tmp.ans > 1 ? `${s.tmp.ans} ans` : 'un an'} que tu as raccroché. Un club de deuxième division t’appelle : il lui manque une âme dans le vestiaire, et un nom sur l’affiche.`, [
+    x('Revenir', (s) => 0.2 + s.stats.forme / 250, [(s) => ({ job: s.tmp.sport || 'foot', jobLvl: 1, notoriete: 8, bonheur: 10 }), 'Le stade se lève à ton entrée. Tu marques au troisième match, et tu pleures comme à dix-sept ans.'], [{ sante: -10, bonheur: -8, repPublic: -3 }, 'Claquage à la première séance. Tu rentres chez toi avant d’avoir porté le maillot.']),
+    c('Rester à la retraite', { bonheur: 3 }, 'Tu regardes le match du canapé. C’est très bien, le canapé.'),
+  ], (s) => !s.carriere && s.age < 42),
+  E('art_adieu', 'Carrière', [36, 75], 'Tu remplis encore les salles, mais tu sens que la meilleure façon de rester grand{e}, c’est peut-être de partir avant qu’on te le demande.', [
+    c('Faire tes adieux en beauté', (s) => ({ graine: { id: 'art_retour', min: 3, max: 6, data: { art: s.carriere?.id || '' } }, job: null, money: 150000, notoriete: 8, bonheur: 10, repPublic: 4 }), 'Dernier soir, dernière salle. Le public ne veut pas partir, toi non plus.'),
+    c('Continuer tant que le public est là', { bonheur: 1 }, 'Tu repousses la question. Le public, lui, ne pose pas de question.'),
+  ], { si: et(job('rappeur', 'acteur'), niv(2)) }),
+  suite('art_retour', 'Retour', 'Tes adieux remontent à {ans} ans. Les plateformes te supplient, les fans aussi : « Un dernier. »', [
+    x('Revenir', 0.5, [(s) => ({ job: s.tmp.art || 'rappeur', notoriete: 30, money: 80000, bonheur: 10 }), 'Le retour fait la une. Certains crient au génie, d’autres à l’argent. Les salles sont pleines.'], [(s) => ({ job: s.tmp.art || 'rappeur', notoriete: 15, repPublic: -4, bonheur: -6 }), 'Le retour de trop. Les critiques parlent d’un musée qui rouvre pour rien.']),
+    c('Rester une légende', { repPublic: 3, bonheur: 3 }, 'Tu refuses. Ton silence vaut plus cher que n’importe quel contrat.'),
+  ], (s) => !s.carriere),
+  E('biz_politique', 'Politique', [36, 65], 'Le maire sortant ne se représente pas. Plusieurs élus viennent te voir : ta réussite parle pour toi, ils veulent que tu mènes la liste.', [
+    x('Mener la liste', (s) => 0.25 + s.stats.charisme / 300 + ((s.rep?.public ?? 50) - 50) / 200, [{ job: 'politique', jobLvl: 1, notoriete: 8, bonheur: 10 }, 'Élu{e} maire au second tour. Tu confies les clés de ton entreprise à ton bras droit.'], [{ repPublic: -2, bonheur: -5 }, 'Battu{e} de peu. Tes salariés sont soulagés de te garder.']),
+    x('Être simple colistier', 0.7, [{ job: 'politique', notoriete: 3 }, 'Te voilà {conseiller|conseillère} municipal{|e}. Tu apprends le métier par le bas.'], [{ bonheur: -2 }, 'La liste perd. Tu retournes à ton bureau avec une expérience de plus.']),
+    c('Rester à la tête de ton entreprise', { bonheur: 1 }, 'La politique attendra. Ou pas.'),
+  ], { si: et(job('entrepreneur'), niv(1)) }),
+  E('biz_succession', 'Business', [58, 80], 'Ton entreprise a vieilli avec toi. {pnj}, {plien}, connaît chaque bureau depuis l’enfance.', [
+    c('Transmettre l’entreprise à {pnj}', { job: null, bonheur: 6, p: 15, pnj: { adm: 10, souv: 'Tu lui as transmis ton entreprise.', w: 3 } }, 'Tu lui donnes les clés un lundi matin. Tu passes « juste dire bonjour » tous les jours pendant un mois.'),
+    c('Vendre au plus offrant', (s) => ({ job: null, money: [250000, 900000, 3500000, 15000000, 40000000][s.carriere?.niveau || 0], pnj: { rel: -6 } }), 'Une signature, un chèque, et le silence. Ton nom reste sur la façade quelques mois.'),
+    c('Rester aux commandes jusqu’au bout', { bonheur: 2, perf: 3 }, 'Tant que tu peux monter l’escalier, tu le montes.'),
+  ], { si: job('entrepreneur'), qui: enf(22, 60) }),
+
+  // ---------- Investissement (sportif reconverti) ----------
+  E('inv_pitch', 'Business', [28, 75], 'Deux dossiers sur ton bureau. Une appli de rencontres brillante, et une petite usine de batteries qui ne fait rêver personne.', [
+    x('Miser sur l’appli', 0.3, [{ money: 200000, notoriete: 4 }, 'Rachetée par un géant deux ans plus tard. Ta mise est multipliée par huit.'], [{ money: -50000 }, 'Les utilisateurs partent aussi vite qu’ils sont venus.']),
+    x('Miser sur les batteries', 0.55, [{ money: 120000, karma: 3, renom: 4 }, 'L’usine devient fournisseur de trois constructeurs. Personne n’en parle, et ça te va.'], [{ money: -30000 }, 'Un concurrent asiatique casse les prix. L’usine ferme.']),
+  ], { si: job('investisseur') }),
+  E('inv_bulle', 'Business', [28, 75], 'Tout le monde s’arrache la même start-up. Sa valeur a triplé en six mois. Tes parts valent une fortune, sur le papier.', [
+    c('Vendre maintenant', { money: 150000, repPro: -2 }, 'Six mois plus tard, la start-up s’effondre. On te traite de génie.'),
+    x('Garder et attendre plus', 0.35, [{ money: 400000 }, 'Elle double encore. Tu vends enfin, en tremblant.'], [{ money: -80000, bonheur: -6 }, 'La bulle éclate un mardi. Tes parts ne valent plus rien.']),
+  ], { si: job('investisseur') }),
+  E('inv_fraude', 'Business', [28, 75], '{pnj}, {plien}, gonfle ses chiffres de vente avant la prochaine levée de fonds. Tu es la seule personne à avoir vu les vrais.', [
+    c('Le signaler aux autres investisseurs', { karma: 8, money: -60000, repPro: 4, p: -30, pnj: { ranc: 20, souv: 'Tu as révélé ses faux chiffres.', w: -3 } }, 'La levée est annulée. Tu perds ta mise, pas ton nom.'),
+    x('Te taire et revendre tes parts avant', 0.6, [{ money: 200000, karma: -8 }, 'Tu sors au bon moment. Six mois plus tard, la fraude éclate. Tu n’y étais déjà plus.'], [{ money: 100000, karma: -8, repPro: -10, arrest: { motif: 'Délit d’initié', peine: [1, 3] } }, 'Les enquêteurs remontent la date de ta revente. Le juge n’aime pas les coïncidences.'], { h: 'Illégal' }),
+  ], { si: job('investisseur'), qui: role('fondateur') }),
+  E('inv_fonds', 'Business', [32, 75], 'Des banques te proposent de lever ton propre fonds. Deux cents millions, ton nom sur la porte, et des comptes à rendre.', [
+    x('Lever le fonds', S('intel', 0.3), [{ jobLvl: 1, notoriete: 6, money: 100000 }, 'Le fonds est bouclé en trois mois. Ton ancien coach t’appelle pour te féliciter.'], [{ repPro: -3, bonheur: -4 }, 'Les banques se retirent après un mauvais trimestre.']),
+    c('Rester libre, avec ton propre argent', { bonheur: 3 }, 'Tu continues à signer seul{e}. Plus petit, plus libre.'),
+  ], { si: et(job('investisseur'), niv(1, 2)) }),
 ];

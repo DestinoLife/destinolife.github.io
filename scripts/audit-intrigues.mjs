@@ -21,6 +21,9 @@ const DOMAINES = {
   elu: { a: 32, mise: (s) => { apply(s, { job: 'politique' }); s.carriere.niveau = 2; s.queue.push('img_scandale_elu'); presentNext(s); }, ids: ['img_scandale_elu', 'img_enquete', 'img_rival', 'img_alliance', 'img_couple', 'img_redemption'] },
   proches: { a: 30, mise: (s) => { s.flags.biz_maquille = 1; }, ids: ['proche_double_vie', 'proche_promesse', 'enfant_double_vie'] },
   palais: { a: 52, mise: (s) => { s.money = Math.max(s.money, 120000); apply(s, { graine: { id: 'apres_palais', min: 1, max: 2 } }); }, ids: ['apres_palais', 'apres_fondation', 'apres_enquete', 'apres_retour'] },
+  fin_sport: { a: 33, mise: (s) => { apply(s, { job: 'foot' }); s.carriere.niveau = 2; s.stats.forme = 75; }, ids: ['jubile_sport', 'fin_carriere_sport', 'sp_retour'] },
+  succession: { a: 50, mise: (s) => { apply(s, { job: 'entrepreneur' }); s.carriere.niveau = 2; }, ids: ['biz_politique', 'biz_succession'] },
+  adieux: { a: 36, mise: (s) => { apply(s, { job: 'rappeur' }); s.stats.notoriete = 70; }, ids: ['art_adieu', 'art_retour'] },
   ombre: { a: 21, mise: (s) => { s.stats.crime = 35; }, ids: ['ombre_ami', 'ombre_dette', 'ombre_sortie', 'ombre_retour'] },
 };
 let erreurs = 0;

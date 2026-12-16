@@ -35,9 +35,9 @@ export const MARQUES = ['Avelo Sport', 'Nordline', 'Maison Calisto', 'Pulse Ener
 
 // Reconversion : vers quel métier, à quel niveau, avec quel message
 export const RECONVERSIONS = {
-  foot: [['entraineur', 0, 'Tu passes tes diplômes d’entraîneur.'], ['consultant', 1, 'Une chaîne sportive te recrute comme consultant{|e}.']],
-  basket: [['entraineur', 0, 'Tu deviens entraîneur{|e} adjoint{|e}.'], ['consultant', 1, 'Tu commentes les matchs à la radio.']],
-  boxe: [['entraineur', 0, 'Tu ouvres ton coin dans une salle et tu formes des jeunes.'], ['consultant', 0, 'Tu deviens consultant{|e} pour les soirées de boxe.']],
+  foot: [['entraineur', 0, 'Tu passes tes diplômes d’entraîneur.'], ['consultant', 1, 'Une chaîne sportive te recrute comme consultant{|e}.'], ['investisseur', 0, 'Tu places ta fortune dans de jeunes entreprises.']],
+  basket: [['entraineur', 0, 'Tu deviens entraîneur{|e} adjoint{|e}.'], ['consultant', 1, 'Tu commentes les matchs à la radio.'], ['investisseur', 0, 'Tu places ta fortune dans de jeunes entreprises.']],
+  boxe: [['entraineur', 0, 'Tu ouvres ton coin dans une salle et tu formes des jeunes.'], ['consultant', 0, 'Tu deviens consultant{|e} pour les soirées de boxe.'], ['investisseur', 0, 'Tu places ta fortune dans de jeunes entreprises.']],
   rappeur: [['producteur', 0, 'Tu passes derrière les machines : tu produis pour les autres.'], ['consultant', 0, 'On te propose une émission musicale.']],
   acteur: [['realisateur', 0, 'Tu réalises ton premier court métrage.'], ['consultant', 0, 'Tu présentes une émission de cinéma.']],
   artiste: [['directeur_artistique', 0, 'Une agence de design te recrute comme directeur{|trice} artistique.']],
@@ -54,13 +54,15 @@ export const CARRIERES_RECONVERSION = {
     niveaux: [['Beatmaker', 1600], ['Producteur', 5200], ['Producteur à succès', 16000], ['Patron de label', 42000]] },
   realisateur: { nom: 'Réalisation', cat: 'classique', apply: false, scene: 'studio', outfit: 'chic', promo: 0.11, stat: 'art',
     niveaux: [['Réalisateur de courts métrages', 1800], ['Réalisateur de séries', 6200], ['Réalisateur de longs métrages', 19000], ['Cinéaste reconnu', 48000]] },
+  investisseur: { nom: 'Investissement', cat: 'classique', apply: false, scene: 'bureau', outfit: 'chic', promo: 0.1, stat: 'intel',
+    niveaux: [['Business angel', 3200], ['Investisseur', 9000], ['Associé d’un fonds', 24000], ['Fondateur d’un fonds', 60000]] },
   directeur_artistique: { nom: 'Direction artistique', cat: 'classique', apply: false, scene: 'bureau', outfit: 'chic', promo: 0.13, stat: 'art',
     niveaux: [['Graphiste', 2300], ['Directeur artistique', 5000], ['Directeur de la création', 11000]] },
 };
 export const XP_RECONVERSION = {
   entraineur: { pedagogie: 45, leadership: 40, mental: 20 }, consultant: { eloquence: 55, persuasion: 25 },
   producteur: { production: 60, ecriture: 20, negociation: 20 }, realisateur: { interpretation: 30, leadership: 40, ecriture: 30 },
-  directeur_artistique: { marketing: 45, management: 25 },
+  directeur_artistique: { marketing: 45, management: 25 }, investisseur: { invest: 50, negociation: 30, risque: 20 },
 };
 
 export const LIBELLES_REP = {

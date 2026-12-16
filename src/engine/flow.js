@@ -335,7 +335,7 @@ function careerTick(s) {
   }
   if (c.cat === 'sport' && chance(0.09 + k.niveau * 0.02)) s.queue.push('blessure');
   k.perf = Math.round(k.perf + (55 - k.perf) * 0.3);
-  if (c.retraite && s.age >= rnd(c.retraite[0], c.retraite[1])) s.queue.push('fin_carriere_sport');
+  if (c.retraite && s.age >= rnd(c.retraite[0], c.retraite[1])) s.queue.push(k.niveau >= 2 && !s.seen.jubile_sport ? 'jubile_sport' : 'fin_carriere_sport');
   if (['classique', 'police', 'business', 'militaire'].includes(c.cat) && s.age >= 64 && !s.seen.retraite) s.queue.push('retraite');
   if (c.risque) {
     const p = c.risque[k.niveau] * (1 - s.stats.crime / 260) * (s.traits.includes('mefiant') ? 0.75 : 1);

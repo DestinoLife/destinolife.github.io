@@ -114,6 +114,10 @@ const G = {
     ['Inventer un système de jeu', 'Trois nuits de tableau blanc.', 'intel', 0.55, { intel: 2, perf: 5 }, 'L’adversaire ne comprend rien pendant une heure.', { perf: -5 }, 'Tes joueurs non plus.'],
     ['Lancer une recrue inconnue', 'Dix-sept ans, premier match.', 'charisme', 0.5, { karma: 4, notoriete: 2 }, 'But. Et un regard vers toi avant de fêter.', { perf: -4 }, 'Trop tôt. Tu prends tout sur toi devant les micros.'],
     ['Secouer le vestiaire', 'Trois buts de retard à la pause.', 'charisme', 0.45, { charisme: 3 }, 'Quatre à trois. Personne ne répétera ce que tu as dit.', { bonheur: -3 }, 'Six à zéro. Une bouteille d’eau contre le mur.']]],
+  investisseur: ['Les entreprises de demain portent ta signature', [
+    ['Écouter cent pitchs', 'Une semaine de présentations.', 'intel', 0.55, { intel: 2, perf: 5 }, 'Au quatre-vingt-dix-septième, tu sens quelque chose. Tu signes le soir même.', { bonheur: -3 }, 'Cent fois la même appli de livraison. Tu rentres vidé{e}.'],
+    ['Miser gros sur une intuition', 'Contre l’avis de tes associés.', 'intel', 0.35, { money: 60000, notoriete: 3 }, 'L’entreprise vaut dix fois ta mise deux ans plus tard.', { money: -40000 }, 'Faillite en dix-huit mois. Tu gardes le tee-shirt.'],
+    ['Accompagner tes fondateurs', 'Un dîner par mois avec chacun.', 'charisme', 0.65, { charisme: 2, karma: 3 }, 'Une fondatrice te remercie dans son discours d’introduction en Bourse.', { perf: -3 }, 'Ils écoutent poliment, puis font l’inverse.']]],
   consultant: ['La voix des grands soirs', [
     ['Prédire le résultat', 'En direct, sans filet.', 'intel', 0.4, { notoriete: 5 }, 'Score exact. On t’appelle « l’oracle » pendant une semaine.', { notoriete: -2 }, 'Tout l’inverse. Le montage est cruel.'],
     ['Faire pleurer la France', 'Raconter un adieu.', 'charisme', 0.55, { charisme: 2, notoriete: 2 }, 'Silence dans le studio. Même la régie renifle.', { bonheur: -2 }, 'Ton micro était coupé.'],
@@ -158,7 +162,7 @@ const FEM = {
   Entrepreneur: 'Entrepreneuse', Guetteur: 'Guetteuse', Charbonneur: 'Charbonneuse', Gérant: 'Gérante', Baron: 'Baronne', Arnaqueur: 'Arnaqueuse', Fraudeur: 'Fraudeuse', Rappeur: 'Rappeuse', Figurant: 'Figurante',
   Graffeur: 'Graffeuse', reconnu: 'reconnue', exposé: 'exposée', 'Micro-influenceur': 'Micro-influenceuse', Influenceur: 'Influenceuse', Créateur: 'Créatrice', Conseiller: 'Conseillère', municipal: 'municipale',
   Député: 'Députée', Premier: 'Première', Président: 'Présidente', Dictateur: 'Dictatrice', Boxeur: 'Boxeuse', Champion: 'Championne', Joueur: 'Joueuse', Entraîneur: 'Entraîneuse', adjoint: 'adjointe',
-  Consultant: 'Consultante', Producteur: 'Productrice', Réalisateur: 'Réalisatrice', indépendant: 'indépendante',
+  Consultant: 'Consultante', Investisseur: 'Investisseuse', Associé: 'Associée', Producteur: 'Productrice', Réalisateur: 'Réalisatrice', indépendant: 'indépendante',
 };
 export const feminin = (t) => t.split(' ').map((m) => FEM[m] || m).join(' ');
 
@@ -168,7 +172,7 @@ export const ROLES = {
   coach: ['entraîneur', 'entraîneure'], coequipier: ['coéquipier', 'coéquipière'], rival: ['rival', 'rivale'],
   dircab: ['directeur de cabinet', 'directrice de cabinet'], associe: ['associé', 'associée'], producteur: ['producteur', 'productrice'],
   cineaste: ['réalisateur fétiche', 'réalisatrice fétiche'], prodige: ['joueur prodige', 'joueuse prodige'],
-  president: ['président de club', 'présidente de club'], protege: ['protégé', 'protégée'], muse: ['acteur fétiche', 'actrice fétiche'],
+  president: ['président de club', 'présidente de club'], fondateur: ['fondateur', 'fondatrice'], protege: ['protégé', 'protégée'], muse: ['acteur fétiche', 'actrice fétiche'],
 };
 // Par carrière : [rôle, écart d'âge [min, max], affection de départ, supérieur, même genre que toi (sport)]
 export const ENTOURAGE = {
@@ -182,6 +186,7 @@ export const ENTOURAGE = {
   entraineur: [['prodige', [-18, -14], 55], ['president', [10, 25], 45, 1]],
   producteur: [['protege', [-14, -6], 60]],
   realisateur: [['muse', [-15, 0], 55]],
+  investisseur: [['fondateur', [-15, -5], 55]],
 };
 const voyelle = (t) => /^[aeéèêiîoôuh]/i.test(t);
 /** « ton entraîneure », « ta rivale », « ton ancien coéquipier » : un rôle avec son déterminant. */

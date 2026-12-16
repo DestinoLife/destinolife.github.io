@@ -110,3 +110,20 @@ Correction : l'entourage retient sa carrière d'origine (`r.de`) ; le rival hosp
 | Consultant | 0 → 5 |
 
 Critères atteints : au moins 8 scènes propres par grande carrière et 4 par métier de reconversion.
+
+### Étape 4 · Fins et reconversions
+
+- **Sportif → investisseur** : nouveau métier `investisseur` (business angel, investisseur, associé d'un fonds, fondateur d'un fonds), proposé en fin de carrière sportive avec au moins 150 000 €. Gestes, entourage (un fondateur) et quatre scènes : choisir entre deux dossiers, bulle, fondateur qui truque ses chiffres (délit d'initié possible), lever son propre fonds.
+- **Entrepreneur → politique** : `biz_politique`, la liste municipale te veut (tête de liste → maire, ou colistier).
+- **Plusieurs fins** :
+  - sport au sommet (niveau 2 et plus) : `jubile_sport` avant la fin de carrière (match d'adieu, départ discret, saison de trop) ; « Raccrocher » peut mener à un retour un à trois ans plus tard (`sp_retour`) ;
+  - rap et cinéma : adieux en beauté (`art_adieu`), puis retour réclamé par le public (`art_retour`) ;
+  - entreprise : transmettre à un enfant, vendre ou rester aux commandes (`biz_succession`) ;
+  - présidence : vie d'après le palais (étape 1).
+- Correction : le licenciement économique ne vise plus les métiers sans employeur (reconversions).
+
+Mesures : fins de carrière de football (`audit-intrigues.mjs 150 fin_sport`) : jubilé 91 %, retour 15 %. Après une carrière de football ou de basket, 10 à 15 % des vies deviennent investisseurs ; un entrepreneur sur quatre environ reçoit l'offre municipale. Les adieux d'artiste demandent de rester célèbre (11 % des rappeurs assidus) ; la succession reste rare (2 %), car peu d'entrepreneurs gardent leur entreprise jusqu'à 58 ans.
+
+## 4. Bilan de la V1.8
+
+Toutes les attentes du § 6 de la feuille de route sont couvertes : événements exclusifs, choix, personnages récurrents, réussites et échecs, niveaux, consécration, plusieurs fins, reconversions (footballeur → entraîneur, entrepreneur → politique, rappeur → producteur, acteur → réalisateur, sportif → investisseur). Reste à jouer ces scènes dans une vraie partie.

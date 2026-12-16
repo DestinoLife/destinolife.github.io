@@ -25,6 +25,7 @@ const MISES = {
   producteur: [32, (s) => apply(s, { job: 'producteur' })],
   realisateur: [34, (s) => apply(s, { job: 'realisateur' })],
   consultant: [34, (s) => apply(s, { job: 'consultant' })],
+  investisseur: [35, (s) => { apply(s, { job: 'investisseur' }); s.money = Math.max(s.money, 200000); }],
 };
 // --seul=foot,boxe : ne mesurer que ces carrières (la vie témoin « aucune » est toujours jouée)
 const SEUL = process.argv.find((a) => a.startsWith('--seul='))?.slice(7).split(',');
