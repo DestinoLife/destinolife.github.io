@@ -135,3 +135,21 @@ Face à un dossier lourd, la relaxe devient rare (1 à 31 % selon l'avocat et le
 - Contrôle de sauvegarde (`r.libere`).
 
 Mesure (`node scripts/audit-crime.mjs 150 --seul=balance`) : balancer la tête du réseau fait passer la peine encourue de 7 à 4 ans ; représailles dans 83 % des vies (1,3 vague en moyenne) ; la personne est encore en prison dans 87 % des cas à la fin de la mesure.
+
+### Étape 4 · attaques et meurtre
+
+- Fiche d'une personne de 16 ans ou plus (joueur de 16 ans ou plus) : « S'en prendre à lui / à elle » (`attaque_personne`). Six méthodes : faire peur, donner une leçon, maquiller un accident, empoisonner, payer un tueur (20 000 €), en face ; ou renoncer. Les textes racontent les conséquences, jamais le mode opératoire.
+- Chaque méthode a sa chance de réussite (forme, intelligence, savoir-faire criminel) et laisse plus ou moins de preuves dans le dossier d'enquête. Un mobile connu (héritage d'un parent aisé, assurance-vie d'un conjoint, disputes récentes) ajoute 25 points de preuves. Raté : la personne survit (tentative de meurtre, 6 à 14 ans encourus) ; après un accident manqué, elle ne sait pas que c'était toi.
+- Suites : la famille t'en veut, encore plus si l'on te soupçonne ; l'héritage d'un parent tué reste gelé pendant l'enquête, versé si l'affaire est close, perdu en cas de condamnation (indignité successorale). Un tueur payé peut parler des années plus tard (`tueur_parle`).
+- Onglet Crime : « Attaquer un réseau rival » (drive-by, incendie d'un point, démonstration de force, négociation ; le réseau de ton ancien quartier si tu y as fait le guet) avec riposte possible au deuxième cran des représailles ; « Couler un concurrent » (cyberattaque selon la compétence cybersécurité, espionnage, faux avis).
+
+Mesure (`node scripts/audit-crime.mjs 150 --seul=meurtre`), condamnation dans les 12 ans :
+
+| Méthode | Contre un ami | Contre sa mère (milieu aisé, mobile : l'héritage) |
+|---|---|---|
+| Faire peur | 6 % | 19 % |
+| Donner une leçon | 29 % | 63 % |
+| Accident maquillé | 21 % | 77 % |
+| Poison | 43 % | 80 % |
+| Tueur payé | 35 % | 39 % |
+| En face | 89 % | 93 % |

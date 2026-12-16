@@ -5,20 +5,24 @@
 import { rnd, chance, clamp, pick } from './rng.js';
 import { addLog, apply, registerFx, niveauRecherche, classerDossier, tpl } from './core.js';
 import { newPerson } from './core.js';
-import { blesse } from './npc.js';
+import { blesse, souvenir } from './npc.js';
+import { niveau } from './skills.js';
 import { planter } from './stories.js';
 import { QUESTIONS, INDICES, AVOCATS, REACTIONS, familleMotif, qualite } from '../data/proces.js';
 
 const MAX = 6;
 // Peine encourue selon le motif (années de prison ferme encourues, avant la décision du tribunal)
 const PEINES = [
+  [/tentative/i, [6, 14]],
   [/meurtre|assassinat|homicide/i, [15, 30]],
+  [/incendie|bande armée/i, [3, 10]],
+  [/informatique|espionnage/i, [1, 5]],
   [/braquage|main armée|enlèvement/i, [5, 12]],
   [/stup|trafic|importation|go-fast/i, [2, 7]],
   [/blanchi|fraude|escroquerie|corruption|initié|intérêts|abus|électorale/i, [1, 5]],
   [/cambriol|voiture|recel/i, [1, 4]],
   [/évasion|rébellion|violence/i, [1, 3]],
-  [/vol|pickpocket|dégradation|tag|graff/i, [0, 1]],
+  [/vol|pickpocket|dégradation|tag|graff|dénigrement/i, [0, 1]],
 ];
 export const peineDe = (m) => PEINES.find(([r]) => r.test(m || ''))?.[1] || [1, 4];
 const GRAVE = /meurtre|assassinat|homicide|braquage|main armée|enlèvement/i;
@@ -49,6 +53,8 @@ export function nourrir(s, motif, pr) {
   d.pr = clamp(d.pr + pr);
   d.a = s.age;
   d.n++;
+  s.justice.recherche = niveauRecherche(s);
+  s.justice.motif = principal(s).m;
   return d;
 }
 
@@ -75,6 +81,7 @@ export function enqueteTick(s) {
   for (const d of j.dossiers) d.pr = clamp(d.pr + (GRAVE.test(d.m) && d.pr >= 40 ? rnd(0, 5) : d.pr >= 70 ? rnd(-4, 3) : -rnd(4, 11)));
   j.dossiers = j.dossiers.filter((d) => d.pr > 0 && s.age - d.a <= (GRAVE.test(d.m) ? 20 : 8));
   j.recherche = niveauRecherche(s);
+  heritageTick(s);
   const d = principal(s);
   if (d) j.motif = d.m;
   // Contrôles de police : un ado du réseau ou déjà connu se fait contrôler souvent, sans finir à chaque fois au tribunal
@@ -218,3 +225,104 @@ registerFx('escalade', (s) => {
   s.filActif = null;
   if (d && d.v < 3) planter(s, 'represailles', 1, 3, { ...d, v: d.v + 1 });
 });
+
+// ---------- S'en prendre à quelqu'un (étape 4) ----------
+// Méthodes : [chance de réussite, preuves si réussite, preuves si échec, motif si réussite, motif si échec]
+// Les textes restent sobres : le jeu raconte les conséquences, jamais le mode opératoire.
+export const METHODES = {
+  menacer: { p: (s) => 0.8, pr: [10, 30], mort: false, motif: 'Menaces de mort' },
+  frapper: { p: (s) => 0.45 + (s.stats.forme || 0) / 250, pr: [35, 55], mort: false, motif: 'Violences volontaires' },
+  accident: { p: (s) => 0.35 + (s.stats.intel || 0) / 300 + (s.stats.crime || 0) / 400, pr: [20, 32], mort: true, motif: 'Meurtre', rate: 'Tentative de meurtre' },
+  poison: { p: (s) => 0.5 + (s.stats.intel || 0) / 400, pr: [25, 45], mort: true, motif: 'Meurtre', rate: 'Tentative de meurtre' },
+  tueur: { p: (s) => 0.8, pr: [3, 35], mort: true, motif: 'Assassinat', rate: 'Tentative d’assassinat', cout: 20000 },
+  face: { p: (s) => 0.4 + (s.stats.forme || 0) / 300, pr: [62, 78], mort: true, motif: 'Meurtre', rate: 'Tentative de meurtre' },
+};
+const FAMILLE = ['mere', 'pere', 'fratrie', 'enfant', 'grandparent', 'partenaire', 'conjoint', 'petitenfant'];
+
+/** Le mobile que la police trouvera : héritage, assurance-vie, conflit récent. */
+export function mobile(s, r) {
+  if (['mere', 'pere', 'grandparent'].includes(r.lien) && ['aisee', 'riche'].includes(s.milieu)) return 'l’héritage';
+  if (r.lien === 'conjoint') return 'l’assurance-vie';
+  if ((r.conflit != null && s.age - r.conflit <= 2) || (r.sen?.ranc || 0) >= 40 || r.rel < 25) return 'vos disputes';
+  return null;
+}
+export const cibleAttaque = (s) => s.relations.find((r) => r.id === s.justice.cible && r.vivant) || null;
+
+export function preparerAttaque(s) {
+  const r = cibleAttaque(s);
+  if (!r) return;
+  s.tmp.cib = r.prenom;
+  s.tmp.cil = r.genre === 'f' ? 'elle' : 'il';
+  s.tmp.cpe = r.genre === 'f' ? 'e' : '';
+  s.tmp.cle = r.genre === 'f' ? 'la' : 'le';
+  s.tmp.mob = mobile(s, r);
+}
+
+export function attaquer(s, methode) {
+  const r = cibleAttaque(s), m = METHODES[methode];
+  s.justice.cible = null;
+  if (!r || !m) return;
+  if (m.cout) s.money -= m.cout;
+  const ok = chance(m.p(s));
+  const mob = mobile(s, r);
+  // Preuves : la méthode, puis le mobile (+25) ; le savoir-faire criminel efface un peu les traces
+  const pr = clamp((ok ? m.pr[0] : m.pr[1]) + (mob ? 25 : 0) - Math.round((s.stats.crime || 0) / 6) + rnd(-5, 5), 5, 95);
+  const g = r.genre === 'f' ? 'e' : '';
+  s.tmp.cib = r.prenom;
+  if (!m.mort) {
+    blesse(s, r, methode === 'frapper' ? 50 : 30, methode === 'frapper' ? 'Tu l’as roué' + g + ' de coups.' : 'Tu l’as menacé' + g + ' de mort.');
+    r.rel = clamp(r.rel - (methode === 'frapper' ? 45 : 30));
+    r.conf = 0;
+    s.tmp.issue = ok ? (methode === 'frapper' ? `${r.prenom} finit aux urgences. Plainte déposée dans la soirée.` : `${r.prenom} a compris. ${g ? 'Elle' : 'Il'} change de trottoir quand ${g ? 'elle' : 'il'} te voit.`)
+      : `${r.prenom} se défend et appelle la police.`;
+    if (!ok || chance(methode === 'frapper' ? 0.7 : 0.35)) nourrir(s, m.motif, pr);
+    apply(s, { karma: methode === 'frapper' ? -10 : -5, reputation: 3 });
+    return;
+  }
+  if (!ok && methode === 'accident') {
+    // Accident raté : la personne s'en sort sans savoir ; la police, elle, se pose des questions
+    nourrir(s, m.rate, pr);
+    s.tmp.issue = `${r.prenom} s’en sort de justesse. ${g ? 'Elle' : 'Il'} ne se souvient de rien, mais la police se pose des questions.`;
+    apply(s, { karma: -20, bonheur: -8 });
+    return;
+  }
+  if (!ok) {
+    // Raté : la personne survit, sait ou soupçonne, et la police ouvre une enquête lourde
+    blesse(s, r, 100, 'Tu as voulu sa mort.');
+    r.rel = 0; r.conf = 0;
+    nourrir(s, m.rate, clamp(pr + 15, 5, 95));
+    s.tmp.issue = methode === 'tueur' ? `Le tueur s’est fait repérer avant d’agir. ${r.prenom} est sous protection policière, et ton nom est dans le dossier.` : `${r.prenom} survit. Aux enquêteurs, ${g ? 'elle' : 'il'} donne ton nom.`;
+    apply(s, { karma: -25, bonheur: -10 });
+    return;
+  }
+  // Réussi : la personne meurt ; l'enquête démarre, plus ou moins vite selon les preuves
+  r.vivant = false;
+  r.dec = new Date(s.t).getUTCFullYear();
+  r.tue = true;
+  s.mem.deuil = r.prenom;
+  s.mem.deuil_accord = g;
+  s.mem.deuil_pron = g ? 'la' : 'le';
+  addLog(s, `Décès de ${r.prenom}. ${methode === 'accident' ? 'La police conclut d’abord à un accident.' : methode === 'poison' ? 'Le médecin parle d’abord d’un malaise.' : 'Une enquête pour homicide est ouverte.'}`);
+  nourrir(s, m.motif, pr);
+  // L'héritage d'un parent tué reste gelé tant que l'enquête court ; perdu en cas de condamnation (indignité successorale)
+  if (['mere', 'pere', 'grandparent'].includes(r.lien) && s.age >= 18) s.justice.heritage = { m: Math.round((MILIEU_HERITAGE[s.milieu] || 0) * rnd(60, 140) / 100), motif: m.motif };
+  if (methode === 'tueur' && chance(0.25)) planter(s, 'tueur_parle', 2, 8, { nomFil: r.prenom, g: r.genre, motif: m.motif });
+  // Les proches : chagrin pour la famille, soupçons si un mobile est connu
+  for (const p of s.relations) if (p.vivant && FAMILLE.includes(p.lien)) { p.rel = clamp(p.rel - (mob ? 12 : 4)); if (mob) souvenir(s, p, `On te soupçonne pour la mort de ${r.prenom}.`, -1); }
+  s.tmp.issue = methode === 'accident' ? `${r.prenom} est mort${g}. Officiellement, un accident.` : methode === 'poison' ? `${r.prenom} est mort${g}. Les médecins hésitent.` : methode === 'tueur' ? `${r.prenom} est mort${g}. Tu étais à l’autre bout de la ville, devant témoins.` : `${r.prenom} est mort${g}. Tu rentres chez toi les mains qui tremblent.`;
+  s.tmp.issue += mob ? ` Mais tout le monde connaît ${mob === 'vos disputes' ? 'vos disputes' : 'la question de ' + mob} : les enquêteurs aussi.` : '';
+  apply(s, { karma: -45, bonheur: -12, flag: 'meurtrier', crime: 5 });
+}
+registerFx('attaque', (s, v) => attaquer(s, v));
+const MILIEU_HERITAGE = { precaire: 0, modeste: 15000, moyenne: 60000, aisee: 250000, riche: 1500000 };
+
+/** Héritage gelé : versé quand l'affaire est close sans condamnation. */
+export function heritageTick(s) {
+  const h = s.justice.heritage;
+  if (!h || s.justice.pending || dossiers(s).some((d) => d.m === h.motif)) return;
+  s.justice.heritage = null;
+  if (h.m > 0 && !s.hitman) { s.money += h.m; addLog(s, `L’enquête est close : l’héritage est débloqué (${h.m.toLocaleString('fr-FR')} €).`); }
+}
+registerFx('preuves', (s, v) => v?.motif && nourrir(s, v.motif, v.d || 20));
+// Une attaque contre un réseau rival appelle une riposte (même mécanique que les représailles, au deuxième cran)
+registerFx('rivalite', (s, v) => chance(v || 0.5) && planter(s, 'represailles', 1, 3, { nomFil: 'le réseau d’en face', g: 'h', v: 2 }));

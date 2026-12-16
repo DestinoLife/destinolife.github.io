@@ -6,7 +6,8 @@
 // Textes : {prenom} {ami} {partenaire} {pays} {€montant} {e} (accord) {masculin|féminin}.
 import { rnd, pick, chance } from '../engine/rng.js';
 import { CAREERS, DIPLOMES, metierOrdinaire } from './careers.js';
-import { dossierDe, peineDe, preparerQuestion, cible, cibles } from '../engine/justice.js';
+import { dossierDe, peineDe, preparerQuestion, cible, cibles, preparerAttaque } from '../engine/justice.js';
+import { niveau } from '../engine/skills.js';
 import { exposerFil, filDe } from '../engine/stories.js';
 import { roleNom } from './metiers.js';
 import { classerDossier } from '../engine/core.js';
@@ -476,6 +477,39 @@ export const EVENTS = [
   { id: 'dopage_aveu', chain: 1, forced: 1, cat: 'Sport', txt: 'Commission de discipline. « Votre suspension peut être réduite si vous nous dites qui vous a fourni. »', ch: [
     { t: 'Donner le nom du préparateur', hide: (s) => !cible(s, 'preparateur'), fx: { balance: 'preparateur', notoriete: 6, karma: 2 }, r: '{balance} est mis{bpe} en examen et prend {anscible} ans. Ta suspension est réduite de moitié ; dans le vestiaire, on ne te parle plus.' },
     { t: 'Te taire', fx: { reputation: 3 }, r: 'Tu prends toute la suspension. Le préparateur continue avec d’autres.' },
+  ] },
+
+  // Chantier Crime et justice · étape 4 : s'en prendre à quelqu'un, attaquer un réseau ou une entreprise
+  { id: 'attaque_personne', chain: 1, forced: 1, cat: 'Illégal', pre: preparerAttaque,
+    txt: (s) => `{cib}. Tu y penses depuis des semaines, la nuit surtout. ${s.tmp.mob ? 'S’il arrive quelque chose, la police pensera tout de suite à {mob}.' : 'Personne ne ferait le lien avec toi.'} Jusqu’où es-tu prêt{e} à aller ?`, ch: [
+    { t: 'Lui faire peur, une bonne fois', h: 'Illégal · risque faible', fx: { attaque: 'menacer' }, r: '{issue}' },
+    { t: 'Lui donner une leçon', h: 'Illégal · plainte probable', fx: { attaque: 'frapper' }, r: '{issue}' },
+    { t: 'Faire passer sa mort pour un accident', h: 'Illégal · meurtre', fx: { attaque: 'accident' }, r: '{issue}' },
+    { t: 'L’empoisonner', h: 'Illégal · meurtre', fx: { attaque: 'poison' }, r: '{issue}' },
+    { t: 'Payer quelqu’un pour le faire (20 000 €)', h: 'Illégal · peu de preuves · un tueur peut parler', c: (s) => s.money >= 20000, fx: { attaque: 'tueur' }, r: '{issue}' },
+    { t: 'En finir toi-même, en face', h: 'Illégal · preuves lourdes', fx: { attaque: 'face' }, r: '{issue}' },
+    { t: 'Renoncer', fx: (s) => { s.justice.cible = null; return { karma: 2 }; }, r: 'Tu ranges cette idée là où elle doit rester : loin.' },
+  ] },
+  { id: 'tueur_parle', cat: 'Police', w: 0, cond: (s) => filDe(s, 'tueur_parle'), pre: exposerFil,
+    txt: 'L’homme que tu avais payé pour {nomFil} vient d’être arrêté pour une autre affaire. Il négocie sa peine, et il a gardé ton numéro.', ch: [
+    { t: 'Payer son silence (30 000 €)', c: (s) => s.money >= 30000, out: [{ p: 0.6, fx: { money: -30000, finFil: 1 }, r: 'Son avocat t’appelle d’une cabine : « Il a la mémoire courte. »' }, { p: 1, fx: (s) => ({ money: -30000, finFil: 1, preuves: { motif: s.filActif?.data?.motif || 'Assassinat', d: 60 } }), r: 'Il prend l’argent, puis il parle quand même.' }] },
+    { t: 'Partir à l’étranger', h: 'Cavale', fx: (s) => ({ finFil: 1, preuves: { motif: s.filActif?.data?.motif || 'Assassinat', d: 50 }, flag: 'cavale', money: -5000 }), r: 'Tu prends le premier avion. Ton nom circule déjà dans les fichiers.' },
+    { t: 'Attendre et prier', fx: (s) => ({ finFil: 1, preuves: { motif: s.filActif?.data?.motif || 'Assassinat', d: 55 } }), r: 'Il parle. Le dossier de {nomFil} se rouvre, avec ton nom dessus.' },
+  ] },
+  { id: 'attaque_reseau', chain: 1, forced: 1, cat: 'Réseau · guerre',
+    txt: (s) => (s.seen.guetteur ? 'Le réseau de ton ancien quartier, celui où tu faisais le guet gamin, s’installe sur ton terrain. Les petits ne savent plus pour qui travailler.' : 'Le réseau d’en face grignote ton territoire. Tes clients commencent à aller chez eux.'), ch: [
+    { t: 'Un drive-by sur leur point', h: 'Illégal · Danger · riposte', out: [{ p: 0.55, fx: (s) => { const g = rnd(6000, 15000); return { money: g, sale: g, reputation: 12, karma: -15, preuves: { motif: 'Violences en bande armée', d: 35 }, rivalite: 0.6 }; }, r: 'Leur point ferme une semaine. Leurs clients viennent chez toi. Eux ne vont pas oublier.' }, { p: 1, fx: { sante: -25, preuves: { motif: 'Violences en bande armée', d: 55 }, rivalite: 0.6 }, r: 'Ils vous attendaient. Tu t’en sors avec une balle dans la jambe.' }] },
+    { t: 'Incendier leur point de deal', h: 'Illégal · riposte', out: [{ p: 0.6, fx: (s) => { const g = rnd(4000, 10000); return { money: g, sale: g, reputation: 8, karma: -10, preuves: { motif: 'Incendie volontaire', d: 35 }, rivalite: 0.5 }; }, r: 'Le hall est noir de suie le lendemain. Ils ont dû déménager leur point.' }, { p: 1, fx: { preuves: { motif: 'Incendie volontaire', d: 60 }, rivalite: 0.5 }, r: 'Une caméra de la rue t’a filmé{e} avec le bidon.' }] },
+    { t: 'Une démonstration de force, sans tirer', h: 'Illégal', out: [{ p: 0.65, fx: { reputation: 6, preuves: { motif: 'Menaces de mort', d: 15 }, rivalite: 0.25 }, r: 'Vingt gars devant leur bâtiment, en silence. Le message passe.' }, { p: 1, fx: { reputation: -6, rivalite: 0.4 }, r: 'Ils étaient plus nombreux. Tu repars humilié{e}.' }] },
+    { t: 'Négocier un partage du territoire', out: [{ p: 0.5, fx: { money: -5000, karma: 2 }, r: 'Une rue pour eux, une rue pour toi. La paix, pour l’instant.' }, { p: 1, fx: { reputation: -4, rivalite: 0.3 }, r: 'Ils prennent ta proposition pour de la faiblesse.' }] },
+    { t: 'Laisser faire', fx: { money: -3000, reputation: -5 }, r: 'Tu perds des clients et un peu de respect.' },
+  ] },
+  { id: 'attaque_entreprise', chain: 1, forced: 1, cat: 'Affaires',
+    txt: (s) => `Un concurrent te prend des clients mois après mois. ${niveau(s, 'cyber') >= 2 ? 'Tu connais assez bien les réseaux pour savoir où ses serveurs sont fragiles.' : 'Tu connais quelqu’un qui connaît quelqu’un.'}`, ch: [
+    { t: 'Lancer une cyberattaque contre ses serveurs', h: 'Illégal · cybersécurité', out: [{ p: (s) => 0.2 + niveau(s, 'cyber') * 0.12, fx: (s) => ({ money: rnd(10000, 40000), karma: -8, preuves: { motif: 'Atteinte à un système informatique', d: 20 }, comp: { cyber: 20 } }), r: 'Son site est en panne dix jours. Ses clients découvrent les tiens.' }, { p: 1, fx: { preuves: { motif: 'Atteinte à un système informatique', d: 55 }, reputation: -4 }, r: 'L’attaque échoue, et laisse une trace jusqu’à ton adresse IP.' }] },
+    { t: 'Payer un de ses employés pour ses secrets (5 000 €)', h: 'Illégal', c: (s) => s.money >= 5000, out: [{ p: 0.6, fx: (s) => ({ money: rnd(3000, 25000), karma: -6, preuves: { motif: 'Espionnage industriel', d: 25 } }), r: 'Ses prix, ses fournisseurs, ses projets : tu as tout, et tu le devances.' }, { p: 1, fx: { money: -5000, preuves: { motif: 'Espionnage industriel', d: 50 }, reputation: -5 }, r: 'L’employé se fait prendre, et donne ton nom.' }] },
+    { t: 'Inonder le web de faux avis', h: 'Illégal · risque faible', out: [{ p: 0.7, fx: (s) => ({ money: rnd(2000, 8000), karma: -3, preuves: { motif: 'Dénigrement', d: 10 } }), r: 'Sa note chute. La tienne grimpe.' }, { p: 1, fx: { reputation: -6, preuves: { motif: 'Dénigrement', d: 30 } }, r: 'Un journaliste remonte la piste des faux comptes jusqu’à toi.' }] },
+    { t: 'Le battre à la loyale', fx: { karma: 2, intel: 1 }, r: 'Tu baisses tes prix, tu travailles plus. Lentement, ça paie.' },
   ] },
 
   // Chantier Crime et justice : justice des mineurs

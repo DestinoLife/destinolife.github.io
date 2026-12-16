@@ -143,3 +143,34 @@ if (!SEUL || SEUL === 'balance') {
   console.log(`\n## Balancer la tête du réseau (${N} vies)`);
   console.log(`peine encourue : 7 → ${(peine / N).toFixed(1)} ans · représailles vues : ${p(repr)} (${(vagues / N).toFixed(1)} par vie) · encore en prison à la fin : ${p(geole)} · revient à sa sortie : ${p(sortie)}`);
 }
+
+// 5. S'en prendre à quelqu'un : par méthode, part des vies où la personne meurt, puis où tu es condamné{e} dans les 12 ans
+if (!SEUL || SEUL === 'meurtre') {
+  const { relAction } = await import('../src/engine/flow.js');
+  console.log(`\n## S'en prendre à quelqu'un (${N} vies par méthode, cible : un ami, puis un parent d'un milieu aisé)`);
+  const T = { menacer: 'peur', frapper: 'leçon', accident: 'accident', poison: 'empoisonner', tueur: 'Payer', face: 'en face' };
+  for (const lien of ['ami', 'mere']) for (const [m, mot] of Object.entries(T)) {
+    let morts = 0, cond = 0, ans = 0, her = 0;
+    for (let i = 0; i < N; i++) {
+      const s = createLife(randomConfig(), { age: 30 }); migrate(s); migrate3(s);
+      s.queue = []; s.current = null; s.result = null; s.money = 30000; if (lien === 'mere') s.milieu = 'aisee';
+      let r = s.relations.find((x) => x.vivant && x.lien === lien);
+      if (!r) { r = { ...s.relations[0], id: 9000 + i, lien, vivant: true, rel: 50, age: 55 }; s.relations.push(r); }
+      relAction(s, r.id, 'attaquer');
+      choose(s, choicesView(s).find((c) => c.t.includes(mot)).i); continueResult(s);
+      if (!r.vivant) morts++;
+      const c0 = s.justice.casier.length;
+      for (let a = 0; a < 12 && s.vivant; a++) {
+        ageUp(s);
+        for (let g = 0; busy(s) && g < 40; g++) {
+          if (s.current) { const ch = choicesView(s).filter((c) => c.ok && !c.t.startsWith('Fuir') && !c.t.startsWith('Négocier')); choose(s, (ch.find((c) => /commis/.test(c.t)) || pick(ch)).i); }
+          else if (s.result) continueResult(s); else break;
+        }
+      }
+      const cc = s.justice.casier.slice(c0).filter((c) => /meurtre|assassinat|violences|menaces/i.test(c.motif));
+      if (cc.length) { cond++; ans += cc.reduce((t, c) => t + (parseInt(c.peine) || 0), 0); }
+      if (s.log.some((l) => /héritage est débloqué/.test(l.txt))) her++;
+    }
+    console.log(`${lien} · ${m} : mort ${p(morts)} · condamné ${p(cond)} (${cond ? (ans / cond).toFixed(1) : 0} ans en moyenne)${lien === 'mere' ? ` · héritage débloqué ${p(her)}` : ''}`);
+  }
+}

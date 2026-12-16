@@ -170,6 +170,11 @@ export function condamne(s, factor) {
   classerDossier(s, p.motif);
   delete s.flags.cavale;
   s.justice.casier.push({ age: s.age, motif: p.motif, peine: y > 0 ? `${y} an${y > 1 ? 's' : ''} ferme` : 'Sursis' });
+  // Crime et justice : condamné pour la mort d'un parent, on ne peut plus en hériter ; la famille ne pardonne pas
+  if (/meurtre|assassinat|homicide/i.test(p.motif)) {
+    if (s.justice.heritage?.motif === p.motif) { s.justice.heritage = null; addLog(s, 'Déclaré{e} indigne de succéder : l’héritage est perdu.'); }
+    for (const r of s.relations) if (r.vivant && ['mere', 'pere', 'fratrie', 'enfant', 'grandparent', 'partenaire', 'conjoint'].includes(r.lien)) r.rel = clamp(r.rel - 35);
+  }
   if (y <= 0) {
     s.tmp.verdict = 'Condamné{e} avec sursis. Tu ressors libre, mais ton casier est marqué.';
     addLog(s, `Condamné{e} avec sursis pour ${p.motif.toLowerCase()}.`);

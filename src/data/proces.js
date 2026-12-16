@@ -30,8 +30,8 @@ export const QUESTIONS = {
 };
 
 export const familleMotif = (m) => (/stup|trafic|importation|go-fast|deal/i.test(m) ? 'stup'
-  : /meurtre|assassinat|homicide|violence|braquage|main armée|enlèvement|rébellion|outrage/i.test(m) ? 'violence'
-  : /blanchi|fraude|escroquerie|corruption|initié|intérêts|abus|électorale|arnaque/i.test(m) ? 'fraude'
+  : /meurtre|assassinat|homicide|violence|incendie|menaces|braquage|main armée|enlèvement|rébellion|outrage/i.test(m) ? 'violence'
+  : /blanchi|fraude|escroquerie|corruption|initié|intérêts|abus|électorale|arnaque|informatique|espionnage|dénigrement/i.test(m) ? 'fraude'
   : /vol|cambriol|voiture|recel|pickpocket|tag|dégradation/i.test(m) ? 'vol' : 'general');
 
 // Ce que le tribunal a sous les yeux, selon les preuves du dossier

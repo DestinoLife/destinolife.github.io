@@ -728,6 +728,8 @@ export function relActions(s, r) {
   if (['partenaire', 'conjoint'].includes(r.lien)) list.push(['rompre', g(s, 'Rompre', 'Rompre')]);
   if (sen(r, 'ranc') >= 25) list.push(['excuses', 'Présenter des excuses']);
   list.push(['dispute', 'Se disputer']);
+  // Crime et justice : s'en prendre à quelqu'un, proche compris (16 ans et plus)
+  if (s.age >= 16 && r.age >= 16) list.push(['attaquer', `S’en prendre à ${r.genre === 'f' ? 'elle' : 'lui'}`]);
   return list.map(([a, t]) => ({ a, t, ok: !used(a) && !inPrison(s) && !(a === 'cadeau' && s.money < 150) }));
 }
 
@@ -737,6 +739,12 @@ export function relAction(s, rid, a) {
   if (!relActions(s, r).some((x) => x.a === a && x.ok)) return { r: '', err: true };
   s.relUsed[`${r.id}:${a}`] = true;
   s.avec = r.lien === 'contact' ? [] : [r.id];
+  if (a === 'attaquer') {
+    s.justice.cible = r.id;
+    s.queue.unshift('attaque_personne');
+    presentNext(s);
+    return { r: '' };
+  }
   let out = '';
   if (a === 'temps' && sen(r, 'ranc') >= 50) {
     r.rel = clamp(r.rel + rnd(0, 3));

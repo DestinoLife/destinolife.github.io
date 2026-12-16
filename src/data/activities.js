@@ -9,6 +9,7 @@ import { chanceGeste, faireGeste } from '../engine/metiers.js';
 import { startNetwork, comeBack } from '../engine/economy.js';
 import { PLAGE_PROCHE } from './world2.js';
 import { diagnose } from '../engine/life2.js';
+import { niveau } from '../engine/skills.js';
 
 const coast = (s) => COTIERES.includes(s.id.ville) || s.id.statut === 'au_pays';
 const single = (s) => !s.relations.some((r) => r.vivant && (r.lien === 'partenaire' || r.lien === 'conjoint'));
@@ -202,6 +203,11 @@ export const ACTIVITIES = [
     cond: (s) => (s.cavale ? 'Tu es déjà en cavale.' : s.justice.recherche < 1 ? 'Personne ne te recherche.' : true), run: () => ({}) },
   { id: 'revenir', tab: 'crime', nom: 'Rentrer en France', desc: 'Fin de cavale, risque d’arrestation', icon: 'home', age: [16, 99], days: [1, 2], cond: (s) => !!s.cavale || 'Tu n’es pas en cavale.',
     run: (s) => ({ r: comeBack(s).r }) },
+  // Crime et justice : attaquer un réseau rival ou une entreprise concurrente
+  { id: 'attaque_reseau', tab: 'crime', nom: 'Attaquer un réseau rival', desc: 'Territoire · représailles', icon: 'fist', age: [16, 70], days: [1, 3], hour: [22, 23],
+    cond: (s) => (s.reseau || s.carriere?.id === 'reseau' ? true : 'Il faut être dans un réseau.'), run: () => ({ r: '', queue: 'attaque_reseau' }) },
+  { id: 'attaque_entreprise', tab: 'crime', nom: 'Couler un concurrent', desc: 'Cyberattaque, espionnage, faux avis', icon: 'laptop', age: [18, 90], days: [2, 5], hour: [20, 23],
+    cond: (s) => (s.business?.length || ['entrepreneur', 'investisseur'].includes(s.carriere?.id) || niveau(s, 'cyber') >= 2 ? true : 'Il faut une entreprise, ou des compétences en cybersécurité.'), run: () => ({ r: '', queue: 'attaque_entreprise' }) },
   { id: 'contact', tab: 'crime', nom: 'Chercher un contact', desc: 'Receleur, fournisseur, faussaire…', icon: 'users', age: [16, 90], days: [2, 6], hour: [19, 23],
     run: () => ({ fx: { contact: true }, r: 'Un pote te file un numéro. Regarde ton téléphone.' }) },
   { id: 'monter_reseau', tab: 'crime', nom: 'Monter ton propre réseau', desc: '15 000 € de mise · tu deviens le boss', icon: 'cash', age: [18, 70], days: [3, 10],
