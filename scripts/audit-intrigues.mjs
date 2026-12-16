@@ -1,0 +1,43 @@
+// V1.6 · Les intrigues vont-elles au bout ? On place des vies dans chaque situation (élu, sportif, patron, milieu du crime)
+// et on compte les étapes atteintes, avec des choix au hasard. node scripts/audit-intrigues.mjs [vies par intrigue = 80]
+import { createLife, apply } from '../src/engine/core.js';
+import { randomConfig } from '../src/engine/random.js';
+import { ageUp, choose, choicesView, continueResult, busy, migrate, migrate3 } from '../src/engine/flow.js';
+import { pick } from '../src/engine/rng.js';
+import { EV } from '../src/data/events.js';
+
+const N = Number(process.argv[2]) || 80;
+const DOMAINES = {
+  politique: { a: 30, mise: (s, i) => { apply(s, { job: 'politique' }); s.carriere.niveau = i % 2 ? 5 : 1; }, ids: ['pol_industriel', 'pol_faveur', 'pol_journaliste', 'pol_derive', 'pol_vengeance'] },
+  sport: { a: 19, mise: (s) => apply(s, { job: 'foot' }), ids: ['foot_soiree', 'foot_video', 'foot_coach', 'foot_chantage'] },
+  entreprise: { a: 27, mise: (s) => apply(s, { job: 'entrepreneur' }), ids: ['biz_associe', 'biz_proche', 'biz_journaliste', 'biz_aveu', 'biz_debauche'] },
+  ombre: { a: 21, mise: (s) => { s.stats.crime = 35; }, ids: ['ombre_ami', 'ombre_dette', 'ombre_sortie', 'ombre_retour'] },
+};
+let erreurs = 0;
+for (const [nom, d] of Object.entries(DOMAINES)) {
+  for (const id of d.ids) if (!EV[id]) { console.log('absent :', id); erreurs++; }
+  const vues = {}, etapes = [], fin = {};
+  for (let i = 0; i < N; i++) {
+    const s = createLife(randomConfig(), {}); migrate(s); migrate3(s);
+    const vu = [];
+    while (s.vivant && s.age < 70) {
+      if (s.age === d.a) d.mise(s, i);
+      ageUp(s);
+      for (let g = 0; busy(s) && g < 60; g++) {
+        if (s.current) {
+          if (d.ids.includes(s.current.id)) vu.push(s.current.id);
+          const ch = choicesView(s).filter((c) => c.ok);
+          if (d.ids.includes(s.current.id)) { const txt = JSON.stringify([s.current, ch.map((c) => c.t)]); const trou = txt.match(/\{[A-Za-z]+\}/); if (trou) { console.log(`texte non rempli dans ${s.current.id} : ${trou[0]}`); erreurs++; } }
+          if (!ch.length) { s.current = null; break; }
+          choose(s, pick(ch).i);
+        } else if (s.result) continueResult(s); else break;
+      }
+    }
+    for (const id of new Set(vu)) vues[id] = (vues[id] || 0) + 1;
+    etapes.push(vu.length);
+    if (s.carriere?.id === 'dictateur') fin.dictateur = (fin.dictateur || 0) + 1;
+  }
+  const p = (n) => `${Math.round((n / N) * 100)} %`;
+  console.log(`${nom} : intrigue commencée ${p(etapes.filter((n) => n >= 1).length)} · 3 étapes ou plus ${p(etapes.filter((n) => n >= 3).length)} · ` + d.ids.map((id) => `${id} ${p(vues[id] || 0)}`).join(' · ') + (fin.dictateur ? ` · devenus dictateurs ${p(fin.dictateur)}` : ''));
+}
+if (erreurs) process.exit(1);

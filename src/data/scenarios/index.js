@@ -11,6 +11,7 @@ import { VIEILLESSE } from './vieillesse.js';
 import { JEUNESSE } from './jeunesse.js';
 import { GRANDIR } from './grandir.js';
 import { RECITS } from './recits.js';
+import { INTRIGUES } from './intrigues.js';
 import { DEUILS } from './deuils.js';
 
-export const SCENARIOS = [...GRANDIR, ...JEUNESSE, ...COUPLE, ...ENFANTS, ...FAMILLE, ...MAISON, ...ARGENT, ...TRAVAIL, ...SOCIETE, ...VIEILLESSE, ...RECITS, ...DEUILS];
+export const SCENARIOS = [...GRANDIR, ...JEUNESSE, ...COUPLE, ...ENFANTS, ...FAMILLE, ...MAISON, ...ARGENT, ...TRAVAIL, ...SOCIETE, ...VIEILLESSE, ...RECITS, ...INTRIGUES, ...DEUILS];
