@@ -6,3 +6,7 @@ dist
 assets/personnages/adulte_?.glb
 docs/v2/captures/*-mpfb*/
 __pycache__/
+
+# Projets HyperFrames des pubs : caches et rendus locaux
+marketing/pubs/*/.hyperframes/
+marketing/pubs/*/renders/

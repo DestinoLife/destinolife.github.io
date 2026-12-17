@@ -83,7 +83,7 @@ if (arg) {
   const r = analyser(Number(arg.split('=')[1]));
   console.log(r.prenom, r.traits.join(' · '));
   for (const l of r.journal) console.log(`${l.age} ans · ${l.txt}`);
-} else if (process.argv[1].endsWith('histoires.mjs')) {
+} else if (process.argv[1]?.endsWith('histoires.mjs')) {
   const N = Number(process.argv.find((a) => /^\d+$/.test(a))) || 400;
   const vies = [];
   for (let g = 1; g <= N; g++) vies.push(analyser(g));

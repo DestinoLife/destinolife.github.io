@@ -71,6 +71,26 @@ Séries récurrentes à installer (un rendez-vous fidélise) :
 - **« Tu acceptes ? »** : un dilemme, la réponse dans la vidéo suivante.
 - **Le 1er de chaque mois** : *le destin du mois* (président, star, caïd…).
 
+### Pubs animées « Le gros choix » (sans capture d'écran)
+
+Trois pubs verticales de 13 à 17 s. Elles sont animées avec les vrais dessins du jeu : personnages (`avatarSVG`) et décors (`sceneSVG`), donc dans la même DA que le jeu. Chaque pub suit le même déroulé :
+
+1. **Accroche** : le personnage en gros plan dans son décor, avec la carte d'événement du jeu dès la première image. Son visage s'inquiète.
+2. **Le gros choix** : la caméra recule et la feuille de choix monte. Le doigt hésite d'un choix à l'autre, revient sur le bon, puis appuie.
+3. **L'issue**, avec le texte exact du jeu. Le visage change.
+4. **La suite de sa vie** en accéléré, tirée d'une vie simulée (voix, finale).
+5. **Carte de fin** : une question pour les commentaires, le logo qui se dessine et l'adresse du site.
+
+| Pub | Durée | Choix | Suite montrée |
+|---|---|---|---|
+| `caid` | 12,9 s | Accepter / Refuser / Le défier devant tout le monde | l'autre issue possible (mitard) |
+| `voix` | 17 s | Porte-à-porte / Réseaux / Acheter des voix | maire à 33 ans, prison à 64, de nouveau maire à 76 |
+| `finale` | 16,5 s | Prendre tes responsabilités / Jouer collectif | star à 19 ans, prison à 24, surendettée à 30 |
+
+- **Sans son** : sur TikTok, on ajoute un son tendance dans l'application, c'est même conseillé pour la portée.
+- **Honnêteté** : les mentions disent « simulée par le jeu ». Ce sont des vies jouées au hasard par un script, avec les vraies règles.
+- **Refaire ou modifier une pub** : éditer `PUBS` dans `marketing/pubs/generer.mjs`, lancer `node marketing/pubs/generer.mjs`, puis `cd marketing/pubs/<nom>` et `npx hyperframes render -q delivery -o ../../sortie/pubs/destino-<nom>.mp4`. Pour regarder une image précise : `npx hyperframes snapshot --at 4.5`.
+
 ## 6. Calendrier
 
 - **Semaines 1 et 2** :
@@ -98,5 +118,6 @@ Séries récurrentes à installer (un rendez-vous fidélise) :
 - `marketing/visuels.mjs` → `marketing/sortie/` : logo 1024 (fond transparent), avatar TikTok, logos horizontaux clair et sombre, bannière YouTube, 5 couvertures TikTok 1080 × 1920.
 - `marketing/captures-jeu.mjs` → `marketing/captures/` : vraies captures du jeu au format téléphone.
 - `scripts/histoires.mjs` → `marketing/histoires.md` : les vies racontables.
+- `marketing/pubs/generer.mjs` → `marketing/pubs/{caid,voix,finale}/` (projets HyperFrames), puis rendus dans `marketing/sortie/pubs/destino-*.mp4`.
 
 Zones sûres TikTok respectées : rien d'important au-dessus de 200 px, sous 1 560 px ou à droite de 940 px. La grille du profil recadre au centre.

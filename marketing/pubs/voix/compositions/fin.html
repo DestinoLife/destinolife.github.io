@@ -1,0 +1,29 @@
+<template>
+<style>
+  #root{position:absolute;inset:0;background:#c8452a;color:#f6ecda;font-family:Inter,sans-serif;overflow:hidden}
+  #fq{position:absolute;left:72px;right:150px;top:250px;font-family:'Archivo Black';font-size:84px;line-height:1.05;letter-spacing:-.02em;overflow:hidden;padding-bottom:6px}
+  #fq span{display:block}
+  #marque{position:absolute;left:340px;top:640px;width:400px;height:400px}
+  #mot{position:absolute;left:0;right:0;top:1090px;text-align:center;font-family:'Archivo Black';font-size:150px;letter-spacing:-.03em;line-height:1.05;overflow:hidden}
+  #mot span{display:inline-block}
+  #sous{position:absolute;left:72px;right:72px;top:1280px;text-align:center;font-size:40px;font-weight:700;line-height:1.35}
+</style>
+<div id="root" data-composition-id="fin" data-width="1080" data-height="1920">
+  <div id="fq"><span id="fq0">Et toi, jusqu’où tu irais ?</span></div>
+  <svg id="marque" viewBox="0 0 48 48"><path id="galet" d="M24 2C37 1 47 10 46 24C47 38 37 47 24 46C10 47 1 38 2 24C1 10 11 1 24 2Z" fill="#f6ecda"/>
+    <path id="voie" d="M24 39V28C24 21 18 18 14 13M24 28C24 21 30 18 34 13" stroke="#c8452a" stroke-width="4.4" fill="none" stroke-linecap="round" pathLength="1" stroke-dasharray="1 1.2" stroke-dashoffset="1.1"/></svg>
+  <div id="mot"><span id="mot0">Destino</span></div>
+  <div id="sous">Gratuit, dans ton navigateur, sans compte<br><b>destinolife.github.io</b></div>
+</div>
+<script>
+(() => {
+  const tl = gsap.timeline({ paused: true });
+  tl.fromTo('#fq0', { yPercent: 105 }, { yPercent: 0, duration: 0.4, ease: 'power4.out' }, 0.05);
+  tl.fromTo('#galet', { scale: 0, transformOrigin: '50% 100%' }, { scale: 1, duration: 0.5, ease: 'back.out(2.2)' }, 0.35);
+  tl.fromTo('#voie', { strokeDashoffset: 1.1 }, { strokeDashoffset: 0, duration: 0.55, ease: 'power2.inOut' }, 0.7);
+  tl.fromTo('#mot0', { yPercent: 105 }, { yPercent: 0, duration: 0.45, ease: 'power4.out' }, 1.0);
+  tl.fromTo('#sous', { opacity: 0 }, { opacity: 1, duration: 0.3 }, 1.45);
+  window.__timelines['fin'] = tl;
+})();
+</script>
+</template>
