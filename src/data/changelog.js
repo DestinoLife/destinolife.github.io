@@ -1,7 +1,15 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.9.2';
+export const VERSION = 'v1.9.3';
 
 export const CHANGELOG = [
+  { v: 'v1.9.3', titre: 'Défi de la semaine, et une actualité qui te touche', items: [
+    'Défi de la semaine : les mêmes conditions de départ pour tout le monde, un objectif et un âge limite (devenir maire avant 40 ans en partant de la précarité, un million avant 40 ans, riche sans casier…). Un nouveau défi chaque lundi, sur l’écran titre ; tu suis ta progression dans l’onglet Vie, et ton meilleur résultat de la semaine reste sur ton appareil.',
+    'Fin de vie à partager : une phrase résume ton sommet et ta chute (« Maire de Bordeaux à 38 ans, en prison à 41 ans »). « Partager ma vie » envoie l’image avec ce texte sur téléphone, et la télécharge sur ordinateur en copiant le texte.',
+    '« À la une » au passage d’année, une fois les scènes de l’année terminées, et pour chaque nouvelle, ce qu’elle change pour toi.',
+    'Lois et faits de société avec de vrais effets : plan anti-trafic, traque du fisc sur l’argent sale, flambée ou chute de l’immobilier, hausse du SMIC, prix de l’essence, canicule.',
+    'Téléphone plus clair : une liste d’applications avec ce qu’il y a dans chacune, et en haut ce qui demande ton attention. Pour les nouveaux joueurs, un conseil du moment au-dessus de « Vieillir » (masquable).',
+    'Corrections : moins d’événements au hasard quand l’année est déjà chargée ; en prison, un deuil se vit derrière les murs (permission de sortir ou non) et le téléphone ne sonne plus ; le samedi au travail correspond enfin à ton métier ; les trophées s’appellent « Succès ».',
+  ] },
   { v: 'v1.9.2', titre: 'Guerre de territoire : prends la ville point par point', items: [
     'Les points de deal se choisissent sur une carte de la ville. Chacun est tenu par un clan rival (Quartier Zola, Clan BMF, Les Gars du Port…) : plus un point attire de clients, plus il rapporte, et plus son clan est redoutable.',
     'On ne paie plus pour s’installer : un point se prend à l’influence. Implante-toi en douce, tente un coup de force ou défends tes points ; au-dessus de 50 %, il est à toi. Chaque année, les clans grignotent tes points les plus convoités, et une guerre éclate quand ton influence vacille.',
