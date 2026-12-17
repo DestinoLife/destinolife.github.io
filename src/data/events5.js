@@ -111,13 +111,13 @@ export const EVENTS5 = [
   ] },
 
   // ---------- Illégal ----------
-  { id: 'guerre_gangs', w: 0, forced: 1, cat: 'Réseau · guerre', txt: 'Un réseau rival veut ton territoire. Cette nuit, une voiture a tiré sur ton point. Un de tes vendeurs est à l’hôpital.', ch: [
+  { id: 'guerre_gangs', w: 0, forced: 1, cat: 'Réseau · guerre', txt: (s) => `Une équipe rivale veut ton point : ${(s.mem.pointConvoite || 'ton meilleur point').replace(/^Le /, 'le ').replace(/^La /, 'la ')}. Cette nuit, une voiture a tiré dessus. Un de tes vendeurs est à l’hôpital.`, ch: [
     { t: 'Riposter', h: 'Très dangereux', out: [
-      { p: (s) => 0.35 + s.stats.reputation / 300, fx: (s) => { if (s.reseau) s.reseau.chaleur = Math.min(100, s.reseau.chaleur + 25); return { reputation: 12, crime: 4 }; }, r: 'Ils reculent. Ton nom fait peur, mais les stups s’intéressent à toi.' },
+      { p: (s) => 0.35 + s.stats.reputation / 300, fx: (s) => { if (s.reseau) { s.reseau.chaleur = Math.min(100, s.reseau.chaleur + 25); s.reseau.tension = Math.max(0, (s.reseau.tension ?? 20) - 45); } return { reputation: 12, crime: 4 }; }, r: 'Ils reculent. Ton nom fait peur, mais les stups s’intéressent à toi.' },
       { p: 0.75, fx: { sante: -45, recherche: 2, motif: 'Tentative d’homicide' }, r: 'L’échange de tirs tourne mal. Tu es touché{e}.' },
       { p: 1, fx: { mort: 'Règlement de comptes' }, r: 'Ils t’attendaient.' } ] },
-    { t: 'Céder un point', fx: (s) => { if (s.reseau) s.reseau.points = Math.max(1, s.reseau.points - 1); return { reputation: -10 }; }, r: 'Tu perds un point, mais la paix revient.' },
-    { t: 'Payer des renforts (30 000 €)', c: (s) => s.money >= 30000, fx: { money: -30000, reputation: 5 }, out: [{ p: 0.65, r: 'Avec tes nouveaux gars, plus personne n’ose approcher.' }, { p: 1, fx: { recherche: 1, motif: 'Association de malfaiteurs' }, r: 'Les renforts attirent l’attention de la BAC.' }] },
+    { t: 'Céder ce point', fx: (s) => { const n = s.reseau; if (n) { n.lieux = (n.lieux || []).filter((id) => id !== s.mem.pointConvoiteId); if (!n.lieux.length) n.lieux = ['zone']; n.points = n.lieux.length; n.tension = Math.max(0, (n.tension ?? 20) - 50); } return { reputation: -10 }; }, r: 'Tu perds ce point, mais la paix revient. Pour l’instant.' },
+    { t: 'Payer des renforts (30 000 €)', c: (s) => s.money >= 30000, fx: (s) => { if (s.reseau) s.reseau.tension = Math.max(0, (s.reseau.tension ?? 20) - 30); return { money: -30000, reputation: 5 }; }, out: [{ p: 0.65, r: 'Avec tes nouveaux gars, plus personne n’ose approcher.' }, { p: 1, fx: { recherche: 1, motif: 'Association de malfaiteurs' }, r: 'Les renforts attirent l’attention de la BAC.' }] },
   ] },
   { id: 'enquete_ofast', w: 0, forced: 1, cat: 'Réseau · enquête', txt: 'Ton avocat est formel : l’OFAST (les stups) enquête sur toi depuis des mois. Écoutes, filatures, balises sous les voitures.', ch: [
     { t: 'Tout mettre en pause un an', h: 'Revenus ▼ · chaleur ▼▼', fx: (s) => { if (s.reseau) { s.reseau.chaleur = 5; s.reseau.boost = 0.2; } return {}; }, r: 'Le point ferme le temps que ça se calme. Ça coûte cher, mais l’enquête s’essouffle.' },

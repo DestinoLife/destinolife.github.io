@@ -182,11 +182,12 @@ export function condamne(s, factor) {
   }
   s.justice.prison = y;
   s.justice.peineTotale = y;
-  // Saisie des avoirs criminels (AGRASC) : l'argent sale et une partie du compte sont confisqués
+  // Saisie des avoirs criminels (AGRASC) : tout le liquide et 30 % du compte sont confisqués
   if (/stup|blanchi|trafic|importation|fraude|escroquerie|braquage/i.test(p.motif) && (s.sale > 0 || s.money > 20000)) {
-    const saisie = Math.round(Math.min(Math.max(0, s.money), (s.sale || 0) + Math.max(0, s.money - (s.sale || 0)) * 0.3));
+    const compte = Math.round(Math.max(0, s.money) * 0.3);
+    const saisie = (s.sale || 0) + compte;
     if (saisie > 0) {
-      s.money -= saisie;
+      s.money -= compte;
       s.sale = 0;
       addLog(s, `Saisie des avoirs criminels : ${euros(saisie)} confisqués par la justice.`);
       s.tmp.saisie = saisie;
@@ -311,7 +312,13 @@ const FX = {
   sms: (s, v) => {
     s.phone.msgs.push({ from: tpl(v.from, s), role: v.role || '', txt: tpl(v.txt, s), age: s.age, t: s.t, read: true, ...(Number.isInteger(v.rid) ? { rid: v.rid } : {}) });
   },
-  sale: (s, v) => (s.sale = Math.max(0, s.sale + v)),
+  // Argent sale : la somme, versée par « money » juste avant dans le même effet, part en liquide (hors compte)
+  sale: (s, v) => {
+    if (v > 0) {
+      s.money -= v;
+      s.sale += v;
+    } else s.sale = Math.max(0, s.sale + v);
+  },
   avec: (s, v) => (s.avec = [].concat(v)),
   securite: (s, v) => (s.securite = Math.max(0, s.securite + v)),
   cavaleFin: (s) => {

@@ -5,13 +5,15 @@ import { rand } from './hitman.js';
 import { rnd, pick, chance, clamp, euros } from './rng.js';
 import { addLog } from './core.js';
 import { nameFor } from '../data/identity.js';
+import { clientsQuartier } from '../data/carte.js';
 
 export const PRIX = { bas: { nom: 'Prix bas', k: 0.85 }, moyen: { nom: 'Prix du marché', k: 1 }, haut: { nom: 'Prix élevés', k: 1.2 } };
 const px = (b) => b.px || 1;
 const elast = (b, e) => Math.pow(px(b), -e);
 const bruit = () => 0.88 + rand() * 0.24;
 // Attractivité commune : réputation, qualité, conjoncture et chocs d'événements
-const attrait = (b, E) => (0.45 + b.rep / 125 + (b.qual ?? 50) / 250) * E.mult * (b.choc || 1);
+// v1.9.2 : le quartier choisi à l'ouverture fait venir plus ou moins de clients (data/carte.js)
+const attrait = (b, E) => (0.45 + b.rep / 125 + (b.qual ?? 50) / 250) * E.mult * (b.choc || 1) * clientsQuartier(b.type, b.quartier);
 const ligne = (nom, v) => [nom, Math.round(v)];
 
 // Modèle « commerce » partagé : clients potentiels, capacité, panier moyen, coût unitaire
@@ -200,7 +202,7 @@ export const SECTEURS = {
       const x = b.sx;
       x.etat = clamp(x.etat - rnd(7, 12));
       const cotier = ['Nice', 'Marseille', 'Montpellier', 'Bordeaux'].includes(s.id.ville) ? 1.15 : 1;
-      const occ = clamp((0.27 + b.rep / 250 + (x.etat - 50) / 400) * E.mult * elast(b, 1.6) * cotier * bruit() + (x.booking ? 0.12 : 0), 0.08, 0.95) ;
+      const occ = clamp((0.27 + b.rep / 250 + (x.etat - 50) / 400) * E.mult * elast(b, 1.6) * cotier * clientsQuartier(b.type, b.quartier) ** 0.6 * bruit() + (x.booking ? 0.12 : 0), 0.08, 0.95) ;
       const chambres = 20 * b.niveau;
       const nuits = Math.round(chambres * 365 * occ);
       const ca = Math.round(nuits * 85 * px(b));

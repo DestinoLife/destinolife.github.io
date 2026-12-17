@@ -2,7 +2,8 @@
 import { rand } from './hitman.js';
 import { rnd, pick, chance, clamp, euros } from './rng.js';
 import { addLog, apply, newPerson, career, tpl, registerFx } from './core.js';
-import { ASSETS, BUSINESS, ROLES, DESTS, MISSIONS } from '../data/world.js';
+import { ASSETS, BUSINESS, ROLES, DESTS, MISSIONS, EMPLACEMENTS } from '../data/world.js';
+import { quartierBiz, clientsQuartier, loyerQuartier } from '../data/carte.js';
 import { VEHICULES } from '../data/lifestyle.js';
 import { DEPUIS } from '../data/epoques.js';
 import { tendanceBiz, capPolitique } from './actu.js';
@@ -28,11 +29,27 @@ export function migrate(s) {
   s.cavale ??= null;
   s.securite ??= 0;
   s.sale ??= 0;
+  // v1.9.2 : l'argent sale devient du liquide, à part du compte (avant, il était compté dedans)
+  if (!s.liquide) {
+    const x = Math.min(Math.max(0, s.sale), Math.max(0, s.money));
+    s.money -= x;
+    s.sale = x;
+    s.liquide = 1;
+  }
   s.annee ??= { sport: 0, medecin: 0 };
   s.avec ??= [];
   s.casino ??= { perdu: 0, gagne: 0 };
   migrateBank(s);
   return s;
+}
+
+/** Paie d'abord en liquide (argent sale), puis sur le compte. false si les deux réunis ne suffisent pas. */
+export function payerLiquide(s, c) {
+  if (s.sale + Math.max(0, s.money) < c) return false;
+  const l = Math.min(s.sale, c);
+  s.sale -= l;
+  s.money -= c - l;
+  return true;
 }
 
 // ---------- Téléphone ----------
@@ -195,7 +212,7 @@ function assetsTick(s) {
 // Commerce : CA = base × niveau^0,85 × demande ; bénéfice = CA × marge brute − charges fixes (loyer, salaires).
 // Agrandir augmente le CA mais aussi les charges : ça ne rapporte que si la réputation et l'économie suivent.
 // Start-up : qualité cachée du produit (la plupart échouent), levées de fonds qui diluent ta part.
-export function createBusiness(s, type, nom) {
+export function createBusiness(s, type, nom, quartier) {
   const B = Object.hasOwn(BUSINESS, type) ? BUSINESS[type] : null;
   if (!B) return { r: '', err: true };
   if (!adult(s)) return { r: 'Il faut être majeur.', err: true };
@@ -208,6 +225,7 @@ export function createBusiness(s, type, nom) {
   if (s.money < B.prix) return { r: `Il te faut ${euros(B.prix)}.`, err: true };
   s.money -= B.prix;
   const b = { uid: s.uid++, type, nom: nom || `${B.nom} ${s.id.nom}`, niveau: 1, rep: 45 + rnd(0, 10), emp: B.emp, ca: 0, benef: 0, valo: Math.round(B.prix * 0.6), investi: B.prix, annees: 0, hist: [], lave: 0, pertes: 0 };
+  if (quartierBiz(quartier)) b.quartier = quartier;
   SECTEURS[type]?.init(b);
   if (B.startup) {
     const q = Math.min(1, Math.max(0, rand() ** 1.8 + (s.stats.intel - 50) / 400));
@@ -270,6 +288,7 @@ export function businessAction(s, uid, act) {
       const m = Math.min(cap, s.sale);
       if (m <= 0) return { r: cap <= 0 ? 'Capacité de blanchiment atteinte cette année.' : 'Tu n’as pas d’argent sale à blanchir.', err: true };
       s.sale -= m;
+      s.money += m;
       b.lave += m;
       s.flags.compta_creative = true;
       s.justice.recherche = Math.max(0, s.justice.recherche - (m > 30000 ? 1 : 0));
@@ -277,7 +296,7 @@ export function businessAction(s, uid, act) {
         apply(s, { arrest: { motif: 'Blanchiment d’argent', peine: [1, 4] } });
         return { r: B.startup ? 'Tes « investisseurs » n’existent pas. Tracfin a vérifié…' : 'Un contrôle URSSAF tombe pile ce jour-là…', err: true };
       }
-      return { r: B.startup ? `${euros(m)} blanchis via de faux investisseurs dans ${b.nom}. Plus risqué qu’un resto.` : `${euros(m)} blanchis via ${b.nom}.`, good: true };
+      return { r: B.startup ? `${euros(m)} blanchis via de faux investisseurs dans ${b.nom} : ils arrivent sur ton compte. Plus risqué qu’un resto.` : `${euros(m)} blanchis via ${b.nom} : ils arrivent sur ton compte.`, good: true };
     }
     case 'vendre': {
       const prix = Math.round(bizValue(b) * (0.88 + rand() * 0.14));
@@ -350,6 +369,9 @@ export function businessTick(s) {
         // Modèle sectoriel : ventes, capacité et chaque coût sont visibles dans le compte de résultat
         if (!b.sx) S.init(b);
         const r = S.annee(s, b, E);
+        // Loyer du quartier (v1.9.2) : appliqué aux lignes de loyer de tous les secteurs
+        const lq = loyerQuartier(b.quartier);
+        if (lq !== 1) for (const l of r.lignes) if (/^Loyer|^Licence/.test(l[0])) l[1] = Math.round(l[1] * (l[0] === 'Loyer et charges' ? lq : 1 + (lq - 1) * 0.45));
         if (b.assure) r.lignes.push(['Assurance multirisque', Math.round(b.investi * 0.015)]);
         b.ca = Math.round(r.ca);
         b.benef = b.ca - r.lignes.reduce((t, l) => t + l[1], 0);
@@ -358,8 +380,8 @@ export function businessTick(s) {
         if (!S.noPrix) b.rep = clamp(Math.round(b.rep + ((b.qual ?? 50) - 50 * (b.px || 1)) / 4));
       } else {
         const demande = (0.6 + b.rep / 125) * E.mult * (0.85 + rand() * 0.3) * (b.choc || 1);
-        b.ca = Math.round(B.base * b.niveau ** 0.8 * demande);
-        b.benef = Math.round(b.ca * B.mb - B.fixe * b.niveau ** 0.95 * (b.salaires || 1) - (b.assure ? b.investi * 0.015 : 0));
+        b.ca = Math.round(B.base * b.niveau ** 0.8 * demande * clientsQuartier(b.type, b.quartier));
+        b.benef = Math.round(b.ca * B.mb - B.fixe * b.niveau ** 0.95 * ((b.salaires || 1) + 0.45 * (loyerQuartier(b.quartier) - 1)) - (b.assure ? b.investi * 0.015 : 0));
       }
       b.choc = 1;
       const moy = [...b.hist.slice(-2).map((h) => h.benef), b.benef].reduce((t, v) => t + v, 0) / (Math.min(2, b.hist.length) + 1);
@@ -398,13 +420,59 @@ export function findContact(s, role) {
 }
 export const contactsOf = (s, role) => s.relations.filter((r) => r.vivant && r.lien === 'contact' && (!role || r.role === role));
 
+// ---------- Blanchiment par d'autres (v1.9.2) ----------
+// Un contact (blanchisseur, banquier) ou un proche qui a un métier fait passer ton liquide dans ses comptes,
+// contre une commission. Plafond par personne et par an ; le contact négocié (tarif) prend moins.
+export const BLANCHIMENT = {
+  blanchisseur: { cap: 60000, com: 0.25, risque: 0.05 },
+  banquier: { cap: 400000, com: 0.15, risque: 0.03 },
+  proche: { cap: 20000, com: 0.1, risque: 0.04 },
+};
+const LIENS_PROCHES = ['ami', 'fratrie', 'cousin', 'oncle', 'tante', 'conjoint', 'partenaire', 'mere', 'pere'];
+const typeBlanchiment = (r) => (r.lien === 'contact' ? (BLANCHIMENT[r.role] && r.role !== 'proche' ? r.role : null) : LIENS_PROCHES.includes(r.lien) && r.age >= 25 && r.rel >= 60 && r.job ? 'proche' : null);
+export function offreBlanchiment(s, r) {
+  const t = r?.vivant ? typeBlanchiment(r) : null;
+  if (!t || s.age < 18) return null;
+  const B = BLANCHIMENT[t];
+  const deja = r.lave?.age === s.age ? r.lave.m : 0;
+  const com = Math.min(0.5, Math.round(B.com * (r.lien === 'contact' ? r.tarif || 1 : 1) * 100) / 100);
+  return { type: t, reste: Math.max(0, B.cap - deja), com, refus: r.lave?.age === s.age && r.lave.refus };
+}
+export const blanchisseurs = (s) => s.relations.filter((r) => offreBlanchiment(s, r));
+export function blanchirAvec(s, rid) {
+  const r = s.relations.find((x) => x.id === rid);
+  const o = offreBlanchiment(s, r);
+  if (!o) return { r: '', err: true };
+  if (o.refus) return { r: `${r.prenom} t’a déjà dit non cette année.`, err: true };
+  const m = Math.min(o.reste, s.sale);
+  if (m <= 0) return { r: o.reste <= 0 ? `${r.prenom} ne peut plus rien passer cette année.` : 'Tu n’as pas de liquide à blanchir.', err: true };
+  // Un proche peut refuser : il risque gros pour toi
+  if (o.type === 'proche' && !chance(0.3 + r.rel / 200 - (r.lien === 'mere' || r.lien === 'pere' ? 0.15 : 0))) {
+    r.lave = { age: s.age, m: 0, refus: 1 };
+    r.rel = clamp(r.rel - 12);
+    return { r: `${r.prenom} refuse : « Je ne veux pas être mêlé${r.genre === 'f' ? 'e' : ''} à ça. »`, err: true };
+  }
+  const net = Math.round(m * (1 - o.com));
+  s.sale -= m;
+  s.money += net;
+  r.lave = { age: s.age, m: (r.lave?.age === s.age ? r.lave.m : 0) + m };
+  s.flags.compta_creative = true;
+  if (chance(BLANCHIMENT[o.type].risque + (s.justice.recherche || 0) * 0.02)) {
+    if (o.type === 'proche') r.rel = clamp(r.rel - 25);
+    apply(s, { arrest: { motif: 'Blanchiment d’argent', peine: [1, 4] } });
+    return { r: o.type === 'proche' ? `Tracfin remonte les virements jusqu’à ${r.prenom}. Vous êtes convoqués tous les deux.` : `Le circuit de ${r.prenom} était surveillé. La police t’attendait.`, err: true };
+  }
+  if (o.type === 'proche') r.rel = clamp(r.rel - 3);
+  addLog(s, `${euros(m)} blanchis par ${r.prenom} : ${euros(net)} sur ton compte.`);
+  return { r: `${r.prenom} fait passer ${euros(m)} dans ses comptes : ${euros(net)} arrivent sur ton compte (commission ${euros(m - net)}).`, good: true };
+}
+
 // ---------- Réseau ----------
 export function startNetwork(s) {
   if (s.reseau) return { r: 'Tu as déjà ton réseau.', err: true };
   if (s.stats.crime < 30 && s.carriere?.id !== 'reseau') return { r: 'Savoir-faire criminel 30 requis.', err: true };
-  if (s.money < 15000) return { r: 'Il te faut 15 000 € de mise de départ.', err: true };
-  s.money -= 15000;
-  s.reseau = { points: 1, guetteurs: 2, vendeurs: 2, fournisseur: null, chaleur: 15, hist: [] };
+  if (!payerLiquide(s, 15000)) return { r: 'Il te faut 15 000 € de mise de départ (liquide ou compte).', err: true };
+  s.reseau = { points: 1, lieux: ['cite'], guetteurs: 2, vendeurs: 2, fournisseur: null, chaleur: 15, tension: 20, hist: [] };
   addLog(s, 'Tu montes ton propre réseau.');
   return { r: 'Ton point est ouvert. Il te faut maintenant un fournisseur.', good: true };
 }
@@ -416,6 +484,26 @@ export function networkAction(s, act, arg) {
     const c = s.relations.find((r) => r.id === n.fournisseur);
     sms(s, c.prenom, `Deal. Prix ${c.tarif < 0.9 ? 'd’ami' : c.tarif > 1.1 ? 'salé, mais la qualité suit' : 'correct'}. Livraison jeudi.`, 'Fournisseur');
     return { r: `${c.prenom} devient ton fournisseur.`, good: true };
+  }
+  if (act === 'ouvrir') return ouvrirPoint(s, arg);
+  if (act === 'quitter') {
+    const L = lieuxReseau(n);
+    const e = L.find((x) => x.id === arg);
+    if (!e) return { r: '', err: true };
+    if (L.length < 2) return { r: 'C’est ton dernier point : ferme plutôt le réseau.', err: true };
+    n.lieux = n.lieux.filter((id) => id !== arg);
+    n.points = n.lieux.length;
+    n.chaleur = clamp(n.chaleur - Math.round(e.police / 2));
+    n.tension = clamp(n.tension - Math.round(e.conv / 4));
+    addLog(s, `Ton réseau quitte ${e.nom.toLowerCase()}.`);
+    return { r: `Tu laisses ${e.nom.toLowerCase()}. Moins de chaleur, moins de rivaux.`, good: true };
+  }
+  if (act === 'chercher') {
+    if (s.energie <= 0) return { r: 'Plus d’énergie cette année.', err: true };
+    s.energie--;
+    const role = ['fournisseur', 'blanchisseur', 'banquier'].includes(arg) ? arg : 'fournisseur';
+    const c = findContact(s, role);
+    return { r: `${c.prenom} ${c.nom} (${ROLES[role].nom.toLowerCase()}) t’envoie un message. Il est dans tes contacts.`, good: true };
   }
   if (act === 'guetteur' || act === 'vendeur') {
     n[act + 's']++;
@@ -434,9 +522,9 @@ export function networkAction(s, act, arg) {
   const m = MISSIONS.find((x) => x.id === act);
   if (!m) return { r: '', err: true };
   if (s.energie <= 0) return { r: 'Plus d’énergie cette année.', err: true };
-  if (s.money < m.cout) return { r: `Il te faut ${euros(m.cout)}.`, err: true };
+  if (s.sale + Math.max(0, s.money) < m.cout) return { r: `Il te faut ${euros(m.cout)} (liquide ou compte).`, err: true };
   s.energie--;
-  s.money -= m.cout;
+  payerLiquide(s, m.cout);
   const ok = chance(m.p + s.stats.crime / 400 + s.stats.reputation / 500);
   n.chaleur = clamp(n.chaleur + rnd(3, 10));
   if (!ok) {
@@ -448,43 +536,132 @@ export function networkAction(s, act, arg) {
     if (m.id === 'rival' && chance(0.3)) apply(s, { sante: -25 });
     return { r: `Mission ratée : ${m.nom.toLowerCase()}.`, err: true };
   }
-  if (m.id === 'point') n.points++;
   if (m.id === 'dette') {
-    s.money += 8000;
     s.sale += 8000;
   }
   if (m.id === 'rival') {
-    n.points++;
+    n.tension = clamp((n.tension ?? 20) - 30);
     s.stats.reputation = clamp(s.stats.reputation + 10);
   }
   if (m.id === 'flic') n.chaleur = clamp(n.chaleur - 30);
   if (m.id === 'go_fast') {
     const g = rnd(35000, 90000);
-    s.money += g;
     s.sale += g;
   }
   return { r: `Mission réussie : ${m.nom.toLowerCase()}.`, good: true };
+}
+
+// Réseau (v1.9.2). Chaque point a un emplacement (EMPLACEMENTS) : son attractivité fait les ventes et le nombre de
+// vendeurs qu'il fait vivre, sa convoitise attire les rivaux, ses passages de police font monter la chaleur.
+// Les vendeurs vont d'abord aux meilleurs points. Un guetteur couvre deux vendeurs : sans lui, ils vendent 40 % de moins.
+// Les guetteurs en plus freinent la chaleur. Gros gains, gros risques : descentes, guerres, saisie du liquide.
+export const SALAIRES = { guetteur: 6000, vendeur: 9000 };
+const EMPL = Object.fromEntries(EMPLACEMENTS.map((e) => [e.id, e]));
+const ORDRE_DEFAUT = ['cite', 'parking', 'zone', 'fac', 'gare', 'nuit', 'four'];
+export const capLieu = (e) => 2 + Math.floor(e.attr / 20);
+/** Les emplacements du réseau, accordés au nombre de points (anciennes sauvegardes, événements qui ôtent un point). */
+export function lieuxReseau(n) {
+  n.lieux = (Array.isArray(n.lieux) ? n.lieux : []).filter((id, i, a) => EMPL[id] && a.indexOf(id) === i);
+  while (n.lieux.length < n.points) {
+    const libre = ORDRE_DEFAUT.find((id) => !n.lieux.includes(id));
+    if (!libre) break;
+    n.lieux.push(libre);
+  }
+  while (n.lieux.length > Math.max(1, n.points)) n.lieux.pop();
+  if (!n.lieux.length) n.lieux = ['zone'];
+  n.points = n.lieux.length;
+  n.tension ??= 20;
+  return n.lieux.map((id) => EMPL[id]);
+}
+export function bilanReseau(s) {
+  const n = s.reseau;
+  const f = s.relations.find((r) => r.id === n.fournisseur && r.vivant);
+  const L = lieuxReseau(n).slice().sort((a, b) => b.attr - a.attr);
+  let reste = n.vendeurs, gardes = n.guetteurs * 2, brut = 0, actifs = 0, sansGuetteur = 0;
+  const parLieu = {};
+  for (const e of L) {
+    const v = Math.min(reste, capLieu(e));
+    const cov = Math.min(v, gardes);
+    reste -= v;
+    gardes -= cov;
+    actifs += v;
+    sansGuetteur += v - cov;
+    parLieu[e.id] = v;
+    brut += (cov + (v - cov) * 0.6) * 800 * e.attr + 600 * e.attr; // chaque vendeur, plus les clients de passage
+  }
+  const vente = Math.round(f ? brut * f.qualite * (n.boost ?? 1) : n.vendeurs * 3000);
+  const achat = Math.round(f ? vente * 0.3 * f.tarif : 0);
+  const salaires = n.guetteurs * SALAIRES.guetteur + n.vendeurs * SALAIRES.vendeur;
+  // Chaleur : la police suit les points fréquentés ; les guetteurs en plus la tiennent à distance
+  const police = L.reduce((t, e) => t + e.police, 0);
+  const chaleur = Math.round(police + n.vendeurs - n.guetteurs * 2 - 3);
+  // Tension : les rivaux veulent les points convoités ; ta réputation et tes guetteurs les dissuadent
+  const conv = Math.max(...L.map((e) => e.conv));
+  const tension = Math.round(conv * 0.3 + (L.length - 1) * 3 - s.stats.reputation / 10 - Math.max(0, n.guetteurs - n.vendeurs / 2) - 4);
+  return { vente, achat, salaires, net: vente - achat - salaires, actifs, inutiles: n.vendeurs - actifs, sansGuetteur, fournisseur: f, parLieu, lieux: L, chaleur, tension, convoite: L[0] };
+}
+/** Gain annuel d'un emplacement tenu au complet (vendeurs et guetteurs), avec ton fournisseur. */
+export function gainEmplacement(s, e) {
+  const f = s.relations.find((r) => r.id === s.reseau?.fournisseur && r.vivant);
+  const v = capLieu(e), g = Math.ceil(v / 2);
+  const vente = (v * 800 * e.attr + 600 * e.attr) * (f?.qualite || 1);
+  return Math.round(vente * (1 - 0.3 * (f?.tarif || 1)) - v * SALAIRES.vendeur - g * SALAIRES.guetteur);
+}
+/** Chance de s'installer sur un emplacement : plus il est convoité, plus c'est dur. */
+export const chancePrise = (s, e) => Math.max(0.15, Math.min(0.95, 0.9 - e.conv / 130 + s.stats.reputation / 300 + s.stats.crime / 500 + (s.reseau?.guetteurs || 0) * 0.01));
+function ouvrirPoint(s, id) {
+  const n = s.reseau;
+  const e = EMPL[id];
+  if (!e || lieuxReseau(n).some((x) => x.id === id)) return { r: '', err: true };
+  if (s.energie <= 0) return { r: 'Plus d’énergie cette année.', err: true };
+  if (s.sale + Math.max(0, s.money) < e.prise) return { r: `Il te faut ${euros(e.prise)} (liquide ou compte).`, err: true };
+  s.energie--;
+  if (chance(chancePrise(s, e))) {
+    payerLiquide(s, e.prise);
+    n.lieux.push(id);
+    n.points = n.lieux.length;
+    n.chaleur = clamp(n.chaleur + Math.round(e.police / 2));
+    n.tension = clamp(n.tension + Math.round(e.conv / 5));
+    s.stats.reputation = clamp(s.stats.reputation + Math.round(e.attr / 15));
+    addLog(s, `Ton réseau s’installe : ${e.nom}.`);
+    return { r: `${e.nom} est à toi. ${e.attr >= 75 ? 'Les rivaux ne vont pas l’accepter longtemps.' : 'Le point tourne dès ce soir.'}`, good: true };
+  }
+  payerLiquide(s, Math.round(e.prise / 2));
+  n.tension = clamp(n.tension + Math.round(e.conv / 4));
+  if (chance(e.conv / 200)) {
+    apply(s, { sante: -rnd(15, 35) });
+    return { r: `L’équipe qui tient ${e.nom.toLowerCase()} t’attendait. Tu repars blessé{e}, et la moitié de la mise est perdue.`, err: true };
+  }
+  return { r: `Les rivaux tiennent ${e.nom.toLowerCase()}. Tu recules : la moitié de la mise est perdue.`, err: true };
 }
 
 function networkTick(s) {
   const n = s.reseau;
   if (!n || s.justice.prison > 0) return;
   const f = s.relations.find((r) => r.id === n.fournisseur && r.vivant);
-  // Plus tu as de points, plus la concurrence et la pression policière rognent chaque point
-  const vente = f ? Math.min(n.vendeurs, n.points * 3) * 44000 * f.qualite * (n.boost || 1) * (1 / (1 + 0.15 * (n.points - 1))) : n.vendeurs * 3000;
-  const achat = f ? vente * 0.3 * f.tarif : 0;
-  const salaires = n.guetteurs * 6000 + n.vendeurs * 9000;
+  const r = bilanReseau(s);
   n.boost = 1;
-  const net = Math.round(vente - achat - salaires);
-  s.money += net;
-  s.sale += Math.max(0, net);
-  n.chaleur = clamp(n.chaleur + n.points * 8 - n.guetteurs * 2 + rnd(-4, 8));
+  const net = r.net;
+  n.dernier = { vente: r.vente, achat: r.achat, salaires: r.salaires };
+  // Les gains arrivent en liquide (argent sale) ; une année à perte se paie en liquide, puis sur le compte
+  if (net >= 0) s.sale += net;
+  else {
+    const l = Math.min(s.sale, -net);
+    s.sale -= l;
+    s.money -= -net - l;
+  }
+  n.chaleur = clamp(n.chaleur + r.chaleur + rnd(-4, 4));
+  n.tension = clamp(n.tension + r.tension + rnd(-5, 5));
   n.hist.push({ age: s.age, net });
   if (n.hist.length > 10) n.hist.shift();
-  addLog(s, `Réseau : ${net >= 0 ? '+' : ''}${euros(net)} sur l’année.`);
+  addLog(s, `Réseau : ${net >= 0 ? '+' : ''}${euros(net)} sur l’année, en liquide.`);
   if (chance(n.chaleur / 150)) s.queue.unshift('descente_reseau');
-  if (chance(n.chaleur / 500)) s.queue.push('rivaux');
-  if (n.points >= 2 && chance(0.08 * n.points)) s.queue.push('guerre_gangs');
+  // Guerre de territoire : les rivaux visent ton point le plus convoité
+  if (chance(n.tension / 200)) {
+    s.mem.pointConvoite = r.convoite.nom;
+    s.mem.pointConvoiteId = r.convoite.id;
+    s.queue.push('guerre_gangs');
+  }
   if (n.chaleur >= 45 && chance(0.25)) s.queue.push(chance(0.5) ? 'enquete_ofast' : 'indic_equipe');
   if (f && chance((1 - f.fiab) * 0.5)) s.queue.push('fournisseur_trahit');
 }
@@ -631,4 +808,4 @@ export function worldTick(s) {
 
 registerFx('contact', (s, role) => findContact(s, role === true ? null : role));
 
-export { ASSETS, BUSINESS, ROLES, DESTS, MISSIONS };
+export { ASSETS, BUSINESS, ROLES, DESTS, MISSIONS, EMPLACEMENTS };

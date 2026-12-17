@@ -4,6 +4,7 @@ import './style-v2.css';
 import './style-v3.css';
 import './style-v4.css';
 import './style-titre.css';
+import { SEL } from './ui/carte.js';
 import { titreHTML, lancerDefile } from './ui/titre.js';
 import { pouvoirHTML, carteGouverner } from './ui/pouvoir.js';
 import { metierHTML } from './ui/metier.js';
@@ -30,7 +31,7 @@ import { EV } from './data/events.js';
 import { HOUSING, SCENE_NOM, originScene } from './data/housing.js';
 import { ORIGINES, VILLES, MILIEUX, TRAITS, TALENTS, STATUTS } from './data/identity.js';
 import { save, load, clearSave, saveIssue, validerEtat } from './engine/save.js';
-import { migrate, buyAsset, sellAsset, createBusiness, businessAction, networkAction, travel, flee, roulette, slots, moveCity, readAll, bestCar, patrimoine, ASSETS , bourseAction } from './engine/economy.js';
+import { migrate, buyAsset, sellAsset, createBusiness, businessAction, networkAction, blanchirAvec, travel, flee, roulette, slots, moveCity, readAll, bestCar, patrimoine, ASSETS , bourseAction } from './engine/economy.js';
 import { checkAchievements, achievementsSummary } from './engine/achievements.js';
 import { guideHTML, guideSteps, positionGuide, hasSeenGuide, markGuideDone, achievementsModalHTML } from './ui/guide.js';
 import { phoneHTML, pcHTML, casinoHTML, travelHTML, biensHTML, crimeHubHTML } from './ui/overlays.js';
@@ -486,7 +487,7 @@ function updateGame0() {
   const job = inPrison(S) && S.flags.perpetuite ? `Détenu${S.id.genre === 'f' ? 'e' : ''} · perpétuité` : inPrison(S) ? `Détenu${S.id.genre === 'f' ? 'e' : ''} · ${S.justice.prison} an${S.justice.prison > 1 ? 's' : ''} restant${S.justice.prison > 1 ? 's' : ''}` : jobTitle(S) || (S.age < 3 ? 'Bébé' : S.age < 6 ? 'Maternelle' : S.etudes.cursus ? (S.etudes.cursus === 'ecole' ? (S.age < 11 ? 'Élève en primaire' : 'Élève au collège') : S.etudes.cursus === 'lycee' ? 'Lycéen' + (S.id.genre === 'f' ? 'ne' : '') : S.etudes.cursus === 'cap' ? 'En lycée pro' : gF(S, 'Étudiant', 'Étudiante')) : S.age < 16 ? 'Enfant' : 'Sans emploi');
   const stars = S.justice.recherche ? `<span class="pill glass" title="Niveau de recherche"><span class="stars">${[1, 2, 3, 4, 5].map((i) => icon('star', 13, i <= S.justice.recherche ? 'on' : '')).join('')}</span></span>` : '';
   document.getElementById('hudtr').innerHTML = `<div class="id-card glass"><b>${esc(S.id.prenom)} ${esc(S.id.nom)}</b><span>${S.age} an${S.age > 1 ? 's' : ''} · ${esc(job)}</span></div>
-    <div class="pills">${stars}<span class="pill glass ${S.money < 0 ? 'neg' : 'money'}" title="${S.age < 18 ? 'Argent de poche' : 'Compte en banque'}">${icon('euro', 15)} ${S.age < 18 ? 'Poche · ' : ''}${euros(S.money)}</span><button class="pill glass q3d-btn" data-a="quartier3d" title="Explorer ton quartier en 3D">${icon('pin', 15)} 3D</button><button class="pill glass" data-a="son" aria-pressed="${sonActif()}" title="${sonActif() ? 'Couper le son' : 'Remettre le son'}">${icon(sonActif() ? 'son' : 'muet', 16)}</button>${energieMax(S.age) ? `<span class="pill glass" title="Énergie : ${S.energie} action${S.energie > 1 ? 's' : ''} restante${S.energie > 1 ? 's' : ''} cette année"><span class="energy">${Array.from({ length: Math.max(energieMax(S.age), S.energie) }, (_, i) => `<i class="${i < S.energie ? 'on' : ''}"></i>`).join('')}</span></span>` : ''}</div>`;
+    <div class="pills">${stars}<span class="pill glass ${S.money < 0 ? 'neg' : 'money'}" title="${S.age < 18 ? 'Argent de poche' : 'Compte en banque'}">${icon('euro', 15)} ${S.age < 18 ? 'Poche · ' : ''}${euros(S.money)}</span>${S.sale > 0 ? `<button class="pill glass liquide" data-a="tab" data-v="crime" title="Argent sale en liquide, hors de ton compte : blanchis-le pour l’avoir sur ton compte">${icon('cash', 15)} ${euros(S.sale)} liquide</button>` : ''}<button class="pill glass q3d-btn" data-a="quartier3d" title="Explorer ton quartier en 3D">${icon('pin', 15)} 3D</button><button class="pill glass" data-a="son" aria-pressed="${sonActif()}" title="${sonActif() ? 'Couper le son' : 'Remettre le son'}">${icon(sonActif() ? 'son' : 'muet', 16)}</button>${energieMax(S.age) ? `<span class="pill glass" title="Énergie : ${S.energie} action${S.energie > 1 ? 's' : ''} restante${S.energie > 1 ? 's' : ''} cette année"><span class="energy">${Array.from({ length: Math.max(energieMax(S.age), S.energie) }, (_, i) => `<i class="${i < S.energie ? 'on' : ''}"></i>`).join('')}</span></span>` : ''}</div>`;
   const tabs = [['vie', 'Vie', 'user'], ['act', 'Activités', 'zap'], ['pro', S.age < 16 ? 'École' : 'Carrière', 'briefcase'], ['crime', 'Crime', 'mask'], ['rel', 'Relations', 'heart'], ['biens', 'Biens', 'home']].filter(([k]) => S.age >= TAB_AGE[k] || inPrison(S));
   if (S.age < 11 && tabs.some(([k]) => k === 'crime')) tabs.splice(tabs.findIndex(([k]) => k === 'crime'), 1); // pas d'onglet Crime avant 11 ans
   if (tab && !tabs.some(([k]) => k === tab)) tab = null;
@@ -1038,6 +1039,12 @@ function handle0(a, v, el) {
     case 'tipsgo':
       OV = null;
       return updateGame();
+    case 'carte': {
+      // Choix d'un lieu sur une carte : état d'interface seulement
+      const [c, id] = String(v).split(':');
+      SEL[c] = id;
+      return updateGame();
+    }
     case 'tab':
       if (S.newTabs) delete S.newTabs[v];
       if (OV && OV.t !== 'intro') OV = null;
@@ -1332,14 +1339,17 @@ function handle0(a, v, el) {
     case 'biz':
     case 'guard':
     case 'city':
+    case 'lav':
     case 'net': {
       let r;
       if (a === 'buyasset') r = buyAsset(S, v);
       if (a === 'sell') r = sellAsset(S, Number(v));
-      if (a === 'openbiz') r = createBusiness(S, v);
+      if (a === 'openbiz') r = createBusiness(S, v, undefined, el.dataset.x);
+      if (a === 'openbiz' && !r.err) SEL.biztype = '';
       if (a === 'biz') r = businessAction(S, Number(v), el.dataset.x);
       if (a === 'city') r = moveCity(S, v);
       if (a === 'net') r = networkAction(S, v, el.dataset.x);
+      if (a === 'lav') r = blanchirAvec(S, Number(v));
       if (a === 'guard') {
         const d = Number(v);
         if (S.age < 18) r = { r: 'Il faut être majeur.', err: true };

@@ -424,3 +424,56 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .creator .world .drift, .creator .world .pass, .creator .world .idle, .creator .world .blink,
 #salon-ap .drift, #salon-ap .pass, #salon-ap .idle, #salon-ap .blink { animation: none; }
 .creator .suivant-crea { align-self: flex-end; margin-top: 4px; }
+
+/* ---------- Carte de la ville (v1.9.2) : points de deal, quartiers ---------- */
+.carte-wrap { container-type: inline-size; display: grid; gap: 10px; margin-top: 10px; }
+.carte-plan { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--line-2); background: #15252a; }
+.carte-h { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 10px; padding: 9px 12px; background: #101a1c; border-bottom: 1px solid var(--line); font-size: 13px; }
+.carte-h .leg { display: flex; gap: 10px; color: var(--muted); font-size: 11px; }
+.carte-h .leg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
+.carte-svg { display: block; width: 100%; height: auto; }
+.carte-svg .trajet { fill: none; stroke: #f6ecda; stroke-width: 1.6; stroke-dasharray: 4 4; stroke-linecap: round; opacity: 0.8; }
+.carte-svg .depart { fill: #f6ecda; }
+.carte-svg .cv { font: 700 9px/1 'Instrument Sans', sans-serif; fill: #f6ecda; opacity: 0.55; text-anchor: middle; pointer-events: none; }
+.carte-svg .cq { font: 700 7.5px/1 'Instrument Sans', sans-serif; letter-spacing: 0.08em; fill: #f6ecda; opacity: 0.42; text-anchor: middle; pointer-events: none; }
+.carte-svg .cl { font: 800 10px/1 'Instrument Sans', sans-serif; fill: #f6ecda; text-anchor: middle; paint-order: stroke; stroke: #101a1c; stroke-width: 3px; pointer-events: none; }
+.mq { cursor: pointer; outline: none; }
+.mq .zone-tap { fill: transparent; }
+.mq .ombre { fill: #000; opacity: 0.35; transform: scaleY(0.45); }
+.mq .pion { transform: scale(var(--k, 1)); transition: transform 0.18s ease-out; }
+.mq .pion > path:first-child { stroke: #101a1c; stroke-width: 1.4; }
+.mq.calme .pion > path:first-child { fill: var(--good); }
+.mq.tendu .pion > path:first-child { fill: var(--warn); }
+.mq.chaud .pion > path:first-child { fill: #c8452a; }
+.mq.neutre .pion > path:first-child { fill: #adb3a8; }
+.ci .cpt.neutre { background: #adb3a8; }
+.mq .coeur { fill: #101a1c; }
+.mq.mien .pion > path:first-child { fill: #f6ecda; stroke: #c8452a; stroke-width: 2.2; }
+.mq.mien .coeur { fill: #c8452a; }
+.mq.sel .pion > path:first-child { stroke: #f6ecda; stroke-width: 1.8; }
+.mq:hover .pion, .mq:focus-visible .pion { transform: scale(calc(var(--k, 1) * 1.18)); }
+.mq .onde { fill: none; stroke: #c8452a; stroke-width: 1.6; transform-box: fill-box; transform-origin: center; animation: carte-onde 2.2s ease-out infinite; }
+@keyframes carte-onde { from { transform: scale(0.6); opacity: 0.85; } to { transform: scale(2.6); opacity: 0; } }
+.carte-fiche { border: 1px solid var(--line-2); border-radius: 14px; padding: 12px 14px; background: rgba(255, 255, 255, 0.03); }
+.carte-fiche h4 { margin: 0 0 2px; font-size: 16px; }
+.carte-fiche p { margin: 4px 0 10px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+.carte-fiche .kv2 { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin: 8px 0 10px; }
+.carte-fiche .kv2 b { color: var(--ink, #f6ecda); }
+.carte-fiche .btn { width: 100%; }
+.cb { display: grid; grid-template-columns: 92px 1fr 28px; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin: 5px 0; }
+.cb i { height: 7px; border-radius: 4px; background: rgba(246, 236, 218, 0.09); overflow: hidden; }
+.cb i b { display: block; height: 100%; transform-origin: left center; border-radius: 4px; transition: transform 0.3s ease-out; }
+.cb b.calme { background: var(--good); } .cb b.tendu { background: var(--warn); } .cb b.chaud { background: #c8452a; } .cb b.neutre { background: #f6ecda; }
+.cb em { font-style: normal; text-align: right; color: #f6ecda; }
+.carte-liste { display: grid; gap: 6px; }
+.ci { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 8px 12px; text-align: left; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.025); }
+.ci .grow { min-width: 0; } .ci b { display: block; font-size: 13.5px; } .ci small { color: var(--muted); font-size: 11.5px; }
+.ci.on { border-color: #c8452a; background: rgba(200, 69, 42, 0.1); }
+.ci .cpt { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.ci .cpt.calme { background: var(--good); } .ci .cpt.tendu { background: var(--warn); } .ci .cpt.chaud { background: #c8452a; }
+.ci .tag { margin-left: auto; font-size: 11px; font-weight: 700; color: #101a1c; background: #f6ecda; border-radius: 6px; padding: 2px 6px; }
+@container (min-width: 640px) {
+  .carte-wrap { grid-template-columns: 1.35fr 1fr; grid-template-areas: 'plan fiche' 'plan liste'; align-items: start; }
+  .carte-plan { grid-area: plan; } .carte-fiche { grid-area: fiche; } .carte-liste { grid-area: liste; max-height: 260px; overflow: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .mq .onde { animation: none; opacity: 0.5; } .mq .pion, .cb i b { transition: none; } }

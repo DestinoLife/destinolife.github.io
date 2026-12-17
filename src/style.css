@@ -104,6 +104,7 @@ input, select { font: inherit; color: var(--text); }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px; font-weight: 600; font-size: 13px; }
 .pill.money { color: #a9dcb4; }
 .pill.neg { color: var(--bad); }
+.pill.liquide { color: #f0b27a; cursor: pointer; }
 .stars { display: inline-flex; gap: 1px; }
 .stars .ic { color: #3b5054; }
 .stars .ic.on { color: var(--bad); fill: var(--bad); }

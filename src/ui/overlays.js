@@ -1,8 +1,10 @@
 // Interfaces V2 : téléphone, PC business, casino, voyages / cavale, biens, réseau.
 import { icon } from './icons.js';
+import { carteHTML, barre, arc, SEL } from './carte.js';
+import { POS_DEAL, QUARTIERS, QUARTIERS_BIZ, clientsQuartier, monde, LONLAT, FOND_MONDE, france, FOND_FRANCE, VILLES_FR } from '../data/carte.js';
 import { euros, ans } from '../engine/rng.js';
 import { fmtHeure } from '../engine/time.js';
-import { ASSETS, BUSINESS, ROLES, MISSIONS, destsFor, patrimoine, contactsOf, eco, ECO, bizValue, MODELES } from '../engine/economy.js';
+import { ASSETS, BUSINESS, ROLES, MISSIONS, destsFor, patrimoine, contactsOf, eco, ECO, bizValue, MODELES, bilanReseau, SALAIRES, blanchisseurs, offreBlanchiment, EMPLACEMENTS, capLieu, chancePrise, gainEmplacement } from '../engine/economy.js';
 import { SECTEURS, PRIX } from '../engine/sectors.js';
 import { lienNom } from '../engine/core.js';
 import { relActions, impot, legalIncome } from '../engine/flow.js';
@@ -57,7 +59,7 @@ export function phoneHTML(S, o) {
   } else if (app === 'banque') {
     const p = patrimoine(S);
     body = back('Banque') + `<div class="ph-pad"><div class="ph-card"><small>${S.age < 18 ? 'Argent de poche' : 'Compte courant'}</small><b>${euros(S.money)}</b></div>
-      <dl class="kv"><dt>Biens et entreprises</dt><dd>${euros(p)}</dd><dt>Patrimoine total</dt><dd>${euros(p + S.money)}</dd><dt>Argent à blanchir</dt><dd style="color:${S.sale > 0 ? 'var(--warn)' : 'inherit'}">${euros(S.sale)}</dd><dt>Casino (gagné / perdu)</dt><dd>${euros(S.casino.gagne)} / ${euros(S.casino.perdu)}</dd></dl>
+      <dl class="kv"><dt>Biens et entreprises</dt><dd>${euros(p)}</dd><dt>Patrimoine total</dt><dd>${euros(p + S.money + S.sale)}</dd><dt>Liquide à blanchir</dt><dd style="color:${S.sale > 0 ? 'var(--warn)' : 'inherit'}">${euros(S.sale)}</dd><dt>Casino (gagné / perdu)</dt><dd>${euros(S.casino.gagne)} / ${euros(S.casino.perdu)}</dd></dl>
       <p class="ph-sec">Dernières opérations</p><div class="ph-ops">${S.log.filter((l) => /€/.test(l.txt)).slice(-8).reverse().map((l) => `<div><span>${esc(l.txt)}</span><small>${ans(l.age)}</small></div>`).join('')}</div></div>` + banqueAppHTML(S);
   } else if (app === 'immo') {
     body = back('Immo') + immoHTML(S);
@@ -96,7 +98,7 @@ export function bizCard(b, compact) {
     ${S.decisions(b).map((d) => d.choix ? `<div class="sx-row"><small>${d.nom}</small><div class="chips">${d.choix.map(([k, t]) => chip(`sx:${d.id}:${k}`, t, d.val === k)).join('')}</div></div>` : `<div class="chips">${chip(`sx:${d.id}`, `${d.nom}${d.cout ? ` (${euros(d.cout)})` : ''}`, false, d.off || d.aide)}</div>`).join('')}`;
   const modele = compact || !B.startup ? '' : `<div class="lbl" style="margin:10px 0 4px">Modèle de revenus</div><div class="chips">${Object.entries(MODELES).map(([k, M]) => chip(`modele:${k}`, M.nom, (b.modele || 'freemium') === k)).join('')}</div>`;
   const acts = compact ? '' : `<div class="chips">${[['investir', `Agrandir (${euros(Math.round(B.prix * 0.6 * b.niveau))})`], ['marketing', `Marketing (${euros(8000 * b.niveau)})`], ...(B.lav ? [['blanchir', 'Blanchir']] : []), ...(B.startup ? [['lever', 'Lever des fonds'], ['pc', 'Ouvrir le PC']] : []), ['vendre', `Vendre (~${euros(bizValue(b))})`]].map(([a, t]) => `<button class="chip" data-a="${a === 'pc' ? 'pc' : 'biz'}" data-v="${b.uid}" data-x="${a}">${t}</button>`).join('')}</div>`;
-  return `<div class="biz"><div class="biz-h"><b>${esc(b.nom)}</b><small>${B.nom} · niv. ${b.niveau} · ${b.annees} an${b.annees > 1 ? 's' : ''}</small></div>${stats}${hist.length > 1 ? `<div class="lbl" style="margin:8px 0 4px">${B.startup ? 'Croissance des utilisateurs' : 'Bénéfice par année'}</div>${spark(hist, B.startup ? '#7cc7b4' : '#f0b649')}` : ''}${secteur}${modele}${acts}</div>`;
+  return `<div class="biz"><div class="biz-h"><b>${esc(b.nom)}</b><small>${B.nom}${b.quartier && QUARTIERS[b.quartier] ? ` · ${QUARTIERS[b.quartier].nom}` : ''} · niv. ${b.niveau} · ${b.annees} an${b.annees > 1 ? 's' : ''}</small></div>${stats}${hist.length > 1 ? `<div class="lbl" style="margin:8px 0 4px">${B.startup ? 'Croissance des utilisateurs' : 'Bénéfice par année'}</div>${spark(hist, B.startup ? '#7cc7b4' : '#f0b649')}` : ''}${secteur}${modele}${acts}</div>`;
 }
 
 export function pcHTML(S, uid) {
@@ -139,16 +141,21 @@ export function casinoHTML(S, o) {
 export function travelHTML(S, mode) {
   const cav = mode === 'cavale';
   const faux = contactsOf(S, 'faussaire').length > 0;
-  const list = destsFor(S).filter((d) => !(cav && d.id === 'bruxelles' && false));
+  const depart = monde(...LONLAT.paris);
+  const items = destsFor(S).map((d) => {
+    const prix = cav ? d.prix * 4 + 5000 : d.prix;
+    const safe = Math.round((1 - d.secu) * 100);
+    const ton = cav ? (safe > 80 ? 'calme' : safe > 55 ? 'tendu' : 'chaud') : prix < 1000 ? 'calme' : prix < 3000 ? 'tendu' : 'chaud';
+    return { ...monde(...(LONLAT[d.id] || LONLAT[d.pays] || [10, 35])), id: d.id, nom: d.ville, d, prix, safe, ton, taille: cav ? safe / 100 : Math.min(1, prix / 4800), pulse: cav && safe >= 90, sous: `${d.pays} · ${cav ? `${safe} % à l’abri` : d.vibe} · ${euros(prix)}` };
+  });
+  const fiche = (i) => {
+    const ok = S.money >= i.prix;
+    return `<h4>${esc(i.nom)}</h4><p>${esc(i.d.pays)} · ${esc(i.d.vibe)}</p>${cav ? barre('Sécurité', i.safe, i.ton) : barre('Budget', (i.prix / 4800) * 100, i.ton)}
+      <button class="btn primary ${ok ? '' : 'off'}" data-a="${cav ? 'flee' : 'travel'}" data-v="${i.id}" ${ok ? '' : 'disabled'}>${cav ? 'Fuir' : 'Partir'} à ${esc(i.nom)} · ${euros(i.prix)}</button>${ok ? '' : `<p style="margin:6px 0 0">Il te manque ${euros(i.prix - S.money)}.</p>`}`;
+  };
+  const leg = cav ? '<span class="leg"><span><i style="background:var(--good)"></i>à l’abri</span><span><i style="background:var(--warn)"></i>risqué</span><span><i style="background:#c8452a"></i>extradition</span></span>' : '<span class="leg"><span><i style="background:var(--good)"></i>petit budget</span><span><i style="background:var(--warn)"></i>moyen</span><span><i style="background:#c8452a"></i>luxe</span></span>';
   return `<div class="travel glass"><div class="sheet-h"><div><h2>${cav ? 'Fuir à l’étranger' : 'Voyager'}</h2><div class="sub">${cav ? (faux ? 'Ton faussaire te prépare un passeport.' : 'Sans faussaire, 25 % de risque d’être arrêté à l’aéroport.') : `Solde : ${euros(S.money)}`}</div></div><button class="close" data-a="overlay" aria-label="Fermer">${icon('x', 18)}</button></div>
-    <div class="sheet-b"><div class="dests">${list.map((d) => {
-      const prix = cav ? d.prix * 4 + 5000 : d.prix;
-      const ok = S.money >= prix;
-      const safe = Math.round((1 - d.secu) * 100);
-      return `<button class="dest ${ok ? '' : 'off'}" data-a="${cav ? 'flee' : 'travel'}" data-v="${d.id}" ${ok ? '' : 'disabled'}><span class="dest-scene sc-${d.scene}"></span><span class="dest-b"><b>${esc(d.ville)}</b><small>${esc(d.pays)} · ${esc(d.vibe)}</small>
-        ${cav ? `<span class="bar-s"><span class="t">Sécurité<span>${safe} %</span></span><span class="tr"><i style="width:${safe}%;background:${safe > 80 ? 'var(--good)' : safe > 55 ? 'var(--warn)' : 'var(--bad)'}"></i></span></span>` : ''}
-        <em>${euros(prix)}</em></span></button>`;
-    }).join('')}</div></div></div>`;
+    <div class="sheet-b">${carteHTML({ ctx: cav ? 'cavale' : 'voyage', titre: cav ? 'Où disparaître ?' : 'Départ de Paris', items, fiche, legende: leg, fond: FOND_MONDE, vb: [400, 214], echelle: 0.75, trace: (i) => arc(depart, i) })}</div></div>`;
 }
 
 // ---------- Onglet Biens ----------
@@ -180,40 +187,102 @@ export function biensHTML(S, housingBlock) {
   }).join('');
   const shop = Object.entries(ASSETS).filter(([id]) => !DEPUIS.bien?.[id] || anneeDe(S) >= DEPUIS.bien[id]).map(([id, a]) => { const cred = a.car || a.loc; return `<div class="li ${S.money >= a.prix || cred ? '' : 'off'}"><div class="grow"><b>${a.nom}</b><small>${a.cat} · tendance ${a.tend >= 0 ? '▲' : '▼'} ${pct(a.tend)}/an${a.loc ? ` · loyer ${euros(a.loc)}/an` : ''}${a.vol > 0.2 ? ' · très volatil' : ''}</small></div><button class="btn sm ${S.money >= a.prix ? '' : 'off'}" data-a="buyasset" data-v="${id}">${euros(a.prix)}</button>${cred ? `<button class="btn sm" data-a="credit" data-v="bien:${id}">À crédit</button>` : ''}</div>`; }).join('');
   const biz = S.business.map((b) => bizCard(b)).join('');
-  const open = Object.entries(BUSINESS).map(([id, B]) => `<div class="li"><div class="grow"><b>${B.nom}</b><small>${B.desc}${B.lav ? ` · blanchit ${euros(B.lav)}/an` : ''}</small></div><button class="btn sm ${S.money >= B.prix ? '' : 'off'}" data-a="openbiz" data-v="${id}">${euros(B.prix)}</button><button class="btn sm" data-a="credit" data-v="biz:${id}">À crédit</button></div>`).join('');
-  const villes = ['Paris', 'Marseille', 'Lyon', 'Nice', 'Bordeaux', 'Lille', 'Toulouse', 'Montpellier', 'Nantes', 'Strasbourg'].filter((v) => v !== S.id.ville);
-  return `<div class="ph-card wide"><small>Patrimoine total</small><b>${euros(p + S.money)}</b><span>Compte ${euros(S.money)} · biens et business ${euros(p)}${S.sale ? ` · à blanchir ${euros(S.sale)}` : ''}</span></div>
+  const open = Object.entries(BUSINESS).map(([id, B]) => `<div class="li"><div class="grow"><b>${B.nom}</b><small>${B.desc}${B.lav ? ` · blanchit ${euros(B.lav)}/an` : ''}</small></div><button class="btn sm ${S.money >= B.prix ? '' : 'off'}" data-a="carte" data-v="biztype:${id}">Choisir le quartier · ${euros(B.prix)}</button><button class="btn sm" data-a="credit" data-v="biz:${id}">À crédit</button></div>`).join('');
+  return `<div class="ph-card wide"><small>Patrimoine total</small><b>${euros(p + S.money + S.sale)}</b><span>Compte ${euros(S.money)} · biens et business ${euros(p)}${S.sale ? ` · liquide à blanchir ${euros(S.sale)}` : ''}</span></div>
     ${ecoBlock(S)}
     <div class="sec"><h3>Mes biens</h3><div class="list">${own || '<div class="note">Aucun bien pour l’instant.</div>'}</div></div>
     <div class="sec"><h3>Mes entreprises</h3>${biz || '<div class="note">Aucune entreprise. Un restaurant ou un snack permet aussi de blanchir l’argent sale.</div>'}</div>
-    <div class="sec"><h3>Ouvrir un business</h3><div class="list">${open}</div></div>
+    <div class="sec"><h3>Ouvrir un business</h3>${quartierBizHTML(S)}<div class="list">${open}</div></div>
     <div class="sec"><h3>Acheter (voitures, immobilier locatif, bijoux, art)</h3><div class="list">${shop}</div></div>
     <div class="sec"><h3>Sécurité</h3><div class="li"><div class="grow"><b>Gardes du corps : ${S.securite}</b><small>42 000 € par an et par garde · protège des menaces et cambriolages</small></div><button class="btn sm" data-a="guard" data-v="1">Engager</button>${S.securite ? '<button class="btn sm" data-a="guard" data-v="-1">Renvoyer</button>' : ''}</div></div>
-    <div class="sec"><h3>Changer de ville</h3><p class="hint" style="margin-bottom:8px">Nouveau départ, nouvelles rencontres. 3 000 € de déménagement.</p><div class="chips">${villes.map((v) => `<button class="chip" data-a="city" data-v="${v}">${v}</button>`).join('')}</div></div>
+    <div class="sec"><h3>Changer de ville</h3><p class="hint" style="margin-bottom:8px">Nouveau départ, nouvelles rencontres. 3 000 € de déménagement.</p>${villesHTML(S)}</div>
     ${housingBlock}`;
 }
 
 // ---------- Réseau ----------
+const jauge = (nom, v, c) => `<div class="bar-s"><div class="t">${nom}<span>${v}</span></div><div class="tr"><i style="width:${v}%;background:${c}"></i></div></div>`;
 export function reseauStats(S) {
   const n = S.reseau;
-  const f = S.relations.find((r) => r.id === n.fournisseur && r.vivant);
-  return `<div class="job-card"><span class="lbl" style="margin:0">Ton réseau</span><dl class="kv"><dt>Points de deal</dt><dd>${n.points}</dd><dt>Guetteurs / vendeurs</dt><dd>${n.guetteurs} / ${n.vendeurs}</dd><dt>Fournisseur</dt><dd>${f ? `${esc(f.prenom)} (×${f.tarif})` : '<span style="color:var(--bad)">Aucun</span>'}</dd><dt>Dernière année</dt><dd>${n.hist.length ? euros(n.hist.at(-1).net) : '—'}</dd></dl>
-    <div class="bar-s"><div class="t">Chaleur (attention de la police)<span>${n.chaleur}</span></div><div class="tr"><i style="width:${n.chaleur}%;background:${n.chaleur > 60 ? 'var(--bad)' : 'var(--warn)'}"></i></div></div>${n.hist.length > 1 ? spark(n.hist.map((h) => h.net), '#ee6c4d') : ''}</div>`;
+  const b = bilanReseau(S);
+  const f = b.fournisseur;
+  const d = n.dernier;
+  const cap = b.lieux.reduce((t, e) => t + capLieu(e), 0);
+  return `<div class="job-card"><span class="lbl" style="margin:0">Ton réseau</span><dl class="kv"><dt>Guetteurs / vendeurs</dt><dd>${n.guetteurs} / ${n.vendeurs} (tes points en font vivre ${cap})</dd><dt>Fournisseur</dt><dd>${f ? `${esc(f.prenom)} (qualité ×${f.qualite}, tarif ×${f.tarif})` : '<span style="color:var(--bad)">Aucun</span>'}</dd><dt>Dernière année</dt><dd>${n.hist.length ? euros(n.hist.at(-1).net) : '—'}${d ? `<small style="display:block;opacity:.7">ventes ${euros(d.vente)} · fournisseur −${euros(d.achat)} · salaires −${euros(d.salaires)}</small>` : ''}</dd><dt>Prévu l’an prochain</dt><dd style="color:${b.net >= 0 ? 'var(--good)' : 'var(--bad)'}">${euros(b.net)} en liquide</dd></dl>
+    ${!f ? '<p class="hint">Sans fournisseur, tes vendeurs n’ont presque rien à vendre : trouve-en un ci-dessous.</p>' : ''}${b.inutiles > 0 ? `<p class="hint">${b.inutiles} vendeur${b.inutiles > 1 ? 's' : ''} sans place : ouvre un nouveau point ou réduis l’équipe.</p>` : ''}${b.sansGuetteur > 0 ? `<p class="hint">${b.sansGuetteur} vendeur${b.sansGuetteur > 1 ? 's' : ''} sans guetteur : il en faut un pour deux vendeurs, sinon ils vendent 40 % de moins. Les guetteurs en plus freinent aussi la police.</p>` : ''}
+    ${jauge(`Chaleur (police) · ${b.chaleur > 0 ? `+${b.chaleur}` : b.chaleur} par an`, n.chaleur, n.chaleur > 60 ? 'var(--bad)' : 'var(--warn)')}${jauge(`Tension avec les rivaux · ${b.tension > 0 ? `+${b.tension}` : b.tension} par an`, n.tension ?? 20, (n.tension ?? 20) > 60 ? 'var(--bad)' : 'var(--warn)')}${n.hist.length > 1 ? spark(n.hist.map((h) => h.net), '#ee6c4d') : ''}</div>`;
+}
+// Quartier d'une nouvelle entreprise (v1.9.2) : même carte que le territoire, autres règles
+function quartierBizHTML(S) {
+  const type = SEL.biztype;
+  const B = type && Object.hasOwn(BUSINESS, type) ? BUSINESS[type] : null;
+  if (!B) return '';
+  const items = QUARTIERS_BIZ.map((q) => {
+    const c = clientsQuartier(type, q.id);
+    return { ...QUARTIERS[q.id], id: q.id, nom: QUARTIERS[q.id].nom, q, c, taille: Math.min(1, (c - 0.5) / 1.1), ton: q.loyer >= 1.4 ? 'chaud' : q.loyer >= 0.9 ? 'tendu' : 'calme', pulse: (q.affinite[type] || 1) >= 1.25, sous: `Clientèle ×${c.toFixed(2).replace('.', ',')} · loyer ×${String(q.loyer).replace('.', ',')}` };
+  });
+  const fiche = (i) => {
+    const aff = i.q.affinite[type];
+    return `<h4>${esc(i.nom)}</h4><p>${esc(i.q.desc)}${aff ? ` <b style="color:var(--good)">Idéal pour ce métier : +${Math.round((aff - 1) * 100)} % de clients.</b>` : ''}</p>${barre('Clientèle', (i.c / 1.7) * 100, 'neutre')}${barre('Loyer', (i.q.loyer / 1.8) * 100, i.ton)}
+      <button class="btn primary ${S.money >= B.prix ? '' : 'off'}" data-a="openbiz" data-v="${type}" data-x="${i.id}">Ouvrir ${esc(B.nom.toLowerCase())} ici · ${euros(B.prix)}</button><button class="btn" style="margin-top:6px" data-a="carte" data-v="biztype:">Annuler</button>`;
+  };
+  const leg = '<span class="leg"><span><i style="background:var(--good)"></i>loyer bas</span><span><i style="background:var(--warn)"></i>moyen</span><span><i style="background:#c8452a"></i>cher</span></span>';
+  return carteHTML({ ctx: 'bizq', titre: `Où ouvrir : ${B.nom.toLowerCase()} ?`, items, fiche, legende: leg });
+}
+// Déménagement (v1.9.2) : carte de France
+function villesHTML(S) {
+  const ici = france(...(VILLES_FR[S.id.ville]?.ll || VILLES_FR.Paris.ll));
+  const items = Object.entries(VILLES_FR).map(([nom, v]) => ({ ...france(...v.ll), id: nom, nom, v, etiq: v.etiq, mien: nom === S.id.ville, tag: 'Tu vis ici', ton: 'neutre', taille: 0.45, sous: v.desc }));
+  const fiche = (i) => `<h4>${esc(i.nom)}</h4><p>${esc(i.v.desc)}</p>${i.mien ? '<p style="margin:0">C’est ta ville.</p>' : `<button class="btn primary ${S.money >= 3000 ? '' : 'off'}" data-a="city" data-v="${esc(i.nom)}">Déménager à ${esc(i.nom)} · 3 000 €</button>`}`;
+  return carteHTML({ ctx: 'ville', titre: 'Où refaire ta vie ?', items, fiche, fond: FOND_FRANCE, vb: [300, 320], etiquettes: true, trace: (i) => (i.mien ? '' : arc(ici, i)) });
+}
+const tonConv = (c) => (c >= 70 ? 'chaud' : c >= 40 ? 'tendu' : 'calme');
+function pointsHTML(S) {
+  const b = bilanReseau(S);
+  const a = new Set(b.lieux.map((e) => e.id));
+  const items = EMPLACEMENTS.map((e) => {
+    const mien = a.has(e.id);
+    return { ...POS_DEAL[e.id], id: e.id, nom: e.nom, e, mien, taille: e.attr / 100, ton: tonConv(e.conv), pulse: e.conv >= 75 && !mien, sous: mien ? `${b.parLieu[e.id]} / ${capLieu(e)} vendeurs · à toi` : `Attractivité ${e.attr} · convoitise ${e.conv} · ${euros(e.prise)}` };
+  });
+  const fiche = (i) => {
+    const e = i.e, ch = Math.round(chancePrise(S, e) * 100);
+    return `<h4>${esc(e.nom)}</h4><p>${esc(e.desc)}</p>${barre('Attractivité', e.attr, 'neutre')}${barre('Convoitise', e.conv, tonConv(e.conv))}${barre('Police', Math.round((e.police / 16) * 100), e.police >= 12 ? 'chaud' : e.police >= 8 ? 'tendu' : 'calme')}
+      <div class="kv2"><span>Fait vivre <b>${capLieu(e)} vendeurs</b></span><span>Au complet : <b>≈ ${euros(gainEmplacement(S, e))}/an</b></span>${i.mien ? `<span>Tes vendeurs ici : <b>${b.parLieu[e.id]}</b></span>` : `<span>Prise : <b>${euros(e.prise)}</b> · <b>${ch} %</b> de réussite</span>`}</div>
+      ${i.mien ? `<button class="btn" data-a="net" data-v="quitter" data-x="${e.id}">Abandonner ce point</button>` : `<button class="btn primary" data-a="net" data-v="ouvrir" data-x="${e.id}">S’installer · ${euros(e.prise)} · 1 énergie</button>`}`;
+  };
+  const leg = '<span class="leg"><span><i style="background:var(--good)"></i>calme</span><span><i style="background:var(--warn)"></i>disputé</span><span><i style="background:#c8452a"></i>zone de guerre</span></span>';
+  return `<div class="lbl" style="margin-top:14px">Ton territoire</div><p class="hint" style="margin-top:0">Plus un emplacement attire de clients, plus il rapporte… et plus les équipes rivales le veulent. Raté, tu perds la moitié de la mise.</p>${carteHTML({ ctx: 'deal', titre: 'Points de deal de la ville', items, fiche, legende: leg })}`;
+}
+// Blanchir son liquide : ses entreprises, ses contacts, ses proches (v1.9.2)
+function blanchimentHTML(S) {
+  if (S.sale <= 0 || S.age < 18) return '';
+  const biz = (S.business || []).filter((b) => BUSINESS[b.type].lav).map((b) => {
+    const reste = Math.max(0, BUSINESS[b.type].lav * b.niveau - b.lave);
+    return `<div class="li"><div class="grow"><b>${esc(b.nom)}</b><small>Ton entreprise · sans commission · reste ${euros(reste)} cette année</small></div><button class="btn sm ${reste ? '' : 'off'}" data-a="biz" data-v="${b.uid}" data-x="blanchir" ${reste ? '' : 'disabled'}>Blanchir</button></div>`;
+  });
+  const gens = blanchisseurs(S).map((r) => {
+    const o = offreBlanchiment(S, r);
+    const qui = o.type === 'proche' ? `${lienNom(r)} · peut refuser` : ROLES[r.role].nom;
+    const ok = o.reste > 0 && !o.refus;
+    return `<div class="li"><div class="grow"><b>${esc(r.prenom)} ${esc(r.nom)}</b><small>${qui} · commission ${Math.round(o.com * 100)} % · ${o.refus ? 'a refusé cette année' : `reste ${euros(o.reste)}`}</small></div><button class="btn sm ${ok ? '' : 'off'}" data-a="lav" data-v="${r.id}" ${ok ? '' : 'disabled'}>${o.type === 'proche' ? 'Demander' : 'Confier'}</button></div>`;
+  });
+  return `<div class="sec"><h3>Blanchir ton liquide</h3><p class="hint" style="margin-top:0">${euros(S.sale)} en liquide, hors de ton compte. Blanchi, il arrive sur ton compte et sert à acheter un logement, une voiture ou une entreprise. En cas d’arrestation, tout le liquide est saisi.</p>
+    <div class="list">${[...biz, ...gens].join('') || '<div class="note">Personne pour l’instant. Ouvre un restaurant, un garage ou une boutique (onglet Biens), trouve un blanchisseur, ou demande à un proche qui a un métier et qui t’apprécie (relation 60 et plus).</div>'}</div>
+    <div class="chips" style="margin-top:10px"><button class="chip" data-a="net" data-v="chercher" data-x="blanchisseur">Trouver un blanchisseur (1 énergie)</button>${S.stats.crime >= 50 || S.stats.reputation >= 50 ? '<button class="chip" data-a="net" data-v="chercher" data-x="banquier">Trouver un banquier offshore (1 énergie)</button>' : ''}</div></div>`;
 }
 export function crimeHubHTML(S) {
   const c = S.carriere && ['reseau', 'escroc'].includes(S.carriere.id) ? S.carriere : null;
   const rang = S.reseau ? 'Patron de ton réseau' : c ? (S.carriere.id === 'reseau' ? ['Guetteur', 'Charbonneur', 'Gérant de point', 'Semi-grossiste', 'Baron'] : ['Arnaqueur', 'Escroc', 'Fraudeur'])[c.niveau] : 'Indépendant';
   const next = c && !S.reseau && c.niveau < 2 ? `Réputation ${30 + c.niveau * 15} pour monter en grade (tu as ${S.stats.reputation}).` : '';
-  return `<div class="hub"><div class="hub-h"><div><span class="lbl" style="margin:0">Mon business illégal</span><b>${rang}</b></div><span class="hub-sale" title="Argent sale à blanchir">${icon('cash', 15)} ${euros(S.sale)} sale</span></div>
+  return `<div class="hub"><div class="hub-h"><div><span class="lbl" style="margin:0">Mon business illégal</span><b>${rang}</b></div><span class="hub-sale" title="Argent sale en liquide, hors de ton compte">${icon('cash', 15)} ${euros(S.sale)} en liquide</span></div>
     <div class="hub-grid"><div><small>Recherché</small><b>${S.justice.recherche}/5</b></div><div><small>Réputation de rue</small><b>${S.stats.reputation}</b></div><div><small>Savoir-faire</small><b>${S.stats.crime}</b></div></div>
-    ${next ? `<p class="hint">${next}</p>` : ''}${S.sale > 0 ? '<p class="hint">Blanchis ton argent sale avec un business (onglet Biens) pour éviter le fisc.</p>' : ''}</div>${reseauHTML(S)}`;
+    ${next ? `<p class="hint">${next}</p>` : ''}</div>${reseauHTML(S)}${blanchimentHTML(S)}`;
 }
 
 export function reseauHTML(S) {
   if (!S.reseau) return '';
   const fours = contactsOf(S, 'fournisseur');
-  return `<div class="sec"><h3>Gérer ton réseau</h3>${reseauStats(S)}
-    <div class="lbl" style="margin-top:12px">Choisir un fournisseur (dans tes contacts)</div><div class="list">${fours.map((c) => `<div class="li"><div class="grow"><b>${esc(c.prenom)} ${esc(c.nom)}</b><small>Tarif ×${c.tarif} · qualité ×${c.qualite} · fiabilité ${Math.round(c.fiab * 100)} %</small></div>${S.reseau.fournisseur === c.id ? '<small style="color:var(--good)">Actuel</small>' : `<button class="btn sm" data-a="net" data-v="fournisseur" data-x="${c.id}">Choisir</button>`}</div>`).join('') || '<div class="note">Aucun fournisseur dans tes contacts. Utilise « Chercher un contact ».</div>'}</div>
-    <div class="chips" style="margin-top:10px"><button class="chip" data-a="net" data-v="guetteur">+ Guetteur (9 000 €/an)</button><button class="chip" data-a="net" data-v="vendeur">+ Vendeur (14 000 €/an)</button><button class="chip" data-a="net" data-v="virer">Réduire l’équipe</button><button class="chip" data-a="net" data-v="fermer">Fermer le réseau</button></div>
-    <div class="lbl" style="margin-top:14px">Missions (1 énergie)</div><div class="acts">${MISSIONS.map((m) => `<button class="act crime" data-a="net" data-v="${m.id}"><span class="n">${icon('users', 16)}${m.nom}</span><span class="d">${m.desc}</span><span class="m">${m.cout ? euros(m.cout) : 'Gratuit'} · ${Math.round(m.p * 100)} % de base</span></button>`).join('')}</div></div>`;
+  return `<div class="sec"><h3>Gérer ton réseau</h3>${reseauStats(S)}${pointsHTML(S)}
+    <div class="lbl" style="margin-top:12px">Choisir un fournisseur (dans tes contacts)</div><div class="list">${fours.map((c) => `<div class="li"><div class="grow"><b>${esc(c.prenom)} ${esc(c.nom)}</b><small>Qualité ×${c.qualite} (plus de ventes) · tarif ×${c.tarif} (prix d’achat) · fiabilité ${Math.round(c.fiab * 100)} %</small></div>${S.reseau.fournisseur === c.id ? '<small style="color:var(--good)">Actuel</small>' : `<button class="btn sm" data-a="net" data-v="fournisseur" data-x="${c.id}">Choisir</button>`}</div>`).join('') || '<div class="note">Aucun fournisseur dans tes contacts.</div>'}</div>
+    <div class="chips" style="margin-top:10px"><button class="chip" data-a="net" data-v="chercher" data-x="fournisseur">Trouver un fournisseur (1 énergie)</button><button class="chip" data-a="net" data-v="vendeur">+ Vendeur (${euros(SALAIRES.vendeur)}/an)</button><button class="chip" data-a="net" data-v="guetteur">+ Guetteur (${euros(SALAIRES.guetteur)}/an)</button><button class="chip" data-a="net" data-v="virer">Réduire l’équipe</button><button class="chip" data-a="net" data-v="fermer">Fermer le réseau</button></div>
+    <div class="lbl" style="margin-top:14px">Missions (1 énergie, payées en liquide d’abord)</div><div class="acts">${MISSIONS.map((m) => `<button class="act crime" data-a="net" data-v="${m.id}"><span class="n">${icon('users', 16)}${m.nom}</span><span class="d">${m.desc}</span><span class="m">${m.cout ? euros(m.cout) : 'Gratuit'} · ${Math.round(m.p * 100)} % de base</span></button>`).join('')}</div></div>`;
 }

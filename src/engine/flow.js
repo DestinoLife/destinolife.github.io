@@ -487,10 +487,15 @@ function finances(s, rep) {
   inc += aide;
   // Un ado dépense son argent de poche (sorties, fringues, jeux)
   const ado = s.age < 18 && s.money > 0 ? Math.round(s.money * 0.35) : 0;
-  s.money += inc - dep + poche - tax + sale - ado - train;
+  s.money += inc - dep + poche - tax - ado - train;
+  // Le liquide (argent sale) paie d'abord le train de vie : sorties, fringues, voitures
+  const cash = Math.min(s.sale, train);
+  s.sale -= cash;
+  s.money += cash;
+  rep.liquide = cash;
   rep.revenus = inc + poche + sale;
   rep.depenses = dep + tax + ado + train;
-  if (inc || dep || sale) addLog(s, `Bilan : ${euros(inc + poche)} de revenus${aide ? ` (dont ${euros(aide)} d’aides)` : ''}${sale ? `, ${euros(sale)} d’argent sale` : ''}, ${euros(dep)} de dépenses${tax ? `, ${euros(tax)} d’impôts (${[fz.revenu && `revenu ${euros(fz.revenu)}`, fz.societes && `sociétés ${euros(fz.societes)}`, fz.fonciere && `foncière ${euros(fz.fonciere)}`, fz.fortune && `fortune ${euros(fz.fortune)}`].filter(Boolean).join(', ')})` : ''}.`);
+  if (inc || dep || sale) addLog(s, `Bilan : ${euros(inc + poche)} de revenus${aide ? ` (dont ${euros(aide)} d’aides)` : ''}${sale ? `, ${euros(sale)} d’argent sale en liquide` : ''}, ${euros(dep)} de dépenses${tax ? `, ${euros(tax)} d’impôts (${[fz.revenu && `revenu ${euros(fz.revenu)}`, fz.societes && `sociétés ${euros(fz.societes)}`, fz.fonciere && `foncière ${euros(fz.fonciere)}`, fz.fortune && `fortune ${euros(fz.fortune)}`].filter(Boolean).join(', ')})` : ''}.`);
   if (s.money < -4000 && !s.chezParents && !['rue', 'bidonville', 'pays'].includes(s.logement) && !inPrison(s)) s.queue.unshift('expulsion');
 }
 
