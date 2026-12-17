@@ -153,6 +153,29 @@ function updateWorld() {
 const miniAv = (look, genre, id, age = 30) =>
   look ? `<svg viewBox="-56 -62 112 112" width="38" height="38">${miniAvatarSVG({ look, genre, age }, 'm' + id)}</svg>` : '';
 
+// ---------- « À la une » (v1.9.2) : les nouvelles de l'année et ce qu'elles changent pour toi ----------
+const LIENS_UNE = { biens: 'Voir mes biens', pro: 'Voir ma carrière', act: 'Voir les activités' };
+let uneMinuteur = 0;
+function montrerUne(u) {
+  const box = document.getElementById('une');
+  if (!box || !u?.items?.length) return;
+  clearTimeout(uneMinuteur);
+  const [tete, ...autres] = u.items;
+  const lien = u.items.find((n) => n.pour && n.lien)?.lien;
+  const pour = (n) => (n.pour ? `<p class="une-pour"><b>Pour toi</b>${fr(n.pour)}</p>` : '');
+  box.innerHTML = `<article class="une-carte" role="status" aria-live="polite">
+    <header><span class="une-titre">Le Destino</span><span class="une-date">${u.an} · À la une</span><button class="une-x" data-a="une" aria-label="Fermer">${icon('x', 16)}</button></header>
+    <h3>${esc(tete.txt)}</h3>${pour(tete)}
+    ${autres.map((n) => `<div class="une-autre"><p>${esc(n.txt)}</p>${pour(n)}</div>`).join('')}
+    <footer><button class="btn sm" data-a="phone" data-v="actus">Lire les Actus</button>${lien && LIENS_UNE[lien] ? `<button class="btn sm primary" data-a="tab" data-v="${lien}">${LIENS_UNE[lien]}</button>` : ''}</footer></article>`;
+  box.classList.add('on');
+  uneMinuteur = setTimeout(cacherUne, 12000);
+}
+function cacherUne() {
+  clearTimeout(uneMinuteur);
+  document.getElementById('une')?.classList.remove('on');
+}
+
 // ---------- Utilitaires UI ----------
 function toast(txt, kind = '') {
   if (!txt) return;
@@ -420,7 +443,7 @@ function renderGameShell() {
   app.innerHTML = `<div class="game">
     <div class="stage">${worldHTML('rue', { tod: 'jour', meteo: 'soleil' }, null)}
       <div class="hud-tl glass" id="hudtl"></div><div class="hud-tr" id="hudtr"></div>
-      <div id="sheet"></div><div id="modal"></div><div id="overlay"></div><div class="toasts" id="toasts"></div><div class="pnotifs" id="notifs"></div><div id="death"></div>
+      <div id="sheet"></div><div id="modal"></div><div id="overlay"></div><div class="toasts" id="toasts"></div><div id="une"></div><div class="pnotifs" id="notifs"></div><div id="death"></div>
     </div>
     <nav class="bar">${logo(30)}<div class="dock" id="dock"></div></nav></div>${dev ? '<div id="fps"></div>' : ''}`;
   lastBg = lastAv = '';
@@ -1039,6 +1062,8 @@ function handle0(a, v, el) {
     case 'tipsgo':
       OV = null;
       return updateGame();
+    case 'une':
+      return cacherUne();
     case 'carte': {
       // Choix d'un lieu sur une carte : état d'interface seulement
       const [c, id] = String(v).split(':');
@@ -1056,6 +1081,8 @@ function handle0(a, v, el) {
       const rep = ageUp(S);
       if (rep) UNLOCKS.filter((u) => u.age === S.age).forEach((u) => { if (u.key) (S.newTabs ||= {})[u.key] = 1; toast(`Nouveau · ${u.txt}`, 'good'); });
       if (rep) document.querySelector('.toast.annee')?.remove(); // avancer vite n'empile pas les années
+      if (rep && S.actu?.une?.age === S.age) montrerUne(S.actu.une);
+      else if (rep) cacherUne();
       if (rep) toast(`${ans(S.age)}${rep.revenus || rep.depenses ? ` · ${euros(rep.revenus - rep.depenses)} sur l’année` : ''}${rep.impots ? ` · dont ${euros(rep.impots)} d’impôts` : ''}`, rep.revenus - rep.depenses >= 0 ? 'good annee' : 'err annee');
       return updateGame();
     }
@@ -1378,6 +1405,7 @@ function handle0(a, v, el) {
 app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-a]');
   if (!el || el.disabled) return;
+  if (el.closest('#une')) cacherUne();
   const stop = e.target.closest('[data-stop]');
   if (stop && el.contains(stop)) return;
   // Le téléphone ne se ferme que si on clique franchement à côté (pas dans ses coins arrondis ou juste sous lui)

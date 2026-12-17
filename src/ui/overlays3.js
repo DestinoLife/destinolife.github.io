@@ -96,7 +96,7 @@ export function actusHTML(S, back) {
   const etat = [['Économie', eco(S).nom], P && ['Présidence', `${P.nom} · ${PARTIS[P.parti]?.nom || ''}`], P && politique(S) && ['Impôts et aides', politique(S).court], T && ['À la mode', T.txt.split(/[:.]/)[0]]].filter(Boolean);
   const fil = (A?.news || []).slice(-15).reverse();
   return back('Actus') + `<div class="ph-pad"><p class="ph-sec" style="padding-left:0">En France</p>${etat.map(([k, v]) => `<div class="li"><div class="grow"><b>${esc(k)}</b><small>${esc(v)}</small></div></div>`).join('')}
-    ${fil.map((n) => `<div class="news"><small>${n.an}</small>${esc(n.txt)}</div>`).join('') || '<div class="note">Rien de neuf cette année.</div>'}
+    ${fil.map((n) => `<div class="news"><small>${n.an}</small>${esc(n.txt)}${n.pour ? `<span class="news-pour"><b>Pour toi</b>${esc(n.pour)}</span>` : ''}</div>`).join('') || '<div class="note">Rien de neuf cette année.</div>'}
     <p class="ph-sec" style="padding-left:0">Situation dans le monde</p>${hot.map(([p, v]) => `<div class="li"><div class="grow"><b>${esc(p)}</b><small>${SITUATIONS[v].nom}</small></div><span class="sit sit-${v}"></span></div>`).join('') || '<div class="note">Le monde est calme… pour l’instant.</div>'}
     <p class="ph-sec" style="padding-left:0">Nouvelles du monde</p>${m.news.slice().reverse().map((n) => `<div class="news"><small>${ans(n.age)}</small>${esc(n.txt)}</div>`).join('') || '<div class="note">Aucune actu.</div>'}</div>`;
 }

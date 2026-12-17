@@ -457,7 +457,8 @@ export function blanchirAvec(s, rid) {
   s.money += net;
   r.lave = { age: s.age, m: (r.lave?.age === s.age ? r.lave.m : 0) + m };
   s.flags.compta_creative = true;
-  if (chance(BLANCHIMENT[o.type].risque + (s.justice.recherche || 0) * 0.02)) {
+  // Traque du fisc (actualité) : risque ×1,6 pendant deux ans
+  if (chance((BLANCHIMENT[o.type].risque + (s.justice.recherche || 0) * 0.02) * (s.actu?.fisc >= anneeDe(s) ? 1.6 : 1))) {
     if (o.type === 'proche') r.rel = clamp(r.rel - 25);
     apply(s, { arrest: { motif: 'Blanchiment d’argent', peine: [1, 4] } });
     return { r: o.type === 'proche' ? `Tracfin remonte les virements jusqu’à ${r.prenom}. Vous êtes convoqués tous les deux.` : `Le circuit de ${r.prenom} était surveillé. La police t’attendait.`, err: true };

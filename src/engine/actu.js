@@ -6,6 +6,71 @@ import { anneeDe } from './epoque.js';
 import { soupcons, repPro, repPublic } from './fame.js';
 import { ANNEE_ACTUELLE, HISTOIRE } from '../data/epoques.js';
 import { PARTIS, CAPS, POLITIQUES, CANDIDATS, COMPETITIONS, TECHS, TENDANCES, SCANDALES } from '../data/actu.js';
+import { BUSINESS, ASSETS } from '../data/world.js';
+import { CAREERS } from '../data/careers.js';
+
+// v1.9.2 · « À la une » : chaque nouvelle dit ce qu'elle change pour toi (pour) et où agir (lien = onglet)
+const POUR_ECO = {
+  boom: 'Tout monte : bourse, ventes, embauches. Les booms finissent souvent en krach.',
+  croissance: 'Bon moment pour demander une augmentation, ouvrir une entreprise ou lever des fonds.',
+  recession: 'Les embauches ralentissent, tes entreprises vendent moins et la bourse baisse.',
+  krach: 'La bourse s’effondre : tes placements fondent et les entreprises souffrent.',
+};
+const eur = (v) => `${Math.round(v).toLocaleString('fr-FR')} €`;
+const biensDe = (s, cat) => (s.biens || []).filter((b) => ASSETS[b.id]?.cat === cat);
+const salarie = (s) => !!s.carriere && CAREERS[s.carriere.id]?.cat === 'classique';
+// v1.9.2 · Lois et faits de société : chaque nouvelle a un effet réel sur ta vie (fx renvoie le « pour toi »)
+const LOIS = [
+  { id: 'plan_stups', txt: 'Plan national contre le trafic de drogue : la police double ses patrouilles dans les quartiers.', lien: 'crime',
+    poids: (s) => (s.reseau ? 4 : 1),
+    fx: (s) => {
+      if (s.reseau) { s.reseau.chaleur = clamp(s.reseau.chaleur + 15); return 'Ton réseau chauffe : +15 de chaleur. Des guetteurs en plus t’aideront.'; }
+      return s.stats.crime >= 30 ? 'Les policiers sont partout : fais profil bas un moment.' : '';
+    } },
+  { id: 'fisc', txt: 'Le fisc lance une grande traque à l’argent sale : contrôles bancaires renforcés pendant deux ans.', lien: 'crime',
+    poids: (s) => (s.sale > 0 ? 4 : 1),
+    fx: (s, an) => { s.actu.fisc = an + 2; return s.sale > 0 || s.reseau ? 'Blanchir ton liquide devient plus risqué pendant deux ans.' : ''; } },
+  { id: 'immo_haut', txt: 'L’immobilier s’envole : les prix des logements grimpent de 12 % en un an.', lien: 'biens',
+    poids: (s) => (biensDe(s, 'Immobilier').length ? 3 : 1),
+    fx: (s) => {
+      let g = 0;
+      for (const b of biensDe(s, 'Immobilier')) { const v = Math.round(b.valeur * 0.12); b.valeur += v; g += v; }
+      return g ? `Tes biens immobiliers prennent ${eur(g)}.` : '';
+    } },
+  { id: 'immo_bas', txt: 'Le marché immobilier se retourne : les prix des logements baissent de 10 %.', lien: 'biens',
+    poids: (s) => (biensDe(s, 'Immobilier').length ? 2 : 0.5),
+    fx: (s) => {
+      let p = 0;
+      for (const b of biensDe(s, 'Immobilier')) { const v = Math.round(b.valeur * 0.1); b.valeur -= v; p += v; }
+      return p ? `Tes biens immobiliers perdent ${eur(p)}.` : '';
+    } },
+  { id: 'smic', txt: 'Le SMIC augmente de 6 % au 1er janvier.', lien: 'pro',
+    poids: (s) => (salarie(s) || s.business?.length ? 3 : 1),
+    fx: (s) => {
+      const out = [];
+      if (salarie(s) && !(s.justice?.prison > 0)) { s.money += 900; out.push('Ta paie augmente : 900 € de plus cette année.'); }
+      if (s.business?.length) { const c = 1500 * s.business.length; s.money -= c; out.push(`Tes salariés coûtent plus cher : ${eur(c)} de plus cette année.`); }
+      return out.join(' ');
+    } },
+  { id: 'essence', txt: 'Le prix de l’essence explose : le plein coûte un tiers de plus.', lien: 'biens',
+    poids: (s) => (biensDe(s, 'Voiture').length ? 2 : 0.5),
+    fx: (s) => { const n = biensDe(s, 'Voiture').length; if (!n) return ''; s.money -= 400 * n; return `Rouler te coûte ${eur(400 * n)} de plus cette année.`; } },
+  { id: 'canicule', txt: 'Canicule historique : 45 °C dans le Sud, les hôpitaux débordent.',
+    poids: (s) => (s.age >= 70 ? 3 : 1),
+    fx: (s) => { if (s.age < 70) return ''; s.stats.sante = clamp(s.stats.sante - 6); return 'À ton âge, la chaleur t’épuise : santé −6.'; } },
+];
+function loi(s, an) {
+  if (an <= ANNEE_ACTUELLE || !chance(0.4)) return null;
+  s.actu.lois ??= {};
+  const ok = LOIS.filter((l) => !(an - (s.actu.lois[l.id] ?? -99) < 8) && l.poids(s) > 0);
+  if (!ok.length) return null;
+  let r = (rnd(0, 1000) / 1000) * ok.reduce((t, l) => t + l.poids(s), 0);
+  let L = ok[ok.length - 1];
+  for (const l of ok) { if ((r -= l.poids(s)) <= 0) { L = l; break; } }
+  let pour = '';
+  return { k: 'loi', txt: L.txt, lien: L.lien, fx: () => { s.actu.lois[L.id] = an; pour = L.fx(s, an); }, pour: () => pour };
+}
+const metiers = (ids) => ids.map((id) => CAREERS[id]?.nom.toLowerCase()).filter(Boolean).join(', ');
 
 const MAX_PAR_AN = 2;
 
@@ -25,10 +90,12 @@ function marquer(s, an, txt) {
 
 /** Ajoute une nouvelle au fil (app Actus) et au journal. */
 export function nouvelle(s, an, txt, k = 'monde') {
-  s.actu.news.push({ an, age: s.age, txt, k });
+  const n = { an, age: s.age, txt, k };
+  s.actu.news.push(n);
   if (s.actu.news.length > 40) s.actu.news.splice(0, s.actu.news.length - 40);
   if (k === 'tech' || (k === 'sport' && /remporte|moisson/.test(txt))) marquer(s, an, txt);
   if (s.age >= 6) addLog(s, `📰 ${an} · ${txt}`);
+  return n;
 }
 
 const auPouvoir = (s) => ['pays', 'regime'].includes(s.pouvoir?.type);
@@ -75,6 +142,7 @@ function presidentielle(s, an) {
   return {
     k: 'politique', txt: `Présidentielle : ${nom} (${PARTIS[parti].nom}) ${reelu ? 'est réélu' : 'l’emporte'}${g === 'f' ? (reelu ? 'e' : '') : ''} avec ${rnd(51, 58)} % des voix. ${CAPS[PARTIS[parti].cap]}`,
     fx: () => { s.actu.pres = { nom, parti, g, depuis: reelu ? sortant.depuis : an }; if (s.age >= 18) addLog(s, `Pour toi : ${POLITIQUES[PARTIS[parti].cap].court.toLowerCase()}.`); },
+    pour: () => (s.age >= 18 ? `${POLITIQUES[PARTIS[parti].cap].court}.` : ''), lien: 'biens',
   };
 }
 
@@ -87,6 +155,7 @@ function competition(s, an) {
   if (id === 'jo' && olympien(s)) return { k: 'sport', perso: 1, txt: 'Les Jeux olympiques commencent. Tu fais partie de la délégation française.', fx: () => { s.queue.push('actu_jo'); } };
   if (r < C.victoire) {
     return {
+      lien: 'act', pour: () => (ferveurDe(s) ? 'Le sport est à la mode : en faire rend plus heureux et fait rencontrer du monde.' : ''),
       k: 'sport', txt: id === 'jo' ? `La France termine dans le trio de tête des ${C.nom.replace('les ', '')} : une moisson historique de médailles d’or. Le sport amateur explose.` : `La France remporte ${C.nom} ! Le pays entier descend dans la rue.`,
       fx: () => {
         s.actu.ferveur = { sport: C.ferveur, jusqua: an + 2 };
@@ -104,7 +173,13 @@ function technologie(s, an) {
   const T = TECHS.find((t) => !s.actu.tech.includes(t.id));
   if (!T) return null;
   return {
-    k: 'tech', txt: T.txt,
+    k: 'tech', txt: T.txt, lien: 'pro',
+    pour: () => {
+      if (s.actu.menace === T.id && s.queue.includes('actu_menace')) return 'Ton métier est menacé : une décision t’attend.';
+      if (s.actu.opportunite === T.id && s.queue.includes('actu_invest')) return `Une occasion d’investir dans ${T.invest} se présente.`;
+      if (s.carriere && T.ouvre.includes(s.carriere.id)) return 'Ton métier est plus recherché : embauches et promotions plus faciles.';
+      return T.ouvre.length ? `Les métiers qui recrutent plus : ${metiers(T.ouvre)}.` : '';
+    },
     fx: () => {
       s.actu.tech.push(T.id);
       s.actu.prochaineTech = an + rnd(4, 8);
@@ -120,14 +195,23 @@ function tendance(s, an) {
   if (tendanceDe(s) || !chance(0.45)) return null;
   const ok = TENDANCES.filter((t) => (!t.depuis || an >= t.depuis) && t.id !== s.actu.tendance?.id);
   const T = pick(ok);
-  return { k: 'tendance', txt: T.txt, fx: () => { s.actu.tendance = { id: T.id, jusqua: an + rnd(2, 4) }; } };
+  return {
+    k: 'tendance', txt: T.txt, lien: T.biz.length ? 'biens' : 'act',
+    fx: () => { s.actu.tendance = { id: T.id, jusqua: an + rnd(2, 4) }; },
+    pour: () => {
+      const b = (s.business || []).find((x) => T.biz.includes(x.type));
+      const biz = b ? `${b.nom} vend plus tant que ça dure.` : T.biz.length ? `Bon moment pour ouvrir : ${T.biz.map((id) => BUSINESS[id]?.nom.toLowerCase()).filter(Boolean).join(', ')}.` : '';
+      return `${biz}${T.loisir ? `${biz ? ' ' : ''}Pratiquer ce loisir rend plus heureux et fait rencontrer du monde.` : ''}`;
+    },
+  };
 }
 
 function scandale(s, an) {
   if (an <= ANNEE_ACTUELLE || !chance(0.2)) return null;
   const S = pick(SCANDALES);
   return {
-    k: 'scandale', txt: S.txt,
+    k: 'scandale', txt: S.txt, lien: 'pro',
+    pour: () => (!s.carriere || !S.milieu.includes(s.carriere.id) ? '' : soupcons(s) >= 35 ? 'Ton milieu est fouillé : ton nom revient dans quelques articles.' : 'Ton milieu est éclaboussé, mais toi, tu inspires confiance.'),
     fx: () => {
       if (!s.carriere || !S.milieu.includes(s.carriere.id)) return;
       // Les journalistes fouillent tout le milieu : un passé propre ressort grandi, un passé trouble inquiète
@@ -154,22 +238,32 @@ export function actuTick(s) {
   migrateActu(s);
   const a = anneeDe(s);
   if (a <= s.actu.vu) return;
+  const une = [];
   for (let an = s.actu.vu + 1; an <= a; an++) {
     // Les vrais repères historiques (avant 2026) vont aussi dans l'app Actus ; histoireTick les écrit au journal
-    for (const [y, txt] of HISTOIRE) if (y === an) { s.actu.news.push({ an, age: s.age, txt, k: 'histoire' }); marquer(s, an, txt); }
+    for (const [y, txt] of HISTOIRE) if (y === an) { const h = { an, age: s.age, txt, k: 'histoire' }; s.actu.news.push(h); une.push(h); marquer(s, an, txt); }
     const prevues = [];
-    if (s.actu.eco && s.actu.eco.an === an) prevues.push({ k: 'eco', txt: s.actu.eco.txt, fx: () => {} });
+    if (s.actu.eco && s.actu.eco.an === an) prevues.push({ k: 'eco', txt: s.actu.eco.txt, fx: () => {}, pour: () => (s.age >= 16 ? POUR_ECO[s.eco?.phase] || '' : ''), lien: 'biens' });
     if (an > ANNEE_ACTUELLE) {
       if ((an - 2027) % 5 === 0) prevues.push(presidentielle(s, an));
       const comp = competition(s, an);
       if (comp?.perso) prevues.unshift(comp); // ce qui concerne le joueur passe avant tout
-      prevues.push(comp?.perso ? null : comp, technologie(s, an), scandale(s, an));
+      prevues.push(comp?.perso ? null : comp, technologie(s, an), loi(s, an), scandale(s, an));
     }
     prevues.push(tendance(s, an));
-    for (const n of prevues.filter(Boolean).slice(0, MAX_PAR_AN)) { nouvelle(s, an, n.txt, n.k); n.fx(); }
+    for (const n of prevues.filter(Boolean).slice(0, MAX_PAR_AN)) {
+      const e = nouvelle(s, an, n.txt, n.k);
+      n.fx();
+      const p = n.pour?.();
+      if (p) e.pour = p;
+      if (n.lien) e.lien = n.lien;
+      une.push(e);
+    }
   }
   if (s.actu.news.length > 40) s.actu.news.splice(0, s.actu.news.length - 40);
   s.actu.vu = a;
+  // « À la une » de l'année, affichée au passage d'année (l'interface ne l'écrit jamais)
+  s.actu.une = s.age >= 6 && une.length ? { an: a, age: s.age, items: une.slice(-3) } : null;
   parisTick(s, a);
   fragileTick(s, a);
 }
