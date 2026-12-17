@@ -2,7 +2,7 @@
 import { rand } from './hitman.js';
 import { rnd, pick, chance, clamp, euros } from './rng.js';
 import { addLog, apply, newPerson, career, tpl, registerFx } from './core.js';
-import { ASSETS, BUSINESS, ROLES, DESTS, MISSIONS, EMPLACEMENTS } from '../data/world.js';
+import { ASSETS, BUSINESS, ROLES, DESTS, MISSIONS, EMPLACEMENTS, CLANS } from '../data/world.js';
 import { quartierBiz, clientsQuartier, loyerQuartier } from '../data/carte.js';
 import { VEHICULES } from '../data/lifestyle.js';
 import { DEPUIS } from '../data/epoques.js';
@@ -472,7 +472,7 @@ export function startNetwork(s) {
   if (s.reseau) return { r: 'Tu as déjà ton réseau.', err: true };
   if (s.stats.crime < 30 && s.carriere?.id !== 'reseau') return { r: 'Savoir-faire criminel 30 requis.', err: true };
   if (!payerLiquide(s, 15000)) return { r: 'Il te faut 15 000 € de mise de départ (liquide ou compte).', err: true };
-  s.reseau = { points: 1, lieux: ['cite'], guetteurs: 2, vendeurs: 2, fournisseur: null, chaleur: 15, tension: 20, hist: [] };
+  s.reseau = { points: 1, lieux: ['cite'], infl: { cite: 60 }, guetteurs: 2, vendeurs: 2, bras: 0, fournisseur: null, chaleur: 15, tension: 20, hist: [] };
   addLog(s, 'Tu montes ton propre réseau.');
   return { r: 'Ton point est ouvert. Il te faut maintenant un fournisseur.', good: true };
 }
@@ -485,7 +485,7 @@ export function networkAction(s, act, arg) {
     sms(s, c.prenom, `Deal. Prix ${c.tarif < 0.9 ? 'd’ami' : c.tarif > 1.1 ? 'salé, mais la qualité suit' : 'correct'}. Livraison jeudi.`, 'Fournisseur');
     return { r: `${c.prenom} devient ton fournisseur.`, good: true };
   }
-  if (act === 'ouvrir') return ouvrirPoint(s, arg);
+  if (act === 'implanter' || act === 'force' || act === 'defendre') return influenceAction(s, act, arg);
   if (act === 'quitter') {
     const L = lieuxReseau(n);
     const e = L.find((x) => x.id === arg);
@@ -493,6 +493,7 @@ export function networkAction(s, act, arg) {
     if (L.length < 2) return { r: 'C’est ton dernier point : ferme plutôt le réseau.', err: true };
     n.lieux = n.lieux.filter((id) => id !== arg);
     n.points = n.lieux.length;
+    n.infl[arg] = 30;
     n.chaleur = clamp(n.chaleur - Math.round(e.police / 2));
     n.tension = clamp(n.tension - Math.round(e.conv / 4));
     addLog(s, `Ton réseau quitte ${e.nom.toLowerCase()}.`);
@@ -508,6 +509,15 @@ export function networkAction(s, act, arg) {
   if (act === 'guetteur' || act === 'vendeur') {
     n[act + 's']++;
     return { r: `Un ${act} de plus dans l’équipe.`, good: true };
+  }
+  if (act === 'bras') {
+    n.bras = (n.bras || 0) + 1;
+    return { r: 'Un gros bras de plus : ta force de frappe monte.', good: true };
+  }
+  if (act === 'virer_bras') {
+    if (!n.bras) return { r: '', err: true };
+    n.bras--;
+    return { r: 'Un gros bras de moins.', good: true };
   }
   if (act === 'virer') {
     if (n.vendeurs > 1) n.vendeurs--;
@@ -555,7 +565,7 @@ export function networkAction(s, act, arg) {
 // vendeurs qu'il fait vivre, sa convoitise attire les rivaux, ses passages de police font monter la chaleur.
 // Les vendeurs vont d'abord aux meilleurs points. Un guetteur couvre deux vendeurs : sans lui, ils vendent 40 % de moins.
 // Les guetteurs en plus freinent la chaleur. Gros gains, gros risques : descentes, guerres, saisie du liquide.
-export const SALAIRES = { guetteur: 6000, vendeur: 9000 };
+export const SALAIRES = { guetteur: 6000, vendeur: 9000, bras: 12000 };
 const EMPL = Object.fromEntries(EMPLACEMENTS.map((e) => [e.id, e]));
 const ORDRE_DEFAUT = ['cite', 'parking', 'zone', 'fac', 'gare', 'nuit', 'four'];
 export const capLieu = (e) => 2 + Math.floor(e.attr / 20);
@@ -571,6 +581,14 @@ export function lieuxReseau(n) {
   if (!n.lieux.length) n.lieux = ['zone'];
   n.points = n.lieux.length;
   n.tension ??= 20;
+  n.bras ??= 0;
+  // Influence (v1.9.2) : au moins 50 % sur tes points, moins de 50 % ailleurs
+  n.infl ||= {};
+  for (const id of Object.keys(EMPL)) {
+    const tenu = n.lieux.includes(id);
+    if (tenu && !(n.infl[id] >= 50)) n.infl[id] = 70;
+    if (!tenu && n.infl[id] >= 50) n.infl[id] = 40;
+  }
   return n.lieux.map((id) => EMPL[id]);
 }
 export function bilanReseau(s) {
@@ -591,7 +609,7 @@ export function bilanReseau(s) {
   }
   const vente = Math.round(f ? brut * f.qualite * (n.boost ?? 1) : n.vendeurs * 3000);
   const achat = Math.round(f ? vente * 0.3 * f.tarif : 0);
-  const salaires = n.guetteurs * SALAIRES.guetteur + n.vendeurs * SALAIRES.vendeur;
+  const salaires = n.guetteurs * SALAIRES.guetteur + n.vendeurs * SALAIRES.vendeur + (n.bras || 0) * SALAIRES.bras;
   // Chaleur : la police suit les points fréquentés ; les guetteurs en plus la tiennent à distance
   const police = L.reduce((t, e) => t + e.police, 0);
   const chaleur = Math.round(police + n.vendeurs - n.guetteurs * 2 - 3);
@@ -607,32 +625,98 @@ export function gainEmplacement(s, e) {
   const vente = (v * 800 * e.attr + 600 * e.attr) * (f?.qualite || 1);
   return Math.round(vente * (1 - 0.3 * (f?.tarif || 1)) - v * SALAIRES.vendeur - g * SALAIRES.guetteur);
 }
-/** Chance de s'installer sur un emplacement : plus il est convoité, plus c'est dur. */
-export const chancePrise = (s, e) => Math.max(0.15, Math.min(0.95, 0.9 - e.conv / 130 + s.stats.reputation / 300 + s.stats.crime / 500 + (s.reseau?.guetteurs || 0) * 0.01));
-function ouvrirPoint(s, id) {
+// ---------- Influence et guerres de territoire (v1.9.2) ----------
+// Un point ne s'achète pas : il se prend. S'implanter (lent), coup de force (rapide, risqué), défendre ses points.
+// Tout se paie (liquide d'abord) : marchandise offerte, voitures, armes, renforts.
+export const clanDe = (e) => CLANS[e.clan];
+/** Ta force de frappe : gros bras d'abord, puis équipe, réputation et savoir-faire. */
+export const puissance = (s) => {
+  const n = s.reseau;
+  return Math.round((n?.bras || 0) * 10 + (n?.guetteurs || 0) * 1.5 + (n?.vendeurs || 0) + s.stats.reputation / 3 + s.stats.crime / 5);
+};
+/** Ce que rapporte un point tenu au complet, en référence (fournisseur moyen) : la base de tous les prix de guerre. */
+export const rendement = (e) => {
+  const v = capLieu(e);
+  return Math.max(10000, Math.round((v * 800 * e.attr + 600 * e.attr) * 0.7 - v * SALAIRES.vendeur - Math.ceil(v / 2) * SALAIRES.guetteur));
+};
+// Les prix suivent la rentabilité du point : un petit point se prend pour presque rien, le « four » coûte cher
+const arrondi = (x) => Math.round(x / 500) * 500;
+export const coutImplant = (e) => Math.max(1500, arrondi(rendement(e) * 0.06));
+export const coutForce = (e) => Math.max(3000, arrondi(rendement(e) * 0.15));
+export const coutDefense = (e) => Math.max(2000, arrondi(rendement(e) * 0.08));
+export const coutRiposte = (e) => Math.max(3000, arrondi(rendement(e) * 0.12));
+export const coutRenforts = (e) => Math.max(6000, arrondi(rendement(e) * 0.25));
+export const chanceForce = (s, e) => Math.max(0.1, Math.min(0.9, 0.5 + (puissance(s) - clanDe(e).force) / 120));
+const rapport = (s, e, min, max) => Math.max(min, Math.min(max, puissance(s) / clanDe(e).force));
+/** Ce que tes rivaux grignotent chaque année sur un de tes points (avant le hasard). */
+export function pressionClan(s, e) {
+  const n = s.reseau;
+  const pression = (e.conv / 8) * (clanDe(e).force / 60) * (0.6 + (n.tension ?? 20) / 100);
+  // Tes gros bras et guetteurs se partagent entre tous tes points
+  const defense = ((n.bras || 0) * 2.5 + n.guetteurs * 0.4) / Math.sqrt(Math.max(1, n.lieux?.length || 1)) + s.stats.reputation / 25;
+  return Math.round(pression - defense);
+}
+function prendre(s, e) {
+  const n = s.reseau;
+  n.lieux.push(e.id);
+  n.points = n.lieux.length;
+  n.tension = clamp(n.tension + Math.round(e.conv / 5));
+  s.stats.reputation = clamp(s.stats.reputation + Math.round(e.attr / 15));
+  addLog(s, `${clanDe(e).nom} recule : ${e.nom} est à toi.`);
+  return ` ${clanDe(e).nom} recule : ${e.nom.toLowerCase()} est à toi !`;
+}
+function influenceAction(s, act, id) {
   const n = s.reseau;
   const e = EMPL[id];
-  if (!e || lieuxReseau(n).some((x) => x.id === id)) return { r: '', err: true };
+  if (!e) return { r: '', err: true };
+  const L = lieuxReseau(n);
+  const tenu = L.some((x) => x.id === id);
+  const clan = clanDe(e);
+  if (act === 'defendre' ? !tenu : tenu) return { r: '', err: true };
   if (s.energie <= 0) return { r: 'Plus d’énergie cette année.', err: true };
-  if (s.sale + Math.max(0, s.money) < e.prise) return { r: `Il te faut ${euros(e.prise)} (liquide ou compte).`, err: true };
+  const cout = act === 'implanter' ? coutImplant(e) : act === 'force' ? coutForce(e) : coutDefense(e);
+  if (!payerLiquide(s, cout)) return { r: `Il te faut ${euros(cout)} (liquide ou compte).`, err: true };
   s.energie--;
-  if (chance(chancePrise(s, e))) {
-    payerLiquide(s, e.prise);
-    n.lieux.push(id);
-    n.points = n.lieux.length;
-    n.chaleur = clamp(n.chaleur + Math.round(e.police / 2));
-    n.tension = clamp(n.tension + Math.round(e.conv / 5));
-    s.stats.reputation = clamp(s.stats.reputation + Math.round(e.attr / 15));
-    addLog(s, `Ton réseau s’installe : ${e.nom}.`);
-    return { r: `${e.nom} est à toi. ${e.attr >= 75 ? 'Les rivaux ne vont pas l’accepter longtemps.' : 'Le point tourne dès ce soir.'}`, good: true };
+  const avant = n.infl[id] || 0;
+  if (act === 'implanter') {
+    // Marchandise à prix cassé, petits vendeurs envoyés sur place : lent, mais peu de risques
+    const g = Math.round(rnd(6, 12) * rapport(s, e, 0.4, 1.6));
+    n.infl[id] = Math.min(100, avant + g);
+    n.chaleur = clamp(n.chaleur + Math.round(e.police / 4));
+    const pris = n.infl[id] >= 50 ? prendre(s, e) : '';
+    return { r: `Tes gars s’installent discrètement : influence ${avant} → ${n.infl[id]} %.${pris}`, good: true };
   }
-  payerLiquide(s, Math.round(e.prise / 2));
-  n.tension = clamp(n.tension + Math.round(e.conv / 4));
-  if (chance(e.conv / 200)) {
-    apply(s, { sante: -rnd(15, 35) });
-    return { r: `L’équipe qui tient ${e.nom.toLowerCase()} t’attendait. Tu repars blessé{e}, et la moitié de la mise est perdue.`, err: true };
+  if (act === 'defendre') {
+    const g = Math.round(rnd(12, 22) * rapport(s, e, 0.6, 1.4));
+    n.infl[id] = Math.min(100, avant + g);
+    n.tension = clamp(n.tension - 8);
+    return { r: `Renforts, rondes, voitures devant le point : influence ${avant} → ${n.infl[id]} %. ${clan.nom} le voit.`, good: true };
   }
-  return { r: `Les rivaux tiennent ${e.nom.toLowerCase()}. Tu recules : la moitié de la mise est perdue.`, err: true };
+  // Coup de force : voitures, armes, une nuit pour tout jouer
+  s.stats.crime = clamp(s.stats.crime + 3);
+  n.chaleur = clamp(n.chaleur + Math.round(e.police / 2));
+  if (chance(chanceForce(s, e))) {
+    n.infl[id] = Math.min(100, avant + rnd(25, 40));
+    s.stats.reputation = clamp(s.stats.reputation + 4);
+    const pris = n.infl[id] >= 50 ? prendre(s, e) : '';
+    return { r: `Le coup de force passe : ${clan.nom} perd du terrain (influence ${avant} → ${n.infl[id]} %).${pris}`, good: true };
+  }
+  n.infl[id] = Math.max(0, avant - rnd(5, 12));
+  n.tension = clamp(n.tension + 10);
+  let r = `${clan.nom} vous attendait. Retraite (influence ${avant} → ${n.infl[id]} %).`;
+  if (n.bras > 0 && chance(0.4)) {
+    n.bras--;
+    r += ' Un de tes gros bras ne revient pas.';
+  }
+  if (chance(0.45)) {
+    apply(s, { sante: -rnd(15, 40) });
+    r += ' Tu es blessé{e}.';
+  }
+  if (chance(0.2 + clan.force / 400)) {
+    apply(s, { recherche: 1, motif: 'Violences en bande organisée' });
+    r += ' La police a des noms.';
+  }
+  return { r, err: true };
 }
 
 function networkTick(s) {
@@ -656,10 +740,25 @@ function networkTick(s) {
   if (n.hist.length > 10) n.hist.shift();
   addLog(s, `Réseau : ${net >= 0 ? '+' : ''}${euros(net)} sur l’année, en liquide.`);
   if (chance(n.chaleur / 150)) s.queue.unshift('descente_reseau');
-  // Guerre de territoire : les rivaux visent ton point le plus convoité
-  if (chance(n.tension / 200)) {
-    s.mem.pointConvoite = r.convoite.nom;
-    s.mem.pointConvoiteId = r.convoite.id;
+  // Guerres de territoire : chaque clan grignote ton influence sur les points qu'il veut reprendre
+  let front = null;
+  for (const e of r.lieux) {
+    const perte = Math.max(0, pressionClan(s, e) + rnd(-3, 3));
+    n.infl[e.id] = Math.max(0, (n.infl[e.id] ?? 70) - perte);
+    if (n.infl[e.id] < 50 && n.lieux.length > 1) {
+      n.lieux = n.lieux.filter((id) => id !== e.id);
+      n.points = n.lieux.length;
+      addLog(s, `${clanDe(e).nom} reprend ${e.nom.toLowerCase()}.`);
+      sms(s, 'Numéro masqué', `${clanDe(e).nom} a repris ${e.nom.toLowerCase()}. Tes gars ont dû partir.`, '');
+    } else if (n.infl[e.id] < 62 && (!front || n.infl[e.id] < n.infl[front.id])) front = e;
+  }
+  for (const id of Object.keys(n.infl)) if (!n.lieux.includes(id)) n.infl[id] = Math.max(0, n.infl[id] - rnd(2, 5));
+  if (front && chance(0.6)) {
+    s.mem.pointConvoite = front.nom;
+    s.mem.pointConvoiteId = front.id;
+    s.mem.clanRival = clanDe(front).nom;
+    s.mem.coutRiposte = coutRiposte(front);
+    s.mem.coutRenforts = coutRenforts(front);
     s.queue.push('guerre_gangs');
   }
   if (n.chaleur >= 45 && chance(0.25)) s.queue.push(chance(0.5) ? 'enquete_ofast' : 'indic_equipe');
@@ -808,4 +907,4 @@ export function worldTick(s) {
 
 registerFx('contact', (s, role) => findContact(s, role === true ? null : role));
 
-export { ASSETS, BUSINESS, ROLES, DESTS, MISSIONS, EMPLACEMENTS };
+export { ASSETS, BUSINESS, ROLES, DESTS, MISSIONS, EMPLACEMENTS, CLANS };

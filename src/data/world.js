@@ -76,19 +76,28 @@ export const DESTS = [
 // Emplacements des points de deal (v1.9.2). attr : attractivité (clientèle, donc revenus) ; conv : convoitise
 // des équipes rivales (tension, guerres) ; police : passages de police (chaleur par an) ; prise : coût pour s'installer.
 // Un point fait vivre 2 vendeurs, plus un tous les 20 points d'attractivité.
+// Clans rivaux (v1.9.2) : chacun tient un ou plusieurs emplacements. force = ce qu'il faut battre pour lui prendre un point.
+export const CLANS = {
+  ferrailleurs: { nom: 'Les Ferrailleurs', force: 30, desc: 'Une petite équipe de casseurs de voitures, plus bruyante que dangereuse.' },
+  zola: { nom: 'Quartier Zola', force: 45, desc: 'Les grands frères du quartier. Ils connaissent chaque cage d’escalier.' },
+  picasso: { nom: 'Équipe Picasso', force: 55, desc: 'Des jeunes affamés venus de la cité Picasso. Ils ne reculent pas.' },
+  gare: { nom: 'La Bande de la Gare', force: 65, desc: 'Ils tiennent la gare depuis quinze ans et ont des amis partout.' },
+  port: { nom: 'Les Gars du Port', force: 75, desc: 'Ils font entrer la marchandise par les quais. Armés, organisés.' },
+  bmf: { nom: 'Clan BMF', force: 90, desc: 'Le clan le plus redouté de la ville. Personne ne leur prend rien sans le payer cher.' },
+};
 export const EMPLACEMENTS = [
-  { id: 'zone', nom: 'Zone industrielle', desc: 'Tranquille, mais les clients ne viennent pas jusque-là.', attr: 20, conv: 10, police: 4, prise: 8000 },
-  { id: 'cite', nom: 'Hall de la cité', desc: 'Le classique : une clientèle fidèle, des voisins qui se taisent.', attr: 40, conv: 30, police: 8, prise: 15000 },
-  { id: 'parking', nom: 'Parking du centre commercial', desc: 'Du passage, des voitures qui s’arrêtent deux minutes.', attr: 50, conv: 40, police: 8, prise: 25000 },
-  { id: 'fac', nom: 'Abords du campus', desc: 'Des étudiants tous les soirs, des vigiles mal payés.', attr: 60, conv: 45, police: 7, prise: 35000 },
-  { id: 'gare', nom: 'Quartier de la gare', desc: 'Énorme passage, mais les patrouilles tournent sans arrêt.', attr: 75, conv: 65, police: 14, prise: 60000 },
-  { id: 'nuit', nom: 'Rue des boîtes de nuit', desc: 'Les nuits rapportent une fortune. Les rivaux le savent.', attr: 90, conv: 80, police: 12, prise: 90000 },
-  { id: 'four', nom: 'Le « four » des tours nord', desc: 'Le point le plus rentable de la ville. Tout le monde le veut.', attr: 100, conv: 95, police: 16, prise: 150000 },
+  { id: 'zone', clan: 'ferrailleurs', nom: 'Zone industrielle', desc: 'Tranquille, mais les clients ne viennent pas jusque-là.', attr: 20, conv: 10, police: 4, prise: 8000 },
+  { id: 'cite', clan: 'zola', nom: 'Hall de la cité', desc: 'Le classique : une clientèle fidèle, des voisins qui se taisent.', attr: 40, conv: 30, police: 8, prise: 15000 },
+  { id: 'parking', clan: 'bmf', nom: 'Parking du centre commercial', desc: 'Du passage, des voitures qui s’arrêtent deux minutes.', attr: 50, conv: 40, police: 8, prise: 25000 },
+  { id: 'fac', clan: 'picasso', nom: 'Abords du campus', desc: 'Des étudiants tous les soirs, des vigiles mal payés.', attr: 60, conv: 45, police: 7, prise: 35000 },
+  { id: 'gare', clan: 'gare', nom: 'Quartier de la gare', desc: 'Énorme passage, mais les patrouilles tournent sans arrêt.', attr: 75, conv: 65, police: 14, prise: 60000 },
+  { id: 'nuit', clan: 'port', nom: 'Rue des boîtes de nuit', desc: 'Les nuits rapportent une fortune. Les rivaux le savent.', attr: 90, conv: 80, police: 12, prise: 90000 },
+  { id: 'four', clan: 'bmf', nom: 'Le « four » des tours nord', desc: 'Le point le plus rentable de la ville. Tout le monde le veut.', attr: 100, conv: 95, police: 16, prise: 150000 },
 ];
 
 export const MISSIONS = [
   { id: 'dette', nom: 'Récupérer une dette', desc: 'Un client doit 8 000 €', cout: 0, p: 0.6 },
-  { id: 'rival', nom: 'Intimider les rivaux', desc: 'Fait retomber la tension sur ton territoire', cout: 5000, p: 0.45 },
+  { id: 'rival', nom: 'Intimider les rivaux', desc: 'Les clans grignotent moins vite tes points', cout: 5000, p: 0.45 },
   { id: 'flic', nom: 'Corrompre un policier', desc: 'Baisse la chaleur', cout: 20000, p: 0.55 },
   { id: 'go_fast', nom: 'Organiser un go-fast', desc: 'Gros stock depuis l’Espagne · prison si ça rate', cout: 30000, p: 0.5 },
 ];

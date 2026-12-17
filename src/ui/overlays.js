@@ -4,7 +4,7 @@ import { carteHTML, barre, arc, SEL } from './carte.js';
 import { POS_DEAL, QUARTIERS, QUARTIERS_BIZ, clientsQuartier, monde, LONLAT, FOND_MONDE, france, FOND_FRANCE, VILLES_FR } from '../data/carte.js';
 import { euros, ans } from '../engine/rng.js';
 import { fmtHeure } from '../engine/time.js';
-import { ASSETS, BUSINESS, ROLES, MISSIONS, destsFor, patrimoine, contactsOf, eco, ECO, bizValue, MODELES, bilanReseau, SALAIRES, blanchisseurs, offreBlanchiment, EMPLACEMENTS, capLieu, chancePrise, gainEmplacement } from '../engine/economy.js';
+import { ASSETS, BUSINESS, ROLES, MISSIONS, destsFor, patrimoine, contactsOf, eco, ECO, bizValue, MODELES, bilanReseau, SALAIRES, blanchisseurs, offreBlanchiment, EMPLACEMENTS, capLieu, gainEmplacement, clanDe, puissance, coutImplant, coutForce, coutDefense, chanceForce, pressionClan } from '../engine/economy.js';
 import { SECTEURS, PRIX } from '../engine/sectors.js';
 import { lienNom } from '../engine/core.js';
 import { relActions, impot, legalIncome } from '../engine/flow.js';
@@ -207,9 +207,9 @@ export function reseauStats(S) {
   const f = b.fournisseur;
   const d = n.dernier;
   const cap = b.lieux.reduce((t, e) => t + capLieu(e), 0);
-  return `<div class="job-card"><span class="lbl" style="margin:0">Ton réseau</span><dl class="kv"><dt>Guetteurs / vendeurs</dt><dd>${n.guetteurs} / ${n.vendeurs} (tes points en font vivre ${cap})</dd><dt>Fournisseur</dt><dd>${f ? `${esc(f.prenom)} (qualité ×${f.qualite}, tarif ×${f.tarif})` : '<span style="color:var(--bad)">Aucun</span>'}</dd><dt>Dernière année</dt><dd>${n.hist.length ? euros(n.hist.at(-1).net) : '—'}${d ? `<small style="display:block;opacity:.7">ventes ${euros(d.vente)} · fournisseur −${euros(d.achat)} · salaires −${euros(d.salaires)}</small>` : ''}</dd><dt>Prévu l’an prochain</dt><dd style="color:${b.net >= 0 ? 'var(--good)' : 'var(--bad)'}">${euros(b.net)} en liquide</dd></dl>
+  return `<div class="job-card"><span class="lbl" style="margin:0">Ton réseau</span><dl class="kv"><dt>Guetteurs / vendeurs</dt><dd>${n.guetteurs} / ${n.vendeurs} (tes points en font vivre ${cap})</dd><dt>Gros bras · force</dt><dd>${n.bras || 0} · ${puissance(S)}</dd><dt>Fournisseur</dt><dd>${f ? `${esc(f.prenom)} (qualité ×${f.qualite}, tarif ×${f.tarif})` : '<span style="color:var(--bad)">Aucun</span>'}</dd><dt>Dernière année</dt><dd>${n.hist.length ? euros(n.hist.at(-1).net) : '—'}${d ? `<small style="display:block;opacity:.7">ventes ${euros(d.vente)} · fournisseur −${euros(d.achat)} · salaires −${euros(d.salaires)}</small>` : ''}</dd><dt>Prévu l’an prochain</dt><dd style="color:${b.net >= 0 ? 'var(--good)' : 'var(--bad)'}">${euros(b.net)} en liquide</dd></dl>
     ${!f ? '<p class="hint">Sans fournisseur, tes vendeurs n’ont presque rien à vendre : trouve-en un ci-dessous.</p>' : ''}${b.inutiles > 0 ? `<p class="hint">${b.inutiles} vendeur${b.inutiles > 1 ? 's' : ''} sans place : ouvre un nouveau point ou réduis l’équipe.</p>` : ''}${b.sansGuetteur > 0 ? `<p class="hint">${b.sansGuetteur} vendeur${b.sansGuetteur > 1 ? 's' : ''} sans guetteur : il en faut un pour deux vendeurs, sinon ils vendent 40 % de moins. Les guetteurs en plus freinent aussi la police.</p>` : ''}
-    ${jauge(`Chaleur (police) · ${b.chaleur > 0 ? `+${b.chaleur}` : b.chaleur} par an`, n.chaleur, n.chaleur > 60 ? 'var(--bad)' : 'var(--warn)')}${jauge(`Tension avec les rivaux · ${b.tension > 0 ? `+${b.tension}` : b.tension} par an`, n.tension ?? 20, (n.tension ?? 20) > 60 ? 'var(--bad)' : 'var(--warn)')}${n.hist.length > 1 ? spark(n.hist.map((h) => h.net), '#ee6c4d') : ''}</div>`;
+    ${jauge(`Chaleur (police) · ${b.chaleur > 0 ? `+${b.chaleur}` : b.chaleur} par an`, n.chaleur, n.chaleur > 60 ? 'var(--bad)' : 'var(--warn)')}${jauge(`Pression des clans · ${b.tension > 0 ? `+${b.tension}` : b.tension} par an`, n.tension ?? 20, (n.tension ?? 20) > 60 ? 'var(--bad)' : 'var(--warn)')}${n.hist.length > 1 ? spark(n.hist.map((h) => h.net), '#ee6c4d') : ''}</div>`;
 }
 // Quartier d'une nouvelle entreprise (v1.9.2) : même carte que le territoire, autres règles
 function quartierBizHTML(S) {
@@ -235,22 +235,28 @@ function villesHTML(S) {
   const fiche = (i) => `<h4>${esc(i.nom)}</h4><p>${esc(i.v.desc)}</p>${i.mien ? '<p style="margin:0">C’est ta ville.</p>' : `<button class="btn primary ${S.money >= 3000 ? '' : 'off'}" data-a="city" data-v="${esc(i.nom)}">Déménager à ${esc(i.nom)} · 3 000 €</button>`}`;
   return carteHTML({ ctx: 'ville', titre: 'Où refaire ta vie ?', items, fiche, fond: FOND_FRANCE, vb: [300, 320], etiquettes: true, trace: (i) => (i.mien ? '' : arc(ici, i)) });
 }
-const tonConv = (c) => (c >= 70 ? 'chaud' : c >= 40 ? 'tendu' : 'calme');
+const tonClan = (f) => (f >= 75 ? 'chaud' : f >= 50 ? 'tendu' : 'calme');
+// Territoire (v1.9.2) : chaque point appartient à un clan ; on le prend et on le garde par l'influence
 function pointsHTML(S) {
+  const n = S.reseau;
   const b = bilanReseau(S);
   const a = new Set(b.lieux.map((e) => e.id));
+  const P = puissance(S);
   const items = EMPLACEMENTS.map((e) => {
-    const mien = a.has(e.id);
-    return { ...POS_DEAL[e.id], id: e.id, nom: e.nom, e, mien, taille: e.attr / 100, ton: tonConv(e.conv), pulse: e.conv >= 75 && !mien, sous: mien ? `${b.parLieu[e.id]} / ${capLieu(e)} vendeurs · à toi` : `Attractivité ${e.attr} · convoitise ${e.conv} · ${euros(e.prise)}` };
+    const mien = a.has(e.id), inf = n.infl?.[e.id] || 0, clan = clanDe(e);
+    return { ...POS_DEAL[e.id], id: e.id, nom: e.nom, e, clan, inf, mien, taille: e.attr / 100, ton: tonClan(clan.force), pulse: mien ? inf < 62 : inf >= 20, sous: mien ? `À toi · influence ${inf} %${inf < 62 ? ' · menacé' : ''}` : `${clan.nom} · ton influence ${inf} %` };
   });
   const fiche = (i) => {
-    const e = i.e, ch = Math.round(chancePrise(S, e) * 100);
-    return `<h4>${esc(e.nom)}</h4><p>${esc(e.desc)}</p>${barre('Attractivité', e.attr, 'neutre')}${barre('Convoitise', e.conv, tonConv(e.conv))}${barre('Police', Math.round((e.police / 16) * 100), e.police >= 12 ? 'chaud' : e.police >= 8 ? 'tendu' : 'calme')}
-      <div class="kv2"><span>Fait vivre <b>${capLieu(e)} vendeurs</b></span><span>Au complet : <b>≈ ${euros(gainEmplacement(S, e))}/an</b></span>${i.mien ? `<span>Tes vendeurs ici : <b>${b.parLieu[e.id]}</b></span>` : `<span>Prise : <b>${euros(e.prise)}</b> · <b>${ch} %</b> de réussite</span>`}</div>
-      ${i.mien ? `<button class="btn" data-a="net" data-v="quitter" data-x="${e.id}">Abandonner ce point</button>` : `<button class="btn primary" data-a="net" data-v="ouvrir" data-x="${e.id}">S’installer · ${euros(e.prise)} · 1 énergie</button>`}`;
+    const e = i.e, perte = pressionClan(S, e);
+    const tete = `<h4>${esc(e.nom)}</h4><p>${esc(e.desc)}</p>${barre('Ton influence', i.inf, i.inf >= 62 ? 'calme' : i.inf >= 50 || i.inf >= 30 ? 'tendu' : 'chaud')}${barre(i.mien ? 'Clan qui le veut' : 'Tenu par', i.clan.force, tonClan(i.clan.force))}${barre('Attractivité', e.attr, 'neutre')}`;
+    const kv = `<div class="kv2"><span><b>${esc(i.clan.nom)}</b> · force ${i.clan.force} contre ta force ${P}</span><span>Au complet : <b>≈ ${euros(gainEmplacement(S, e))}/an</b></span>${i.mien ? `<span>Le clan te grignote <b>${perte > 0 ? `≈ ${perte} %/an` : 'rien'}</b></span>` : ''}</div>`;
+    const btns = i.mien
+      ? `<button class="btn primary" data-a="net" data-v="defendre" data-x="${e.id}">Défendre · ${euros(coutDefense(e))} · 1 énergie</button><button class="btn" style="margin-top:6px" data-a="net" data-v="quitter" data-x="${e.id}">Abandonner ce point</button>`
+      : `<button class="btn primary" data-a="net" data-v="force" data-x="${e.id}">Coup de force · ${euros(coutForce(e))} · ${Math.round(chanceForce(S, e) * 100)} %</button><button class="btn" style="margin-top:6px" data-a="net" data-v="implanter" data-x="${e.id}">S’implanter en douce · ${euros(coutImplant(e))}</button>`;
+    return tete + kv + btns;
   };
-  const leg = '<span class="leg"><span><i style="background:var(--good)"></i>calme</span><span><i style="background:var(--warn)"></i>disputé</span><span><i style="background:#c8452a"></i>zone de guerre</span></span>';
-  return `<div class="lbl" style="margin-top:14px">Ton territoire</div><p class="hint" style="margin-top:0">Plus un emplacement attire de clients, plus il rapporte… et plus les équipes rivales le veulent. Raté, tu perds la moitié de la mise.</p>${carteHTML({ ctx: 'deal', titre: 'Points de deal de la ville', items, fiche, legende: leg })}`;
+  const leg = '<span class="leg"><span><i style="background:var(--good)"></i>clan faible</span><span><i style="background:var(--warn)"></i>solide</span><span><i style="background:#c8452a"></i>redoutable</span></span>';
+  return `<div class="lbl" style="margin-top:14px">Guerre de territoire</div><p class="hint" style="margin-top:0">Chaque point appartient à un clan. Passe les 50 % d’influence pour le prendre, garde-les pour le tenir : les clans grignotent tes points chaque année, surtout les plus convoités. Les gros bras font ta force.</p>${carteHTML({ ctx: 'deal', titre: 'Les clans de la ville', items, fiche, legende: leg })}`;
 }
 // Blanchir son liquide : ses entreprises, ses contacts, ses proches (v1.9.2)
 function blanchimentHTML(S) {
@@ -283,6 +289,6 @@ export function reseauHTML(S) {
   const fours = contactsOf(S, 'fournisseur');
   return `<div class="sec"><h3>Gérer ton réseau</h3>${reseauStats(S)}${pointsHTML(S)}
     <div class="lbl" style="margin-top:12px">Choisir un fournisseur (dans tes contacts)</div><div class="list">${fours.map((c) => `<div class="li"><div class="grow"><b>${esc(c.prenom)} ${esc(c.nom)}</b><small>Qualité ×${c.qualite} (plus de ventes) · tarif ×${c.tarif} (prix d’achat) · fiabilité ${Math.round(c.fiab * 100)} %</small></div>${S.reseau.fournisseur === c.id ? '<small style="color:var(--good)">Actuel</small>' : `<button class="btn sm" data-a="net" data-v="fournisseur" data-x="${c.id}">Choisir</button>`}</div>`).join('') || '<div class="note">Aucun fournisseur dans tes contacts.</div>'}</div>
-    <div class="chips" style="margin-top:10px"><button class="chip" data-a="net" data-v="chercher" data-x="fournisseur">Trouver un fournisseur (1 énergie)</button><button class="chip" data-a="net" data-v="vendeur">+ Vendeur (${euros(SALAIRES.vendeur)}/an)</button><button class="chip" data-a="net" data-v="guetteur">+ Guetteur (${euros(SALAIRES.guetteur)}/an)</button><button class="chip" data-a="net" data-v="virer">Réduire l’équipe</button><button class="chip" data-a="net" data-v="fermer">Fermer le réseau</button></div>
+    <div class="chips" style="margin-top:10px"><button class="chip" data-a="net" data-v="chercher" data-x="fournisseur">Trouver un fournisseur (1 énergie)</button><button class="chip" data-a="net" data-v="vendeur">+ Vendeur (${euros(SALAIRES.vendeur)}/an)</button><button class="chip" data-a="net" data-v="guetteur">+ Guetteur (${euros(SALAIRES.guetteur)}/an)</button><button class="chip" data-a="net" data-v="bras">+ Gros bras (${euros(SALAIRES.bras)}/an)</button><button class="chip" data-a="net" data-v="virer">Réduire l’équipe</button>${S.reseau.bras ? '<button class="chip" data-a="net" data-v="virer_bras">− Gros bras</button>' : ''}<button class="chip" data-a="net" data-v="fermer">Fermer le réseau</button></div>
     <div class="lbl" style="margin-top:14px">Missions (1 énergie, payées en liquide d’abord)</div><div class="acts">${MISSIONS.map((m) => `<button class="act crime" data-a="net" data-v="${m.id}"><span class="n">${icon('users', 16)}${m.nom}</span><span class="d">${m.desc}</span><span class="m">${m.cout ? euros(m.cout) : 'Gratuit'} · ${Math.round(m.p * 100)} % de base</span></button>`).join('')}</div></div>`;
 }
