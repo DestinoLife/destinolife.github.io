@@ -420,6 +420,7 @@ export function createLife(cfg, opts = {}) {
     },
     look: cfg.look, traits: cfg.traits, talent: cfg.talent, milieu: cfg.milieu,
     ...(Object.hasOwn(DESTINS, cfg.reve || '') && { reve: cfg.reve }), // V1.5 : rêve choisi au menu
+    ...(typeof cfg.defi === 'string' && { defi: { id: cfg.defi, sem: cfg.defiSem | 0, fin: null } }), // défi de la semaine
     birthT, t: now, age: startAge,
     stats: {
       bonheur: rnd(62, 82), sante: rnd(78, 95),

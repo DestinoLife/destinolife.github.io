@@ -524,3 +524,9 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 @keyframes conseil-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .conseil { animation: none; } }
 @media (max-width: 760px) { .conseil { font-size: 12px; gap: 8px; } }
+
+/* Défi de la semaine (onglet Vie) */
+.defi-sec { border-left: 3px solid var(--accent); padding-left: 12px; }
+.defi-sec h3 { display: flex; align-items: center; gap: 6px; }
+.defi-sec b { display: block; font-size: 15.5px; } .defi-sec p { margin: 3px 0 6px; font-size: 13.5px; } .defi-sec small { color: var(--muted); font-size: 12.5px; }
+.defi-sec.ok { border-left-color: var(--good); } .defi-sec.ok small { color: var(--good); }

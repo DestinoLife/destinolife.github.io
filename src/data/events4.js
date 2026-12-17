@@ -11,6 +11,18 @@ const partner = (s) => s.relations.find((r) => r.vivant && (r.lien === 'partenai
 const amiDestin = (s, d) => s.relations.find((r) => r.vivant && r.destin === d && (r.conf ?? 50) >= 50);
 const who = (s) => s.relations.find((r) => r.vivant && r.prenom === s.mem.rdv);
 
+// Week-end au boulot (boss_rush) : chaque métier a son samedi, pas seulement les bureaux
+const SAMEDI = {
+  bureau: 'Samedi matin, l’open space est vide. Ton boss t’attend avec deux cafés.',
+  hopital: 'Samedi matin, le service tourne avec la moitié de l’équipe. La cadre de santé t’attend avec deux cafés.',
+  chantier: 'Samedi matin, le chantier est désert. Le chef t’attend près de la bétonnière avec deux cafés.',
+  ecole: 'Samedi matin, l’école est fermée aux élèves. La direction t’attend en salle des profs avec deux cafés.',
+  plonge: 'Samedi midi, cent couverts réservés et un plongeur malade. Le chef t’attend en cuisine.',
+  securite: 'Samedi soir, l’entrepôt est vide et il manque un agent. Ton chef d’équipe t’attend au poste.',
+  caissier: 'Samedi matin, le magasin est plein et il manque deux caisses. Ton responsable t’attend au vestiaire.',
+  livreur: 'Samedi matin, les commandes débordent. Le dispatcheur t’attend devant les camionnettes.',
+};
+
 export const EVENTS4 = [
   // ================= Rendez-vous fixés par message (ils se passent vraiment) =================
   { id: 'rdv_famille', forced: 1, cond: (s) => s.justice.prison === 0, cat: 'Rendez-vous', avec: 'parents', pre: (s) => (s.tmp.p = s.mem.rdv), txt: 'Repas de famille chez {p}. L’odeur du plat t’accueille dès la porte.', ch: [
@@ -119,8 +131,8 @@ export const EVENTS4 = [
       { p: 0.7, fx: (s) => { s.reseau.boost = 1.4; return { reputation: 2 }; }, r: 'Rapide et propre. Personne n’a rien vu.' },
       { p: 1, fx: (s) => { s.reseau.chaleur = Math.min(100, s.reseau.chaleur + 20); return { recherche: 1, motif: 'Trafic de stupéfiants' }; }, r: 'Un voisin a filmé la camionnette. La BAC va s’intéresser au parking.' } ] },
   ] },
-  { id: 'weekend_boss', forced: 1, cond: (s) => s.justice.prison === 0 && !!s.carriere, cat: 'Travail · samedi', txt: 'Samedi matin, l’open space est vide. Ton boss t’attend avec deux cafés.', ch: [
-    { t: 'Tout donner', fx: (s) => ({ money: Math.round(salary(s) * 0.25), perf: 10, bonheur: -3 }), r: 'Le dossier est bouclé. Ton boss le notera à ton entretien.', days: 1 },
+  { id: 'weekend_boss', forced: 1, cond: (s) => s.justice.prison === 0 && !!s.carriere, cat: 'Travail · samedi', txt: (s) => SAMEDI[s.carriere?.id] || SAMEDI[CAREERS[s.carriere?.id]?.scene] || 'Samedi matin, il n’y a presque personne au travail. Ton boss t’attend avec deux cafés.', ch: [
+    { t: 'Tout donner', fx: (s) => ({ money: Math.round(salary(s) * 0.25), perf: 10, bonheur: -3 }), r: 'Le travail est bouclé. Ton boss le notera à ton entretien.', days: 1 },
     { t: 'Faire le minimum et partir tôt', fx: { perf: 2, bonheur: 1 }, r: 'Tu es venu{e}, c’est déjà ça.' },
   ] },
   { id: 'interview_media', forced: 1, cond: (s) => s.justice.prison === 0 && !!s.carriere, cat: 'Politique · interview', txt: 'Plateau télé, 8 h. Le journaliste ouvre un dossier sur ton passé.', ch: [

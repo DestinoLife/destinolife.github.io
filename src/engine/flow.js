@@ -20,6 +20,7 @@ import { energieMax } from '../data/unlocks.js';
 import { transmettreFamille, legsGrandParent, souvenir, blesse, sen, trait, bilanSouvenirs } from './npc.js';
 import { goalsTick, checkGoals } from './goals.js';
 import { bankTick, succession, resteSur, solderSur, dette } from './bank.js';
+import { defiTick } from './defis.js';
 import { skillsTick, gagnerTout, bonusPromo, bonusEmbauche, revenuFreelance } from './skills.js';
 import { fameTick, bonusRep } from './fame.js';
 import { digitalTick } from './digital.js';
@@ -154,7 +155,13 @@ export function presentNext(s) {
   if (busy(s) || !s.vivant) return;
   if (!s.queue.length && s.plans?.length && s.plans[0].at <= s.t) runPlan(s);
   while (s.queue.length) {
-    const id = s.queue.shift();
+    let id = s.queue.shift();
+    // En détention, un deuil se vit derrière les murs : jamais d'enterrement en liberté
+    if (inPrison(s) && /^deuil/.test(id) && id !== 'deuil_prison' && EV.deuil_prison) {
+      s.mem.deuil_prison = s.mem[id] || 'Un proche';
+      s.mem.deuil_prison_e = s.mem[`${id}_e`] || '';
+      id = 'deuil_prison';
+    }
     const ev = EV[id];
     if (!ev) {
       console.warn('Événement inconnu', id);
@@ -281,6 +288,7 @@ export function ageUp(s) {
   if (s.vivant) storiesTick(s);
   if (s.vivant) pouvoirTick(s);
   if (s.vivant) metierTick(s);
+  if (s.vivant) defiTick(s);
   if (s.vivant) pickYearEvents(s);
   if (s.vivant && s.logement === 'rue' && !s.chezParents && s.relations.some((r) => r.vivant && r.lien === 'ami' && (r.conf ?? 0) >= 60) && chance(0.5)) s.queue.unshift('ami_heberge');
   messagesTick(s);

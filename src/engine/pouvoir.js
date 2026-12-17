@@ -48,7 +48,7 @@ export function syncPouvoir(s) {
     return;
   }
   if (p) {
-    (s.mem.mandats ||= []).push({ type: p.type, nom: p.nom, ans: p.ans, pop: Math.round(p.pop), attrait: Math.round(p.attrait), conquetes: p.conquetes.length });
+    (s.mem.mandats ||= []).push({ a: s.age - p.ans, type: p.type, nom: p.nom, ans: p.ans, pop: Math.round(p.pop), attrait: Math.round(p.attrait), conquetes: p.conquetes.length });
     s.pouvoir = null;
   }
   if (t) s.pouvoir = nouveau(s, t);

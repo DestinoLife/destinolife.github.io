@@ -16,7 +16,7 @@ import { icon, logo, logoMark } from './ui/icons.js';
 import { sceneSVG, carSVG, DEDANS, PIEDS } from './render/scene.js';
 import { avatarSVG, miniAvatarSVG, setContoursBD, contoursBDActifs, cadreVisage } from './render/avatar.js';
 import { createLife, tpl, jobTitle, titreMetier, salary, career, partnerOf, lienNom, childrenOf, g, hitmanSanction } from './engine/core.js';
-import { randomConfig, baseConfig } from './engine/random.js';
+import { randomConfig, baseConfig, configDefi } from './engine/random.js';
 import { euros, pick, ans } from './engine/rng.js';
 import { fmtDate, fmtHeure, tod, saison } from './engine/time.js';
 import {
@@ -34,6 +34,8 @@ import { save, load, clearSave, saveIssue, validerEtat } from './engine/save.js'
 import { migrate, buyAsset, sellAsset, createBusiness, businessAction, networkAction, blanchirAvec, travel, flee, roulette, slots, moveCity, readAll, bestCar, patrimoine, ASSETS , bourseAction } from './engine/economy.js';
 import { checkAchievements, achievementsSummary } from './engine/achievements.js';
 import { conseilHTML } from './ui/conseil.js';
+import { defiSecHTML, noterDefi } from './ui/defi.js';
+import { defiDeLaSemaine, semaine } from './data/defis.js';
 import { guideHTML, guideSteps, positionGuide, hasSeenGuide, markGuideDone, achievementsModalHTML } from './ui/guide.js';
 import { phoneHTML, pcHTML, casinoHTML, travelHTML, biensHTML, crimeHubHTML } from './ui/overlays.js';
 import { answer, writeTo, nextPlan, quand } from './engine/messages.js';
@@ -470,7 +472,8 @@ function notifyNew() {
   const box = document.getElementById('notifs');
   if (!box) return;
   const modalOpen = !!(S.current || S.result);
-  if (inPrison(S) && !S.flags.tel_prison) return;
+  // Pas de téléphone en détention : rien ne s'affiche, pas même un message arrivé juste avant l'incarcération
+  if (inPrison(S) && !S.flags.tel_prison) { held = []; box.innerHTML = ''; return; }
   if (modalOpen) { held.push(...fresh); box.innerHTML = ''; return; }
   held = [];
   if (!fresh.length) return;
@@ -497,6 +500,8 @@ function updateGame() {
   try {
     updateGame0();
     uneSiLibre();
+    // Défi de la semaine : le résultat est retenu sur l'appareil, une seule fois par vie
+    if (S.defi && noterDefi(S)) toast(S.defi.fin === 'ok' ? 'Défi de la semaine réussi !' : 'Défi de la semaine raté. Retente-le depuis l’écran titre.', S.defi.fin === 'ok' ? 'good' : '');
   } finally {
     if (S === rawOf(P)) S = P;
     const r = end();
@@ -527,7 +532,7 @@ function updateGame0() {
   const cons = document.getElementById('conseil');
   if (cons) cons.innerHTML = !S.tipsOff && !S.current && !S.result && !OV && !tab && !S.queue?.length ? conseilHTML(S) : '';
   document.getElementById('dock').innerHTML = tabs.map(([k, t, i]) => `<button class="tab ${tab === k ? 'on' : ''} ${k === 'crime' ? 'crime' : ''}" data-a="tab" data-v="${k}" aria-label="${t}">${icon(i, 22)}${t}${nouv(k)}</button>`).join('') +
-    (S.age >= TAB_AGE.phone ? `<button class="tab phone-tab ${OV?.t === 'phone' ? 'on' : ''}" data-a="phone" data-v="home" aria-label="Téléphone">${icon('phone', 22)}Téléphone${S.phone.unread ? `<em>${S.phone.unread}</em>` : nouv('phone')}</button>` : '') +
+    (S.age >= TAB_AGE.phone ? `<button class="tab phone-tab ${OV?.t === 'phone' ? 'on' : ''}" data-a="phone" data-v="home" aria-label="Téléphone">${icon('phone', 22)}Téléphone${S.phone.unread && !(inPrison(S) && !S.flags.tel_prison) ? `<em>${S.phone.unread}</em>` : nouv('phone')}</button>` : '') +
     (nextPlan(S) ? `<button class="age-btn plan ${blocked ? 'off' : ''}" data-a="age" aria-label="Avancer jusqu’au prochain rendez-vous" title="${esc(S.plans.map((p) => `${quand(S, p.at)} : ${p.label}`).join(' · '))}">${icon('forward', 20)}<span>Avancer<small>${esc(quand(S, nextPlan(S).at))} · ${esc(nextPlan(S).label)}</small></span></button>` : `<button class="age-btn ${blocked ? 'off' : ''}" data-a="age" aria-label="Avancer d’un an">${icon('forward', 20)}<span>Vieillir<small>+1 an · ${S.age} → ${S.age + 1}</small></span></button>`);
   const keep = (sel) => document.querySelector(sel)?.scrollTop || 0;
   const sbTop = keep('#sheet .sheet-b'), phTop = keep('.ph-screen'), ovTop = keep('#overlay .sheet-b');
@@ -554,7 +559,7 @@ function updateGame0() {
   if (OV?.t === 'gv') document.querySelector('.gv-on .on')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   if (OV?.t === 'guide') requestAnimationFrame(() => OV?.t === 'guide' && positionGuide(S, OV.step || 0));
   const unlocked = checkAchievements(S);
-  unlocked.forEach((a) => toast(`🏆 Défi débloqué : ${a.nom} (+${a.pts} pts)`, 'ach'));
+  unlocked.forEach((a) => toast(`🏆 Succès débloqué : ${a.nom} (+${a.pts} pts)`, 'ach'));
   // Ambitions accomplies depuis le dernier affichage (même vie uniquement)
   const ka = `${S.birthT}|${S.gen}`, nf = S.amb?.fini?.length || 0;
   if (ambVues.k === ka && nf > ambVues.n) S.amb.fini.slice(ambVues.n).forEach((x) => toast(`✨ Ambition accomplie : ${x.nom}`, 'good'));
@@ -644,6 +649,7 @@ function sheetHTML() {
   if (tab === 'vie') {
     const o = ORIGINES[S.id.origine];
     return head(`${esc(S.id.prenom)} ${esc(S.id.nom)}`, `${ans(S.age)} · Génération ${S.gen}`) + `<div class="sheet-b">
+      ${defiSecHTML(S)}
       <button class="bug-row" data-a="bug">${icon('alert', 15)}<span><b>Un bug, un truc bizarre ?</b><small>Signale-le en 1 clic : les infos de ta partie sont jointes automatiquement.</small></span>${icon('chevron', 14)}</button>
       <div class="sec"><h3>État</h3><div class="bars">${bar('Bonheur', st.bonheur, '#f0b649')}${bar('Santé', st.sante, '#6fbf8a')}${bar('Intelligence', st.intel, '#7fb8c4')}${bar('Apparence', st.apparence, '#7fb8c4')}</div></div>
       <div class="sec"><h3>Compétences</h3><div class="bars">${bar('Forme physique', st.forme, '#7cc7b4')}${bar('Talent artistique', st.art, '#e58f4a')}${bar('Charisme', st.charisme, '#e58f6f')}${bar('Savoir-faire criminel', st.crime, '#f2604f')}</div></div>
@@ -654,7 +660,7 @@ function sheetHTML() {
         ${S.justice.casier.length ? `<div class="list" style="margin-top:8px">${S.justice.casier.slice(-6).reverse().map((c) => `<div class="li"><div class="grow"><b>${esc(c.motif)}</b><small>${ans(c.age)} · ${esc(c.peine)}</small></div></div>`).join('')}</div>` : ''}</div>
       <div class="sec"><h3>Identité</h3><dl class="kv"><dt>Origine</dt><dd>${o.nom}${S.id.origine !== 'france' ? ` (${esc(S.id.pays)})` : ''}</dd><dt>Statut</dt><dd>${STATUTS[S.id.statut][S.id.genre === 'f' ? 1 : 0]}</dd><dt>Milieu d’origine</dt><dd>${MILIEUX[S.milieu].nom}</dd><dt>Diplôme</dt><dd>${DIPLOME_NOM[S.etudes.niveau]}</dd><dt>Logement</dt><dd>${S.chezParents ? 'Chez tes parents' : HOUSING[S.logement]?.nom || '—'}</dd><dt>Traits</dt><dd>${S.traits.map((t) => (S.id.genre === 'f' ? TRAITS[t].f : TRAITS[t].nom)).join(', ')}</dd><dt>Talent</dt><dd>${TALENTS[S.talent]}</dd></dl></div>
       <div class="sec"><h3>Journal</h3><div class="journal">${S.log.slice(-60).reverse().map((l) => `<div><b>${ans(l.age)}</b><span>${esc(l.txt)}</span></div>`).join('')}</div></div>
-      <div class="vie-foot"><button class="btn sm" data-a="ach">${icon('trophy', 16)} Défis (${achievementsSummary().count}/${achievementsSummary().total})</button><button class="btn sm" data-a="guideopen">${icon('sparkle', 16)} Revoir le guide</button><button class="btn sm" data-a="export">${icon('file', 16)} Exporter ma sauvegarde</button><button class="btn sm" data-a="quit">${icon('save', 16)} Sauvegarder et quitter</button></div></div>`;
+      <div class="vie-foot"><button class="btn sm" data-a="ach">${icon('trophy', 16)} Succès (${achievementsSummary().count}/${achievementsSummary().total})</button><button class="btn sm" data-a="guideopen">${icon('sparkle', 16)} Revoir le guide</button><button class="btn sm" data-a="export">${icon('file', 16)} Exporter ma sauvegarde</button><button class="btn sm" data-a="quit">${icon('save', 16)} Sauvegarder et quitter</button></div></div>`;
   }
   if (tab === 'act' || tab === 'crime') {
     const list = ACTIVITIES.filter((a) => (inPrison(S) ? a.tab === 'prison' : a.tab === tab));
@@ -673,7 +679,7 @@ function sheetHTML() {
     const housing = `<div class="sec"><h3>Budget annuel estimé</h3><dl class="kv"><dt>Revenus</dt><dd style="color:var(--good)">${euros(inc)}</dd><dt>Dépenses (logement, vie, enfants)</dt><dd style="color:var(--bad)">${euros(dep)}</dd><dt>Impôts et cotisations</dt><dd style="color:var(--bad)">${euros(fz.total)}</dd><dt>Train de vie (${TRAIN[S.trainDeVie || 'normal'].nom.toLowerCase()})</dt><dd style="color:var(--bad)">${euros(train)}</dd><dt>Bilan</dt><dd>${euros(inc - dep - fz.total - train)}</dd></dl>${S.age >= 18 ? `<div class="chips">${Object.entries(TRAIN).map(([k, t]) => `<button class="chip ${(S.trainDeVie || 'normal') === k ? 'on' : ''}" data-a="train" data-v="${k}" title="${esc(t.desc)}">${t.nom}</button>`).join('')}</div><p class="hint">Une partie de ce qu’il te reste file en sorties, cadeaux et imprévus, et un gros compte coûte cher à entretenir. ${esc(TRAIN[S.trainDeVie || 'normal'].desc)}</p>` : ''}</div>
       <div class="sec"><h3>Tes impôts</h3>${S.age < 18 ? '<div class="note">Pas d’impôts avant 18 ans.</div>' : `<dl class="kv"><dt>Impôt sur le revenu · ${String(fz.parts).replace('.', ',')} part${fz.parts > 1 ? 's' : ''}</dt><dd>${euros(fz.revenu)}</dd>${fz.societes ? `<dt>Impôt sur les sociétés</dt><dd>${euros(fz.societes)}</dd>` : ''}${fz.social ? `<dt>Cotisations sociales (indépendant)</dt><dd>${euros(fz.social)}</dd>` : ''}${fz.fonciere ? `<dt>Taxe foncière</dt><dd>${euros(fz.fonciere)}</dd>` : ''}${fz.fortune ? `<dt>Impôt sur la fortune · ${euros(fz.fortuneNette)} de patrimoine</dt><dd>${euros(fz.fortune)}</dd>` : ''}<dt><b>Total</b>${taux ? ` · ${taux} % de tes revenus légaux` : ''}</dt><dd><b>${euros(fz.total)}</b></dd></dl>${REG[fz.regime] ? `<div class="note warn">${REG[fz.regime]}</div>` : ''}<p class="hint">Se marier et avoir des enfants donne des parts en plus. Au-delà de 1,3 M€ de patrimoine, l’impôt sur la fortune s’applique. L’argent sale n’est pas déclaré… mais un train de vie trop élevé attire le fisc.</p>`}</div>
       <div class="sec"><h3>Logement actuel</h3><div class="note">${S.chezParents ? 'Tu vis chez tes parents (gratuit).' : `${HOUSING[S.logement]?.nom}${S.proprio ? ' · propriétaire' : ''}`}</div>${confortHTML(S)}</div>${vehiculesHTML(S)}
-      <div class="sec"><h3>Déménager</h3><div class="list">${housingOptions(S).map((h) => `<div class="li ${h.ok ? '' : 'off'}"><div class="grow"><b>${h.nom}</b><small>${h.ok ? [h.loyer ? `Loyer ${euros(h.loyer)}/an` : h.achat ? '' : 'Gratuit', h.achat ? `Achat ${euros(h.achat)}` : ''].filter(Boolean).join(' · ') : esc(h.why)}</small></div>
+      <div class="sec" id="sec-demenager"><h3>Déménager</h3><div class="list">${housingOptions(S).map((h) => `<div class="li ${h.ok ? '' : 'off'}"><div class="grow"><b>${h.nom}</b><small>${h.ok ? [h.loyer ? `Loyer ${euros(h.loyer)}/an` : h.achat ? '' : 'Gratuit', h.achat ? `Achat ${euros(h.achat)}` : ''].filter(Boolean).join(' · ') : esc(h.why)}</small></div>
         ${h.ok && (h.loyer || !h.achat) ? `<button class="btn sm" data-a="move" data-v="${h.id}">${h.loyer ? 'Louer' : 'Y aller'}</button>` : ''}${h.ok && h.achat ? `<button class="btn sm ${S.money >= h.achat ? '' : 'off'}" data-a="buy" data-v="${h.id}">Acheter</button>` : ''}${h.achat && creditOk.has(h.id) ? `<button class="btn sm" data-a="credit" data-v="logement:${h.id}">À crédit</button>` : ''}</div>`).join('')}</div></div>`;
     return head('Biens et argent', `${S.age < 18 ? 'Argent de poche' : 'Compte'} : ${euros(S.money)}`) + `<div class="sheet-b">${banqueHTML(S)}${biensHTML(S, housing)}${journalHTML()}${expatHTML(S)}</div>`;
   }
@@ -905,6 +911,11 @@ function handle0(a, v, el) {
     }
     case 'random':
       return startLife(randomConfig());
+    case 'defi': {
+      const t = Date.now(), d = defiDeLaSemaine(t);
+      startLife(configDefi(d, semaine(t)));
+      return toast(`Défi : ${d.txt}`, 'good');
+    }
     case 'continue': {
       const ls = load();
       if (!ls) return renderTitle();
@@ -1046,7 +1057,7 @@ function handle0(a, v, el) {
     }
     case 'souvenir':
       el.disabled = true;
-      return void imageSouvenir(S, { metier: jobTitle(S) }).catch(() => toast('Impossible de créer l’image sur cet appareil.', 'err')).finally(() => { el.disabled = false; });
+      return void imageSouvenir(S, { metier: jobTitle(S) }).then((r) => r === 'copie' ? toast('Image enregistrée, et le texte à partager est copié.', 'good') : r === 'image' && toast('Image enregistrée.', 'good')).catch(() => toast('Impossible de créer l’image sur cet appareil.', 'err')).finally(() => { el.disabled = false; });
     case 'changelog':
       return showChangelog();
     case 'bug':
@@ -1085,7 +1096,10 @@ function handle0(a, v, el) {
       if (OV && OV.t !== 'intro') OV = null;
       tab = tab === v ? null : v;
       openRel = null;
-      return updateGame();
+      updateGame();
+      // Un raccourci (conseil du moment) peut viser une section précise de l'onglet
+      if (tab && el.dataset.x) requestAnimationFrame(() => document.getElementById(`sec-${el.dataset.x}`)?.scrollIntoView({ block: 'start' }));
+      return;
     case 'age': {
       if (busy(S) || !S.vivant) return;
       const rep = ageUp(S);

@@ -45,4 +45,12 @@ export const DEUILS = [
     { t: 'Refaire sa recette', fx: { bonheur: 5 }, r: 'Il manque quelque chose. Tu appelles toute la famille : personne ne sait quoi.' },
     { t: 'Ranger la boîte', fx: { bonheur: -2 }, r: 'Tu la retrouveras au bon moment.' },
   ]),
+  // En détention : pas d'enterrement libre. Le décor reste la prison (where), la nouvelle arrive par un surveillant.
+  { ...deuil('deuil_prison', 'Un surveillant t’appelle au bureau. {deuil_prison} est mort{deuil_prison_e}. L’enterrement a lieu jeudi, sans toi.', [
+    { t: 'Demander une permission de sortir', out: [
+      { p: (s) => ((s.justice.peineTotale || 0) > 2 ? 0.2 : 0.45), fx: { bonheur: 3 }, r: 'Accordée. Menotté{e}, entre deux gendarmes, tu restes dix minutes au fond du cimetière. Assez pour dire au revoir.' },
+      { p: 1, fx: { bonheur: -6 }, r: 'Refusée. Jeudi, à l’heure de la cérémonie, tu fixes le mur de ta cellule.' }] },
+    { t: 'Écrire une lettre à lire à la cérémonie', fx: { bonheur: 2, rel: { lien: 'parents', d: 6 } }, r: 'Quelqu’un la lit à voix haute. On te raconte au parloir que personne n’a pu finir sans pleurer.' },
+    { t: 'Ne rien montrer en promenade', fx: { bonheur: -5, reputation: 2 }, r: 'Ici, pleurer, c’est donner une prise. Tu pleures la nuit, sans bruit.' },
+  ]), where: 'prison' },
 ];

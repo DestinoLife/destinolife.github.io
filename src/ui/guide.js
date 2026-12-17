@@ -116,11 +116,11 @@ export function positionGuide(s, stepIdx = 0) {
 // Modale des Défis / Succès (accessible depuis l'écran titre et l'onglet Vie).
 export function achievementsModalHTML(summary) {
   const cats = [...new Set(summary.list.map((a) => a.cat))];
-  return `<div class="ach-wrap" data-a="overlay" role="dialog" aria-modal="true" aria-label="Défis et succès">
+  return `<div class="ach-wrap" data-a="overlay" role="dialog" aria-modal="true" aria-label="Succès">
     <div class="ach-card glass" data-stop="1">
       <div class="sheet-h">
         <div>
-          <h2>${icon('trophy', 20)} Défis & Succès</h2>
+          <h2>${icon('trophy', 20)} Succès</h2>
           <div class="sub">${summary.count} / ${summary.total} débloqués · ${summary.pts} / ${summary.maxPts} pts</div>
         </div>
         <button class="close" data-a="overlay" aria-label="Fermer">${icon('x', 18)}</button>

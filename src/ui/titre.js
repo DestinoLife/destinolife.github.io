@@ -6,6 +6,7 @@ import { randomLook } from '../data/look.js';
 import { ans, pick } from '../engine/rng.js';
 import { VERSION } from '../data/changelog.js';
 import { DESTINS as REVES } from '../data/destins.js';
+import { defiCarteHTML } from './defi.js';
 
 // tenue, âge, nom au masculin | féminin, couleur du fond, origines possibles
 const DESTINS = [
@@ -34,7 +35,7 @@ export function titreHTML({ saved, ach, son, metier }) {
     <div class="t-fonds" aria-hidden="true"><i></i><i></i></div>
     <div class="t-piste" aria-hidden="true">${D.map((d, i) => `<button tabindex="-1" class="t-perso" data-i="${i}" data-nom="${esc(d.nom)}" data-fond="${d.fond}" data-cle="${d.cle || ''}" data-g="${d.genre}"><svg viewBox="-110 -372 220 384">${avatarSVG(d, 'td' + i)}</svg></button>`).join('')}</div>
     <header class="t-haut"><h1 class="t-nom">${logoMark(38)}<span>Destino</span></h1>
-      <nav class="t-outils" aria-label="Autres options">${lien('ach', 'trophy', 'Défis', `${ach.count}/${ach.total}`)}${lien('quartier3d', 'pin', 'Quartier 3D', '', 'Visiter le quartier en 3D')}${lien('changelog', 'sparkle', 'Nouveautés', VERSION)}${lien('son', son ? 'son' : 'muet', son ? 'Son activé' : 'Son coupé')}
+      <nav class="t-outils" aria-label="Autres options">${lien('ach', 'trophy', 'Succès', `${ach.count}/${ach.total}`)}${lien('quartier3d', 'pin', 'Quartier 3D', '', 'Visiter le quartier en 3D')}${lien('changelog', 'sparkle', 'Nouveautés', VERSION)}${lien('son', son ? 'son' : 'muet', son ? 'Son activé' : 'Son coupé')}
         <details class="t-plus"><summary class="t-outil" aria-label="Sauvegarde">${icon('save', 18)}<span>Sauvegarde</span></summary><div>${saved ? '<button data-a="export">Exporter ma partie</button>' : ''}<button data-a="import">Importer une partie</button><button data-a="bug">Signaler un bug</button></div></details></nav></header>
     <section class="t-texte">
       <p class="t-amorce">${vif ? 'Ta vie, ou une autre' : 'Et si tu devenais'}</p>
@@ -42,6 +43,7 @@ export function titreHTML({ saved, ach, son, metier }) {
       <p class="t-reve" aria-live="off"><span></span><span></span></p>
       ${vif ? `<button class="t-go" data-a="continue" aria-label="Continuer la vie de ${esc(saved.id.prenom)}"><svg viewBox="-56 -62 112 112" aria-hidden="true">${miniAvatarSVG({ look: saved.look, genre: saved.id.genre, age: saved.age }, 'tsv')}</svg><span><b>Continuer</b><small>${esc(saved.id.prenom)}, ${saved.age ? ans(saved.age) : 'bébé'}${metier ? ` · ${esc(metier)}` : ''} · ${esc(saved.id.ville)}</small></span></button>` : '<button class="t-go" data-a="new"><span><b>Commencer une vie</b></span></button>'}
       <div class="t-choix"><button class="t-destin" data-a="destin" hidden>Vivre ce destin ${icon('chevron', 16)}</button>${vif ? '<button data-a="new">Nouvelle vie</button>' : ''}<button data-a="random">${icon('dice', 18)} Vie au hasard</button></div>
+      ${defiCarteHTML(Date.now())}
       <p class="t-18"><b>18+</b> Violence, drogue, crime</p>
     </section><div id="overlay"></div></main>`;
 }

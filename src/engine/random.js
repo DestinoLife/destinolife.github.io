@@ -36,3 +36,13 @@ export function baseConfig(genre) {
 }
 
 export { MILIEUX };
+
+// Défi de la semaine : une vie au hasard, avec les conditions imposées par le défi (née en 2026 pour tout le monde)
+export function configDefi(d, sem) {
+  const c = { ...randomConfig(), ...d.cfg, annee: 2026, defi: d.id, defiSem: sem };
+  if (d.cfg.origine) {
+    const o = ORIGINES[d.cfg.origine];
+    Object.assign(c, { pays: pick(o.pays), prenom: nameFor(d.cfg.origine, c.genre), nom: surnameFor(d.cfg.origine), look: randomLook(c.genre, d.cfg.origine) });
+  }
+  return c;
+}

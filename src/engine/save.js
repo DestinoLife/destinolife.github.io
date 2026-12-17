@@ -1,5 +1,6 @@
 // Sauvegarde locale (localStorage), signée par Hitman. Une base de données pourra remplacer ce module plus tard.
 import { pouvoirValide } from './pouvoir.js';
+import { defiValide } from './defis.js';
 import { sign, stringify, parse, comptaOk } from './hitman.js';
 import { ASSETS, BUSINESS } from '../data/world.js';
 import { CAREERS, DIPLOMES } from '../data/careers.js';
@@ -102,6 +103,7 @@ export function validerEtat(s) {
   if (s.energie != null && !num(s.energie, -1, 60)) return 'énergie';
   for (const k of Object.keys(s.stats)) if (!num(s.stats[k], -1, 101)) return `statistique ${k}`;
   if (!pouvoirValide(s.pouvoir)) return 'pouvoir';
+  if (!defiValide(s.defi)) return 'défi';
   if (s.etudes?.niveau != null && !DIPLOMES.includes(s.etudes.niveau)) return 'diplôme';
   if (s.carriere && !own(CAREERS, s.carriere.id)) return 'métier';
   for (const b of s.biens || []) if (!b || !own(ASSETS, b.id) || !num(b.valeur, 0, 1e9)) return 'patrimoine';
