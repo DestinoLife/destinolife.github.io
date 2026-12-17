@@ -62,11 +62,19 @@ function presidentielle(s, an) {
   if (auPouvoir(s)) return null; // c'est le joueur qui gouverne
   const sortant = s.actu.pres;
   const ids = Object.keys(PARTIS).filter((p) => !sortant || p !== sortant.parti || chance(0.35));
-  const parti = pick(ids), g = pick(['h', 'f']), nom = pick(CANDIDATS[g]);
-  const reelu = sortant && sortant.parti === parti && sortant.nom === nom;
+  const parti = pick(ids);
+  // Un nom reste attaché à son parti ; le sortant de ce parti se représente souvent (deux mandats au plus)
+  const elus = (s.actu.elus ||= {});
+  const reelu = !!sortant && sortant.parti === parti && an - sortant.depuis < 10 && chance(0.6);
+  let g = reelu ? sortant.g : pick(['h', 'f']), nom = reelu ? sortant.nom : null;
+  if (!nom) {
+    const libres = CANDIDATS[g].filter((n) => (!elus[n] || elus[n] === parti) && n !== sortant?.nom);
+    nom = pick(libres.length ? libres : CANDIDATS[g]);
+  }
+  elus[nom] = parti;
   return {
     k: 'politique', txt: `Présidentielle : ${nom} (${PARTIS[parti].nom}) ${reelu ? 'est réélu' : 'l’emporte'}${g === 'f' ? (reelu ? 'e' : '') : ''} avec ${rnd(51, 58)} % des voix. ${CAPS[PARTIS[parti].cap]}`,
-    fx: () => { s.actu.pres = { nom, parti, g, depuis: an }; if (s.age >= 18) addLog(s, `Pour toi : ${POLITIQUES[PARTIS[parti].cap].court.toLowerCase()}.`); },
+    fx: () => { s.actu.pres = { nom, parti, g, depuis: reelu ? sortant.depuis : an }; if (s.age >= 18) addLog(s, `Pour toi : ${POLITIQUES[PARTIS[parti].cap].court.toLowerCase()}.`); },
   };
 }
 
