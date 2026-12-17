@@ -32,6 +32,35 @@ const APPS = [
   ['contacts', 'Contacts', 'users', '#8e8e93'],
   ['actus', 'Actus', 'globe', '#b8752f'],
 ];
+const APPS_FIN = [
+  ['business', 'Business', 'briefcase', '#6d8f5a'],
+  ['reseau', 'Réseau', 'users', '#7a3b30'],
+  ['journal', 'Notes', 'book', '#8a7a5a'],
+];
+/** Ce qu'une app du téléphone contient en ce moment (une ligne), et si elle demande ton attention. */
+function statutApp(S, k) {
+  const en = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  const couple = S.relations.some((r) => r.vivant && ['conjoint', 'partenaire'].includes(r.lien));
+  switch (k) {
+    case 'messages': return S.phone.unread ? { txt: `${en(S.phone.unread, 'message')} à lire`, urgent: 1, badge: S.phone.unread } : { txt: 'Écris à tes proches, réponds aux demandes' };
+    case 'insta': return { txt: 'Publie, suis des gens, deviens connu{|e}'.replace('{|e}', S.id.genre === 'f' ? 'e' : '') };
+    case 'contacts': {
+      const pro = S.relations.filter((r) => r.vivant && r.lien === 'contact').length;
+      return { txt: pro ? `${en(pro, "contact")} pro · appelle, demande un service` : "Tes proches · appelle, demande un service" };
+    }
+    case 'actus': return S.actu?.une?.age === S.age ? { txt: `À la une : ${S.actu.une.items[0].txt}`, urgent: 1 } : { txt: 'L’économie, la présidence, ce qui est à la mode' };
+    case 'banque': return S.sale > 0 ? { txt: `${euros(S.sale)} de liquide à blanchir`, urgent: 1 } : { txt: S.age < 18 ? `Argent de poche : ${euros(S.money)}` : `Compte : ${euros(S.money)} · épargne, crédits` };
+    case 'immo': return { txt: S.age < 18 ? 'Louer ou acheter, plus tard' : 'Déménage, achète, investis dans la pierre' };
+    case 'emploi': return !S.carriere && S.age >= 16 && !(S.justice?.prison > 0) ? { txt: 'Tu n’as pas de travail : vois les offres', urgent: 1 } : { txt: 'Offres d’emploi, change de voie' };
+    case 'rencontres': return { txt: couple ? 'Tu es en couple' : 'Célibataire : trouve quelqu’un' };
+    case 'mail': return { txt: 'Factures, courriers officiels' };
+    case 'sante': return S.stats.sante < 40 ? { txt: `Santé ${S.stats.sante}/100 : consulte`, urgent: 1 } : { txt: 'Médecin, soins, bilan de santé' };
+    case 'business': return { txt: `${en(S.business.length, 'entreprise')} · résultats de l’année` };
+    case 'reseau': return S.reseau && S.reseau.chaleur >= 60 ? { txt: `Chaleur ${S.reseau.chaleur}/100 : la police approche`, urgent: 1 } : { txt: 'Ventes, équipe, chaleur et rivaux' };
+    case 'journal': return { txt: 'Tout ce que tu as vécu' };
+    default: return { txt: '' };
+  }
+}
 export function phoneHTML(S, o) {
   const app = o.app && existe(S, 'app', o.app) ? o.app : 'home';
   const ere = ereDe(S);
@@ -39,7 +68,15 @@ export function phoneHTML(S, o) {
   let body = '';
   const back = (t, right = '') => `<div class="ph-head"><button data-a="phone" data-v="${o.conv || o.compose ? 'messages' : 'home'}">${icon('chevron', 16, 'flip')} Retour</button><b>${t}</b><span class="ph-right">${right}</span></div>`;
   if (!app || app === 'home') {
-    body = `<div class="ph-home"><div class="ph-clock">${fmtHeure(S.t)}</div><div class="ph-ere">${ere.nom} · ${anneeDe(S)}</div>${S.phone.unread ? `<button class="ph-notif" data-a="phone" data-v="messages">${icon('mail', 16)} ${S.phone.unread} message${S.phone.unread > 1 ? 's' : ''} attend${S.phone.unread > 1 ? 'ent' : ''} ta réponse</button>` : '<p class="ph-calm">Aucun message en attente.</p>'}<div class="ph-grid">${[...APPS, ...APPS_V15.filter((x) => S.age >= x[4])].filter(([k]) => (k !== 'reseau' || S.reseau) && existe(S, 'app', k) && (ere.id === 'smartphone' || ['messages', 'contacts', 'actus'].includes(k) || (ere.id === 'portable' && k === 'mail'))).map(([k, n0, i, c]) => [k, ere.noms[k] || n0, i, c]).map(([k, n, i, c]) => `<button class="ph-app" data-a="phone" data-v="${k}"><span style="background:${c}">${icon(i, 26)}${k === 'messages' && S.phone.unread ? `<em>${S.phone.unread}</em>` : ''}</span>${n}</button>`).join('')}</div></div>`;
+    // v1.9.2 : accueil en liste, chaque app dit ce qu'elle contient ; ce qui demande ton attention passe en haut
+    const apps = [...APPS, ...APPS_V15.filter((x) => S.age >= x[4]), ...APPS_FIN]
+      .filter(([k]) => (k !== 'reseau' || S.reseau) && (k !== 'business' || S.business.length) && existe(S, 'app', k) && (ere.id === 'smartphone' || ['messages', 'contacts', 'actus'].includes(k) || (ere.id === 'portable' && k === 'mail')))
+      .map(([k, n0, i, c]) => ({ k, n: ere.noms[k] || n0, i, c, ...statutApp(S, k) }));
+    const ligne = (a) => `<button class="ph-ligne ${a.urgent ? 'urgent' : ''}" data-a="phone" data-v="${a.k}"><span class="ph-ico" style="background:${a.c}">${icon(a.i, 20)}${a.badge ? `<em>${a.badge}</em>` : ''}</span><span class="grow"><b>${esc(a.n)}</b><small>${esc(a.txt)}</small></span>${icon('chevron', 14)}</button>`;
+    const urg = apps.filter((a) => a.urgent), reste = apps.filter((a) => !a.urgent);
+    body = `<div class="ph-home"><div class="ph-clock">${fmtHeure(S.t)}</div><div class="ph-ere">${ere.nom} · ${anneeDe(S)}</div>
+      ${urg.length ? `<p class="ph-sec">À regarder</p><div class="ph-lignes">${urg.map(ligne).join('')}</div>` : '<p class="ph-calm">Rien d’urgent. Tes apps :</p>'}
+      <div class="ph-lignes">${reste.map(ligne).join('')}</div></div>`;
   } else if (app === 'messages') {
     body = messagesHTML(S, o, back);
   } else if (app === 'insta') {
@@ -60,7 +97,7 @@ export function phoneHTML(S, o) {
     const p = patrimoine(S);
     body = back('Banque') + `<div class="ph-pad"><div class="ph-card"><small>${S.age < 18 ? 'Argent de poche' : 'Compte courant'}</small><b>${euros(S.money)}</b></div>
       <dl class="kv"><dt>Biens et entreprises</dt><dd>${euros(p)}</dd><dt>Patrimoine total</dt><dd>${euros(p + S.money + S.sale)}</dd><dt>Liquide à blanchir</dt><dd style="color:${S.sale > 0 ? 'var(--warn)' : 'inherit'}">${euros(S.sale)}</dd><dt>Casino (gagné / perdu)</dt><dd>${euros(S.casino.gagne)} / ${euros(S.casino.perdu)}</dd></dl>
-      <p class="ph-sec">Dernières opérations</p><div class="ph-ops">${S.log.filter((l) => /€/.test(l.txt)).slice(-8).reverse().map((l) => `<div><span>${esc(l.txt)}</span><small>${ans(l.age)}</small></div>`).join('')}</div></div>` + banqueAppHTML(S);
+      ${S.sale > 0 ? '<button class="btn sm primary" style="width:100%;margin:6px 0" data-a="tab" data-v="crime">Blanchir ton liquide (onglet Crime)</button>' : ''}<p class="ph-sec">Dernières opérations</p><div class="ph-ops">${S.log.filter((l) => /€/.test(l.txt)).slice(-8).reverse().map((l) => `<div><span>${esc(l.txt)}</span><small>${ans(l.age)}</small></div>`).join('')}</div></div>` + banqueAppHTML(S);
   } else if (app === 'immo') {
     body = back('Immo') + immoHTML(S);
   } else if (app === 'emploi') {

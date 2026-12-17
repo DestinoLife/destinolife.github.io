@@ -33,6 +33,7 @@ import { ORIGINES, VILLES, MILIEUX, TRAITS, TALENTS, STATUTS } from './data/iden
 import { save, load, clearSave, saveIssue, validerEtat } from './engine/save.js';
 import { migrate, buyAsset, sellAsset, createBusiness, businessAction, networkAction, blanchirAvec, travel, flee, roulette, slots, moveCity, readAll, bestCar, patrimoine, ASSETS , bourseAction } from './engine/economy.js';
 import { checkAchievements, achievementsSummary } from './engine/achievements.js';
+import { conseilHTML } from './ui/conseil.js';
 import { guideHTML, guideSteps, positionGuide, hasSeenGuide, markGuideDone, achievementsModalHTML } from './ui/guide.js';
 import { phoneHTML, pcHTML, casinoHTML, travelHTML, biensHTML, crimeHubHTML } from './ui/overlays.js';
 import { answer, writeTo, nextPlan, quand } from './engine/messages.js';
@@ -155,7 +156,13 @@ const miniAv = (look, genre, id, age = 30) =>
 
 // ---------- « À la une » (v1.9.2) : les nouvelles de l'année et ce qu'elles changent pour toi ----------
 const LIENS_UNE = { biens: 'Voir mes biens', pro: 'Voir ma carrière', act: 'Voir les activités' };
-let uneMinuteur = 0;
+let uneMinuteur = 0, uneEnAttente = null;
+function uneSiLibre() {
+  if (!uneEnAttente || !S?.vivant || S.current || S.result || S.queue?.length || OV) return;
+  const u = uneEnAttente;
+  uneEnAttente = null;
+  setTimeout(() => montrerUne(u), 350);
+}
 function montrerUne(u) {
   const box = document.getElementById('une');
   if (!box || !u?.items?.length) return;
@@ -443,7 +450,7 @@ function renderGameShell() {
   app.innerHTML = `<div class="game">
     <div class="stage">${worldHTML('rue', { tod: 'jour', meteo: 'soleil' }, null)}
       <div class="hud-tl glass" id="hudtl"></div><div class="hud-tr" id="hudtr"></div>
-      <div id="sheet"></div><div id="modal"></div><div id="overlay"></div><div class="toasts" id="toasts"></div><div id="une"></div><div class="pnotifs" id="notifs"></div><div id="death"></div>
+      <div id="sheet"></div><div id="modal"></div><div id="overlay"></div><div class="toasts" id="toasts"></div><div id="une"></div><div id="conseil"></div><div class="pnotifs" id="notifs"></div><div id="death"></div>
     </div>
     <nav class="bar">${logo(30)}<div class="dock" id="dock"></div></nav></div>${dev ? '<div id="fps"></div>' : ''}`;
   lastBg = lastAv = '';
@@ -489,6 +496,7 @@ function updateGame() {
   S = rawOf(P);
   try {
     updateGame0();
+    uneSiLibre();
   } finally {
     if (S === rawOf(P)) S = P;
     const r = end();
@@ -516,6 +524,8 @@ function updateGame0() {
   if (tab && !tabs.some(([k]) => k === tab)) tab = null;
   const nouv = (k) => (S.newTabs?.[k] ? '<i class="new-dot"></i>' : '');
   const blocked = busy(S) || !S.vivant;
+  const cons = document.getElementById('conseil');
+  if (cons) cons.innerHTML = !S.tipsOff && !S.current && !S.result && !OV && !tab && !S.queue?.length ? conseilHTML(S) : '';
   document.getElementById('dock').innerHTML = tabs.map(([k, t, i]) => `<button class="tab ${tab === k ? 'on' : ''} ${k === 'crime' ? 'crime' : ''}" data-a="tab" data-v="${k}" aria-label="${t}">${icon(i, 22)}${t}${nouv(k)}</button>`).join('') +
     (S.age >= TAB_AGE.phone ? `<button class="tab phone-tab ${OV?.t === 'phone' ? 'on' : ''}" data-a="phone" data-v="home" aria-label="Téléphone">${icon('phone', 22)}Téléphone${S.phone.unread ? `<em>${S.phone.unread}</em>` : nouv('phone')}</button>` : '') +
     (nextPlan(S) ? `<button class="age-btn plan ${blocked ? 'off' : ''}" data-a="age" aria-label="Avancer jusqu’au prochain rendez-vous" title="${esc(S.plans.map((p) => `${quand(S, p.at)} : ${p.label}`).join(' · '))}">${icon('forward', 20)}<span>Avancer<small>${esc(quand(S, nextPlan(S).at))} · ${esc(nextPlan(S).label)}</small></span></button>` : `<button class="age-btn ${blocked ? 'off' : ''}" data-a="age" aria-label="Avancer d’un an">${icon('forward', 20)}<span>Vieillir<small>+1 an · ${S.age} → ${S.age + 1}</small></span></button>`);
@@ -1081,8 +1091,8 @@ function handle0(a, v, el) {
       const rep = ageUp(S);
       if (rep) UNLOCKS.filter((u) => u.age === S.age).forEach((u) => { if (u.key) (S.newTabs ||= {})[u.key] = 1; toast(`Nouveau · ${u.txt}`, 'good'); });
       if (rep) document.querySelector('.toast.annee')?.remove(); // avancer vite n'empile pas les années
-      if (rep && S.actu?.une?.age === S.age) montrerUne(S.actu.une);
-      else if (rep) cacherUne();
+      // La une attend que les scènes de l'année soient réglées (jamais par-dessus une scène)
+      if (rep) { cacherUne(); uneEnAttente = S.actu?.une?.age === S.age ? S.actu.une : null; }
       if (rep) toast(`${ans(S.age)}${rep.revenus || rep.depenses ? ` · ${euros(rep.revenus - rep.depenses)} sur l’année` : ''}${rep.impots ? ` · dont ${euros(rep.impots)} d’impôts` : ''}`, rep.revenus - rep.depenses >= 0 ? 'good annee' : 'err annee');
       return updateGame();
     }

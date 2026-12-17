@@ -122,6 +122,9 @@ function pickYearEvents(s) {
   const porte = porteDeLAnnee(s);
   // L'enfance et l'adolescence comptent autant que le reste : un peu plus de moments ces années-là
   let n = s.age < 3 ? (chance(0.8) ? 1 : 0) : 1 + (chance(s.age < 18 ? 0.68 : 0.55) ? 1 : 0) + (chance(0.2) ? 1 : 0);
+  // v1.9.2 : une année déjà chargée (procès, guerre, élection, compétition…) laisse moins de place au hasard
+  const deja = s.queue.length;
+  if (s.age >= 3 && deja) n = Math.max(0, n - deja);
   if (porte) {
     s.queue.push(porte.id);
     if (pool.includes(porte)) pool.splice(pool.indexOf(porte), 1);
