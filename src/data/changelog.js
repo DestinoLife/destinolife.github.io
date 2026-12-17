@@ -1,7 +1,15 @@
 // Notes de mise à jour affichées dans le jeu (même contenu que CHANGELOG.md).
-export const VERSION = 'v1.9.1';
+export const VERSION = 'v1.9.2';
 
 export const CHANGELOG = [
+  { v: 'v1.9.2', titre: 'Guerre de territoire : prends la ville point par point', items: [
+    'Les points de deal se choisissent sur une carte de la ville. Chacun est tenu par un clan rival (Quartier Zola, Clan BMF, Les Gars du Port…) : plus un point attire de clients, plus il rapporte, et plus son clan est redoutable.',
+    'On ne paie plus pour s’installer : un point se prend à l’influence. Implante-toi en douce, tente un coup de force ou défends tes points ; au-dessus de 50 %, il est à toi. Chaque année, les clans grignotent tes points les plus convoités, et une guerre éclate quand ton influence vacille.',
+    'Nouveaux gros bras : ils font ta force contre les clans. Les guetteurs freinent la police, et le prix de chaque action suit ce que rapporte le point.',
+    'L’argent du réseau arrive en liquide, à part de ton compte. Blanchis-le par tes entreprises, un blanchisseur, un banquier offshore ou un proche qui accepte de t’aider : l’argent arrive ensuite sur ton compte, commission déduite.',
+    'La même carte sert ailleurs : le quartier de ta nouvelle entreprise change sa clientèle et son loyer, les voyages et la cavale se choisissent sur un planisphère, et le déménagement sur une carte de France.',
+    'Présidentielles : un candidat reste dans son parti, et le président sortant peut être réélu.',
+  ] },
   { v: 'v1.9.1', titre: 'Le président élu et les grandes compétitions te concernent', items: [
     'Chaque président élu applique son programme à ton argent : la relance taxe davantage les hauts revenus, les sociétés et les fortunes mais verse des aides aux petits revenus ; la rigueur baisse les impôts et rabote les aides et les allocations ; le centre ne change rien aux impôts et garde de petites aides. À voir dans les Actus (« Impôts et aides ») et dans ton bilan annuel.',
     'Footballeur appelé en équipe de France : tu vis la vraie Coupe du monde, de la demi-finale à la finale aux tirs au but, et la nouvelle du pays suit ton match. La convocation ne revient plus chaque année.',

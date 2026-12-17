@@ -1,6 +1,15 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.9.1**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.9.2**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.9.2 · Guerre de territoire : prends la ville point par point
+
+- Les points de deal se choisissent sur une carte de la ville. Chacun est tenu par un clan rival (Quartier Zola, Clan BMF, Les Gars du Port…) : plus un point attire de clients, plus il rapporte, et plus son clan est redoutable.
+- On ne paie plus pour s’installer : un point se prend à l’influence. Implante-toi en douce, tente un coup de force ou défends tes points ; au-dessus de 50 %, il est à toi. Chaque année, les clans grignotent tes points les plus convoités, et une guerre éclate quand ton influence vacille.
+- Nouveaux gros bras : ils font ta force contre les clans. Les guetteurs freinent la police, et le prix de chaque action suit ce que rapporte le point.
+- L’argent du réseau arrive en liquide, à part de ton compte. Blanchis-le par tes entreprises, un blanchisseur, un banquier offshore ou un proche qui accepte de t’aider : l’argent arrive ensuite sur ton compte, commission déduite.
+- La même carte sert ailleurs : le quartier de ta nouvelle entreprise change sa clientèle et son loyer, les voyages et la cavale se choisissent sur un planisphère, et le déménagement sur une carte de France.
+- Présidentielles : un candidat reste dans son parti, et le président sortant peut être réélu.
 
 ## v1.9.1 · Le président élu et les grandes compétitions te concernent
 
