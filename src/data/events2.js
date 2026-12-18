@@ -184,14 +184,14 @@ export const EVENTS2 = [
   ] },
 
   // ================= RÉSEAU =================
-  { id: 'descente_reseau', forced: 1, major: 1, cat: 'Réseau', txt: 'Les stups ont démantelé un de tes points. Trois de tes vendeurs sont en garde à vue.', ch: [
+  { id: 'descente_reseau', forced: 1, major: 1, cat: 'Réseau', txt: (s) => ((s.justice.prison > 0) ? 'Au parloir, ton bras droit baisse la voix : les stups ont démantelé un de tes points. Trois de tes vendeurs sont en garde à vue.' : 'Les stups ont démantelé un de tes points. Trois de tes vendeurs sont en garde à vue.'), ch: [
     { t: 'Payer leurs avocats', fx: { money: -20000, reputation: 8 }, r: 'Tes gars ne parleront pas. Ils savent que tu tiens parole.' },
     { t: 'Les lâcher', out: [{ p: 0.5, fx: { reputation: -10 }, r: 'Ils se taisent quand même.' }, { p: 1, fx: { recherche: 2, motif: 'Trafic de stupéfiants' }, r: 'L’un d’eux balance ton nom.' }] },
     { t: 'Fermer le point et faire profil bas', fx: (s) => (s.reseau && (s.reseau.points = Math.max(1, s.reseau.points - 1), s.reseau.chaleur = 10), {}), r: 'Tu laisses la tempête passer.' },
   ] },
   { id: 'fournisseur_trahit', forced: 1, cat: 'Réseau', sms: 'Ton fournisseur', txt: 'Le dernier stock était coupé à mort et il manque 2 kilos. Il dit que « c’est pas lui ».', ch: [
     { t: 'Changer de fournisseur', fx: (s) => (s.reseau && (s.reseau.fournisseur = null), {}), r: 'Tu le supprimes de tes contacts. Il te faut quelqu’un d’autre.' },
-    { t: 'Aller lui parler en personne', out: [{ p: 0.5, fx: { reputation: 10, money: 15000 }, r: 'Il rembourse. Avec des excuses.' }, { p: 1, fx: { sante: -30 }, r: 'Il t’attendait avec des amis.' }] },
+    { t: 'Aller lui parler en personne', hide: (s) => (s.justice.prison > 0), out: [{ p: 0.5, fx: { reputation: 10, money: 15000 }, r: 'Il rembourse. Avec des excuses.' }, { p: 1, fx: { sante: -30 }, r: 'Il t’attendait avec des amis.' }] },
     { t: 'Laisser passer', fx: { reputation: -6 }, r: 'Ça se sait dans le milieu.' },
   ] },
   { id: 'petit_vole', cat: 'Réseau', cond: (s) => !!s.reseau, txt: 'Un de tes vendeurs pique dans la caisse depuis des mois. Tout le monde attend ta réaction.', ch: [

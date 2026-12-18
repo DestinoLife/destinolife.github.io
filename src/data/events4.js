@@ -80,7 +80,7 @@ export const EVENTS4 = [
   ] },
 
   // ================= Relations qui pèsent sur les choix =================
-  { id: 'ami_flic_previent', forced: 1, cat: 'Police', pre: (s) => (s.tmp.f = amiDestin(s, 'flic')?.prenom || 'Un ami'), sms: '{f}', txt: (s) => ((s.logement === 'rue' && !s.chezParents) ? 'Je devrais pas te dire ça… mais ils vont te ramasser demain matin, là où tu dors. Fais ce que tu as à faire.' : 'Je devrais pas te dire ça… mais il y a une descente chez toi demain matin. Fais ce que tu as à faire.'), ch: [
+  { id: 'ami_flic_previent', forced: 1, cat: 'Police', pre: (s) => (s.tmp.f = amiDestin(s, 'flic')?.prenom || 'Un ami'), sms: '{f}', txt: (s) => ((s.logement === 'rue' && !s.chezParents) ? 'Je devrais pas te dire ça… mais ils vont te ramasser demain matin, là où tu dors. Fais ce que tu as à faire.' : s.flags.cavale ? 'Je devrais pas te dire ça… mais ils perquisitionnent chez toi demain matin et ils surveillent l’immeuble. N’y remets pas les pieds.' : 'Je devrais pas te dire ça… mais il y a une descente chez toi demain matin. Fais ce que tu as à faire.'), ch: [
     { t: 'Faire le ménage et disparaître quelques jours', fx: { recherche: -1, money: -1500 }, r: 'Quand ils arrivent, l’appartement est vide. Merci {f}.', days: 4 },
     { t: 'Remercier et ne rien faire', fx: { confiance: { lien: 'ami', d: 5 } }, out: [{ p: 0.5, r: 'Ils ne trouvent rien de grave.' }, { p: 1, fx: (s) => ({ arrest: { motif: s.justice.motif || 'Affaires en cours', peine: [1, 3] } }), r: 'Tu aurais dû l’écouter.' }] },
   ] },

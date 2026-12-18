@@ -103,12 +103,12 @@ export const EVENTS5 = [
   ] },
 
   // ---------- Conjoncture ----------
-  { id: 'krach_boursier', w: 0, forced: 1, cat: 'Économie', txt: 'Krach boursier ! Les marchés perdent 30 % en une semaine. Les journaux parlent de « lundi noir ».', ch: [
+  { id: 'krach_boursier', w: 0, forced: 1, cat: 'Économie', txt: (s) => ((s.justice.prison > 0) ? 'Krach boursier. Tu l’apprends par la radio de la coursive : les marchés perdent 30 % en une semaine. Ton conseiller attend tes ordres par courrier.' : 'Krach boursier ! Les marchés perdent 30 % en une semaine. Les journaux parlent de « lundi noir ».'), ch: [
     { t: 'Tout vendre en panique', c: (s) => s.bourse > 0, fx: (s) => { const m = Math.round(s.bourse * 0.85); s.bourse = 0; return { money: m, bonheur: -4 }; }, r: 'Tu retires tout avant que ça baisse encore… peut-être au pire moment.' },
     { t: 'Tenir bon', fx: { bonheur: -3 }, r: 'Tu serres les dents. Les marchés remontent toujours… un jour.' },
     { t: 'Acheter pendant que c’est bas', c: (s) => s.money >= 20000, fx: (s) => { const m = Math.round(s.money * 0.25); s.money -= m; s.bourse = (s.bourse || 0) + m; return {}; }, r: 'Tu places un quart de ton argent. Pari audacieux.' },
   ] },
-  { id: 'recession_eco', w: 0, forced: 1, cat: 'Économie', txt: 'Récession : la consommation chute partout. Tes entreprises tournent au ralenti.', ch: [
+  { id: 'recession_eco', w: 0, forced: 1, cat: 'Économie', txt: (s) => ((s.justice.prison > 0) ? 'Récession. Au parloir, ton gérant a le visage fermé : la consommation chute partout, tes entreprises tournent au ralenti.' : 'Récession : la consommation chute partout. Tes entreprises tournent au ralenti.'), ch: [
     { t: 'Licencier pour tenir', h: 'Charges ▼ · karma ▼', fx: (s) => (s.business.forEach((b) => { b.salaires = (b.salaires || 1) * 0.88; b.rep -= 5; }), { karma: -4 }), r: 'Tu réduis la voilure. Des familles en paient le prix.' },
     { t: 'Garder tout le monde', h: 'Karma ▲', fx: (s) => (s.business.forEach((b) => { b.rep += 4; }), { karma: 4 }), r: 'Tu tiens. Tes équipes ne l’oublieront pas.' },
   ] },
@@ -128,7 +128,7 @@ export const EVENTS5 = [
     { t: 'Changer de méthodes (15 000 €)', fx: (s) => { if (s.reseau) s.reseau.chaleur = Math.max(0, s.reseau.chaleur - 25); return { money: -15000 }; }, r: 'Téléphones cryptés, nouvelles planques, nouveaux trajets.' },
     { t: 'Continuer comme si de rien', out: [{ p: 0.4, r: 'Rien ne se passe… pour l’instant.' }, { p: 1, fx: { arrest: { motif: 'Trafic de stupéfiants en bande organisée', peine: [5, 12] } }, r: '6 h du matin, la porte saute. Coup de filet.' }] },
   ] },
-  { id: 'indic_equipe', w: 0, forced: 1, cat: 'Réseau', txt: 'Un de tes guetteurs passe beaucoup de temps au commissariat ces temps-ci. Tout le monde pense qu’il balance.', ch: [
+  { id: 'indic_equipe', w: 0, forced: 1, cat: 'Réseau', txt: (s) => ((s.justice.prison > 0) ? 'Au parloir, on te glisse à voix basse qu’un de tes guetteurs passe beaucoup de temps au commissariat. Dehors, tout le monde pense qu’il balance.' : 'Un de tes guetteurs passe beaucoup de temps au commissariat ces temps-ci. Tout le monde pense qu’il balance.'), ch: [
     { t: 'L’écarter discrètement', fx: (s) => { if (s.reseau) { s.reseau.guetteurs = Math.max(0, s.reseau.guetteurs - 1); s.reseau.chaleur = Math.max(0, s.reseau.chaleur - 10); } return {}; }, r: 'Il quitte le quartier. Le doute reste.' },
     { t: 'Lui faire passer un message', h: 'Violent', fx: { crime: 5, reputation: 6 }, out: [{ p: 0.6, r: 'Il a compris. Plus personne ne parle.' }, { p: 1, fx: { recherche: 2, motif: 'Violences en bande' }, r: 'Il porte plainte. Ton nom est dans le dossier.' }] },
     { t: 'Ne rien faire', fx: (s) => { if (s.reseau) s.reseau.chaleur = Math.min(100, s.reseau.chaleur + 25); return {}; }, r: 'Les infos continuent de fuiter.' },

@@ -79,6 +79,19 @@ export function outfitOf(s, sc = currentScene(s)) {
 }
 
 // ---------- Événements ----------
+// Garde générale sur le texte : vaut pour toutes les scènes, y compris celles écrites plus tard
+const CHEZ_SOI = /\b(chez toi|ton voisin|ta voisine|tes voisins|ton immeuble|ton appart|ton salon|ta cuisine|ton propriétaire)\b/i;
+const BOULOT = /\b(ton chef|ta cheffe|ton patron|ta patronne|tes collègues|un collègue|une collègue|open space|entretien annuel)\b/i;
+function decale(s, e) {
+  const cav = s.flags.cavale || s.cavale, sdf = s.logement === 'rue' && !s.chezParents;
+  const cat = s.carriere && CAREERS[s.carriere.id]?.cat;
+  const sansPatron = s.age >= 16 && !['classique', 'police', 'militaire', 'crime'].includes(cat);
+  if (!cav && !sdf && !sansPatron) return false;
+  let t;
+  try { t = typeof e.txt === 'function' ? e.txt(s) : e.txt; } catch { return false; }
+  if (typeof t !== 'string') return false;
+  return ((cav || sdf) && CHEZ_SOI.test(t)) || (sansPatron && BOULOT.test(t));
+}
 function eligible(s, e) {
   if (e.chain || e.forced) return false;
   if (e.once && s.seen[e.id]) return false;
@@ -86,7 +99,7 @@ function eligible(s, e) {
   if (e.age && (s.age < e.age[0] || s.age > e.age[1])) return false;
   if (!existe(s, 'ev', e.id)) return false; // pas d'appli ni de crypto en 1975
   try {
-    return !e.cond || !!e.cond(s);
+    return (!e.cond || !!e.cond(s)) && !decale(s, e);
   } catch (err) {
     console.warn('cond', e.id, err);
     return false;
@@ -151,8 +164,13 @@ function baseTmp(s) {
   return { ami: s.age >= 5 ? ensureFriend(s).prenom : 'ton voisin', partenaire: p?.prenom || '', pays: s.id.pays };
 }
 
+// Scènes forcées qui ont un sens derrière les murs (leur texte s'adapte à la cellule)
+export const EN_CELLULE = new Set(['audience', 'proces', 'juge_enfants', 'extradition', 'evasion_j1', 'evasion_j2', 'sortie_prison', 'parloir', 'symptome', 'manque',
+  'enquete_ofast', 'descente_reseau', 'indic_equipe', 'fournisseur_trahit', 'guerre_gangs', 'krach_boursier', 'recession_eco', 'pays_crise']);
 export function presentNext(s) {
   if (busy(s) || !s.vivant) return;
+  // Sorti{e} de prison : les scènes reportées reviennent, si elles ont encore un sens
+  if (!inPrison(s) && s.mem.reportees?.length) for (const id of s.mem.reportees.splice(0)) { const e = EV[id]; let ok = !!e; try { ok = ok && (!e.cond || !!e.cond(s)); } catch { ok = false; } if (ok && !s.queue.includes(id)) s.queue.push(id); }
   if (!s.queue.length && s.plans?.length && s.plans[0].at <= s.t) runPlan(s);
   while (s.queue.length) {
     let id = s.queue.shift();
@@ -169,6 +187,12 @@ export function presentNext(s) {
     const ev = EV[id];
     if (!ev) {
       console.warn('Événement inconnu', id);
+      continue;
+    }
+    // Règle générale : en détention, seules les scènes pensées pour la cellule passent ; les autres attendent la sortie
+    if (inPrison(s) && !ev.chain && ev.where !== 'prison' && ev.where !== 'any' && (!EN_CELLULE.has(id) || (ev.sms && !s.flags.tel_prison))) {
+      const r = (s.mem.reportees ??= []);
+      if (r.length < 4 && !r.includes(id)) r.push(id);
       continue;
     }
     if (!ev.chain && !ev.forced && !eligible(s, ev)) continue;
@@ -359,7 +383,7 @@ function careerTick(s) {
   if (c.cat === 'sport' && chance(0.09 + k.niveau * 0.02)) s.queue.push('blessure');
   k.perf = Math.round(k.perf + (55 - k.perf) * 0.3);
   if (c.retraite && s.age >= rnd(c.retraite[0], c.retraite[1])) s.queue.push(k.niveau >= 2 && !s.seen.jubile_sport ? 'jubile_sport' : 'fin_carriere_sport');
-  if (['classique', 'police', 'business', 'militaire'].includes(c.cat) && s.age >= 64 && !s.seen.retraite) s.queue.push('retraite');
+  if (['classique', 'police', 'business', 'militaire'].includes(c.cat) && s.age >= 64 && !s.seen.retraite && !s.flags.cavale && !s.cavale) s.queue.push('retraite');
   // Présidentielle à date fixe (tous les 5 ans depuis 2002, tous les 7 ans avant) : un ministre, ou un député très connu,
   // peut se présenter et retenter sa chance à l'élection suivante
   const an = new Date(s.t).getUTCFullYear();

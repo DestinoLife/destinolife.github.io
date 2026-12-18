@@ -94,7 +94,7 @@ export const EVENTS3 = [
   { id: 'manque', forced: 1, cat: 'Addiction', txt: 'Ça fait des semaines sans {manque}. Mains qui tremblent, nuits blanches, irritabilité.', ch: [
     { t: 'Replonger', fx: (s) => { const k = Object.entries(s.addic).sort((a, b) => b[1] - a[1])[0][0]; return { use: k, bonheur: 6 }; }, r: 'Le soulagement… puis la honte.' },
     { t: 'Tenir bon', fx: { bonheur: -8, karma: 3 }, out: [{ p: 0.55, fx: { cure: 'legere' }, r: 'Le plus dur est passé.' }, { p: 1, r: 'Tu tiens, mais chaque jour est un combat.' }] },
-    { t: 'Entrer en cure (4 000 €)', c: (s) => s.money >= 4000, fx: { money: -4000, cure: 'lourde', bonheur: -3 }, r: 'Un mois en centre de désintoxication. Tu ressors plus fort{e}.', days: 30 },
+    { t: 'Entrer en cure (4 000 €)', hide: (s) => (s.justice.prison > 0), c: (s) => s.money >= 4000, fx: { money: -4000, cure: 'lourde', bonheur: -3 }, r: 'Un mois en centre de désintoxication. Tu ressors plus fort{e}.', days: 30 },
   ] },
   { id: 'alcool_derive', forced: 1, cat: 'Addiction', avec: 'famille', txt: 'Tu t’es réveillé{e} sans aucun souvenir de la veille. Ton entourage s’inquiète sérieusement.', ch: [
     { t: 'Rejoindre les Alcooliques anonymes', fx: { cure: 'legere', karma: 3 }, r: 'Premier jour sans alcool. Tu le comptes.' },
@@ -110,10 +110,10 @@ export const EVENTS3 = [
   ] },
 
   // ================= SANTÉ : symptômes avant la maladie =================
-  { id: 'symptome', forced: 1, cat: 'Santé', txt: 'Depuis quelques semaines, tu remarques : {symptome}. Ça ne passe pas.', ch: [
-    { t: 'Prendre rendez-vous chez le médecin', fx: { diagnostic: true, money: -25, lieu: 'hopital' }, r: 'Examens complets. Le diagnostic tombe, le traitement commence tout de suite.', days: 5 },
+  { id: 'symptome', forced: 1, cat: 'Santé', txt: (s) => ((s.justice.prison > 0) ? 'En cellule, depuis quelques semaines, tu remarques : {symptome}. Ça ne passe pas.' : 'Depuis quelques semaines, tu remarques : {symptome}. Ça ne passe pas.'), ch: [
+    { t: (s) => ((s.justice.prison > 0) ? 'Demander à voir le médecin de l’unité' : 'Prendre rendez-vous chez le médecin'), fx: { diagnostic: true, money: -25, lieu: 'hopital' }, r: 'Examens complets. Le diagnostic tombe, le traitement commence tout de suite.', days: 5 },
     { t: 'Ignorer, ça va passer', fx: { bonheur: -2 }, r: 'Tu préfères ne pas y penser…' },
-    { t: 'Chercher sur Internet', fx: { bonheur: -5 }, r: 'Selon Internet, tu as douze maladies mortelles. Panique.' },
+    { t: 'Chercher sur Internet', hide: (s) => (s.justice.prison > 0), fx: { bonheur: -5 }, r: 'Selon Internet, tu as douze maladies mortelles. Panique.' },
   ] },
 
   // ================= RELATIONS ET CONFIANCE =================
@@ -139,7 +139,7 @@ export const EVENTS3 = [
   { id: 'pays_crise', forced: 1, cat: 'Monde', sms: 'Famille au {pays}', pre: (s) => (s.tmp.sit = { crise: 'la crise économique', emeutes: 'les émeutes', guerre: 'la guerre' }[s.monde.pays[s.id.pays]] || 'la crise'),
     txt: 'Ici c’est très dur avec {sit}. Les prix explosent. Tu peux nous aider ?', ch: [
     { t: 'Envoyer 2 000 €', c: (s) => s.money >= 2000, fx: { money: -2000, karma: 8 }, r: 'Ta tante t’envoie une photo de toute la famille pour te remercier.' },
-    { t: 'Les faire venir en France', c: (s) => s.money >= 15000 && s.age >= 21, fx: { money: -15000, karma: 12, addRel: { lien: 'fratrie' } }, r: 'Ton cousin arrive chez toi avec une valise et beaucoup d’espoir.' },
+    { t: 'Les faire venir en France', hide: (s) => (s.justice.prison > 0), c: (s) => s.money >= 15000 && s.age >= 21, fx: { money: -15000, karma: 12, addRel: { lien: 'fratrie' } }, r: 'Ton cousin arrive chez toi avec une valise et beaucoup d’espoir.' },
     { t: 'Ne pas pouvoir aider', fx: { bonheur: -6 }, r: 'Tu te sens impuissant{|e}.' },
   ] },
   { id: 'mercenaire', cat: 'Monde', age: [20, 45], w: 0.3, cond: (s) => Object.values(s.monde?.pays || {}).includes('guerre') && (job(s, 'legion') || st(s, 'crime') >= 40), txt: 'Une société militaire privée recrute pour une guerre à l’étranger. 25 000 € par mois.', ch: [

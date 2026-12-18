@@ -247,7 +247,8 @@ const FX = {
     if (s.carriere && career(s).cat !== 'crime') setCareer(s, null); // un évadé ne retourne pas au bureau
     addLog(s, 'Évadé{e} de prison. Tu es en cavale.');
   },
-  flag: (s, v) => [].concat(v).forEach((f) => (s.flags[f] = true)),
+  // Prendre la fuite en France : plus de bureau ni de patron (le milieu, lui, continue)
+  flag: (s, v) => [].concat(v).forEach((f) => { s.flags[f] = true; if (f === 'cavale' && s.carriere && career(s).cat !== 'crime') setCareer(s, null); }),
   unflag: (s, v) => [].concat(v).forEach((f) => delete s.flags[f]),
   job: (s, v) => setCareer(s, v),
   jobLvl: (s, v) => changeLevel(s, v),
