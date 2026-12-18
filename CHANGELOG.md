@@ -1,6 +1,15 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.9.3**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.9.4**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.9.4 · Des grandes scènes qui marquent, et une vie qui tient debout
+
+- Cinématiques : avant les grandes scènes, un court temps d’arrêt dessiné et sonorisé. La police enfonce ta porte à 6 h, le maillet tombe au tribunal, les résultats tombent à 20 h, les projecteurs du stade s’allument, les sirènes, le deuil, la lettre recommandée, une naissance, un mariage. Elles se passent d’un tap et se coupent dans l’onglet Vie.
+- Quatre nouvelles intrigues sur plusieurs années : le lanceur d’alerte (une clé USB qui peut faire tomber ta boîte), l’héritage d’un inconnu qui cache un secret de famille, les cris derrière le mur de ton voisin, et le braquage d’un fourgon blindé.
+- Présidentielle à date fixe, tous les cinq ans : un ministre, ou un député très connu, peut se présenter, retenter sa chance après une défaite ou se retirer. On ne devient plus maire à 21 ans : 26 ans au plus tôt, 28 pour l’Assemblée, 32 pour un ministère.
+- Une vie plus cohérente : plus de prime, d’heures sup ni de collègues pour un artiste, un sportif, un élu ou un patron ; les offres d’emploi sont repliées sous « Changer de voie » ; en cavale, plus de bureau ni de vie de quartier ; en prison, seules les scènes de cellule arrivent (les autres attendent ta sortie) et les examens sont reportés.
+- L’heure du jeu suit la scène : « 6 h du matin » se joue vraiment à 6 h, à l’aube.
+- Un bouton « Signaler » discret dans chaque scène : s’il y a quelque chose qui ne colle pas à ta situation, le rapport part avec le nom de la scène.
 
 ## v1.9.3 · Défi de la semaine, et une actualité qui te touche
 
