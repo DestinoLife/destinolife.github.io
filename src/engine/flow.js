@@ -360,6 +360,11 @@ function careerTick(s) {
   k.perf = Math.round(k.perf + (55 - k.perf) * 0.3);
   if (c.retraite && s.age >= rnd(c.retraite[0], c.retraite[1])) s.queue.push(k.niveau >= 2 && !s.seen.jubile_sport ? 'jubile_sport' : 'fin_carriere_sport');
   if (['classique', 'police', 'business', 'militaire'].includes(c.cat) && s.age >= 64 && !s.seen.retraite) s.queue.push('retraite');
+  // Présidentielle à date fixe (tous les 5 ans depuis 2002, tous les 7 ans avant) : un ministre, ou un député très connu,
+  // peut se présenter et retenter sa chance à l'élection suivante
+  const an = new Date(s.t).getUTCFullYear();
+  if (k.id === 'politique' && k.niveau < 5 && (k.niveau >= 3 || (k.niveau === 2 && s.stats.notoriete >= 60)) && s.age >= 35
+    && ['ne_france', 'naturalise'].includes(s.id.statut) && (an >= 2002 ? an % 5 === 2 : (an - 1995) % 7 === 0) && !s.queue.includes('presidentielle')) s.queue.push('presidentielle');
   if (c.risque) {
     const p = c.risque[k.niveau] * (1 - s.stats.crime / 260) * (s.traits.includes('mefiant') ? 0.75 : 1);
     if (chance(p)) {
