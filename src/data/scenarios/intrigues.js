@@ -1,7 +1,7 @@
 // V1.6 « Dark Side & Life Stories » : intrigues de plusieurs années, côté légal ou illégal.
 // Chaque intrigue part d'une décision, puis revient en 3 ou 4 étapes (Living Stories : chaque suite plante la suivante).
 // Le même personnage ({nomFil}) suit toute l'intrigue. Les choix illégaux portent la mention « Illégal ».
-import { E, c, x, suite, job, catJob, st, S, conj, enf } from './outils.js';
+import { E, c, x, suite, job, catJob, st, S, conj, enf, salarie, loge } from './outils.js';
 import { FACES } from '../../engine/fame.js';
 
 const illegal = { h: 'Illégal' };
@@ -191,4 +191,95 @@ export const INTRIGUES = [
     c('Nier', { p: -10, karma: -4 }, '{Pil} hoche la tête. {Pil} ne te pose plus jamais de questions.'),
     c('Lui demander pardon', { p: 4, bonheur: 3, karma: 3 }, 'Tu ne t’es jamais excusé{e} auprès de personne. Tu commences par {plui}.'),
   ], { qui: enf(16, 60), si: faceCachee, w: 1.5 }),
+
+  // ---------- 9. Travail : le lanceur d'alerte ----------
+  E('ala_cle', 'Travail', [23, 62], 'Un soir, au parking, {nomFil}, du service qualité, te tend une clé USB en tremblant. Ta boîte falsifie les tests de sécurité d’un produit vendu partout. « Moi, j’ai trop peur. Toi, tu sauras quoi faire. »', [
+    c('Garder la clé', { karma: 4, seme: ['ala_pression', 1, 2] }, 'Tu rentres avec la clé dans la poche. Elle pèse plus lourd qu’elle ne devrait.'),
+    c('Rendre la clé et ne rien savoir', { karma: -6, bonheur: -3, seme: ['ala_drame', 2, 4] }, '« Je comprends », dit {nomFil}. {Pil} ne te regarde plus à la machine à café.'),
+    c('Monnayer ton silence auprès de la direction', { money: 25000, karma: -14, flag: 'ala_silence', seme: ['ala_complice', 2, 3] }, 'Un rendez-vous discret, une enveloppe, une poignée de main trop longue. La clé est détruite devant toi.', illegal),
+  ], { si: salarie, inconnu: true, w: 2.5 }),
+  suite('ala_pression', 'Travail', 'Ta directrice te convoque. Elle sait pour la clé. Sur la table : une promotion, une prime de 15 000 € et une clause de confidentialité. « Réfléchis bien. »', [
+    c('Signer', { money: 15000, salMult: 0.1, karma: -10, seme: ['ala_drame', 1, 3] }, 'Nouveau bureau, nouvelle vue. Tu évites {nomFil} dans les couloirs.'),
+    x('Tout envoyer à une journaliste', S('charisme', 0.35), [{ karma: 15, repPublic: 12, job: null, seme: ['ala_proces', 1, 2] }, 'L’article fait la une. Tu es licencié{e} le lendemain, mais ton téléphone n’arrête pas de sonner : on te remercie.'], [{ karma: 8, job: null, bonheur: -12 }, 'L’article sort, noyé dans l’actualité. Tu es licencié{e} pour « faute grave ».']),
+    c('Saisir l’inspection du travail', { karma: 10, perf: -12, seme: ['ala_proces', 1, 3] }, 'Un dossier épais, un accusé de réception. Au bureau, l’ambiance devient glaciale.'),
+  ], salarie),
+  suite('ala_drame', 'Travail', 'Le journal de 20 h ouvre sur un accident : un enfant hospitalisé à cause du produit. {nomFil} t’appelle, la voix cassée. « On savait. Toi et moi, on savait. »', [
+    c('Témoigner enfin', { karma: 12, bonheur: -6, repPublic: 6, seme: ['ala_proces', 1, 2] }, 'Tu passes six heures avec les enquêteurs. En sortant, tu respires mieux qu’en deux ans.'),
+    c('Te taire encore', { karma: -15, bonheur: -14 }, 'Tu éteins la télé. Ça ne suffit pas à éteindre le reste.'),
+  ]),
+  { ...suite('ala_proces', 'Tribunal', 'Procès de ton ancienne boîte. Leur avocat te présente comme un{e} employé{e} aigri{e} qui voulait se venger. La salle est pleine.', [
+    x('Tenir bon à la barre', S('charisme', 0.4), [{ money: 40000, karma: 10, repPublic: 10, bonheur: 14 }, 'La boîte est condamnée. Le juge cite ton témoignage. Tu reçois 40 000 € d’indemnités et une lettre de la famille de l’enfant.'], [{ bonheur: -10 }, 'Une amende, pas de responsable. Mais le produit est retiré de la vente. Ça, c’est grâce à toi.']),
+    c('Accepter un accord confidentiel', { money: 60000, karma: -4 }, 'Une grosse somme et le silence. Le produit reste en rayon une année de plus.'),
+  ]), cine: 'tribunal' },
+  suite('ala_complice', 'Justice', 'Deux ans plus tard, des enquêteurs saisissent les serveurs de ta boîte. Dans un mail de la direction : « Le silence de {prenom} est réglé. »', [
+    c('Coopérer et rendre l’argent', { money: -25000, karma: 6, casier: 'Recel de corruption' }, 'Une mention au casier, une dette envers ta conscience un peu moins lourde.'),
+    x('Nier en bloc', 0.5, [{ karma: -5 }, 'Faute de preuve, le dossier ne te vise pas. Cette fois.'], [{ arrest: { motif: 'Corruption passive', peine: [1, 2] } }, 'Le virement est retrouvé. Garde à vue, puis comparution immédiate.']),
+  ]),
+
+  // ---------- 10. Famille : l'héritage d'un inconnu ----------
+  E('her_notaire', 'Famille', [28, 80], 'Un notaire de Marseille t’appelle. {nomFil}, mort{pe} la semaine dernière, t’a légué son appartement. Tu n’as jamais entendu ce nom.', [
+    c('Accepter et vendre l’appartement', { money: 85000, seme: ['her_lettre', 1, 2] }, 'Tu signes, tu vends, tu encaisses. Le notaire te remet aussi une boîte à chaussures « personnelle ».'),
+    c('Aller voir l’appartement d’abord', { intel: 2, bonheur: 3, seme: ['her_lettre', 0, 1] }, 'Des photos de toi partout. Enfant, ado, adulte. Quelqu’un t’a regardé{e} grandir de loin.'),
+    c('Refuser : trop étrange', { bonheur: -2 }, 'Tu raccroches. Le nom de {nomFil} te trotte dans la tête pendant des semaines.'),
+  ], { inconnu: true, w: 1.2 }),
+  suite('her_lettre', 'Famille', 'Au fond d’une boîte, une lettre à ton nom. {nomFil} était ton parent biologique. Ta famille ne t’en a jamais parlé.', [
+    c('Confronter tes parents', { bonheur: -8, rel: { lien: 'mere', d: -12 }, seme: ['her_famille', 1, 2] }, 'Des larmes, une vieille histoire, des excuses. Rien ne sera plus tout à fait pareil.'),
+    c('Garder le secret pour toi', { bonheur: -5, seme: ['her_famille', 1, 3] }, 'Tu ranges la lettre dans un tiroir. Tu la relis souvent.'),
+    c('Brûler la lettre', { bonheur: 2 }, 'Ta famille, c’est celle qui était là. Le reste part en fumée.'),
+  ]),
+  suite('her_famille', 'Famille', 'Trois personnes contestent l’héritage devant le notaire. Ce sont les enfants de {nomFil}. Tes demi-frères et demi-sœurs.', [
+    c('Partager l’héritage', { money: -30000, karma: 10, bonheur: 8, addRel: { lien: 'fratrie' } }, 'Un repas qui dure jusqu’à 2 h du matin. Tu as les mêmes mains que la plus jeune.'),
+    x('Aller en justice', 0.55, [{ karma: -4 }, 'Le testament est valable. Tu gardes tout. Ils ne te saluent pas à la sortie.'], [{ money: -50000, bonheur: -8 }, 'Le juge annule le testament. Tu rends l’argent et paies les frais.']),
+    c('Les rencontrer avant de décider', { karma: 6, bonheur: 10, addRel: { lien: 'fratrie' } }, 'Ils ne voulaient pas l’argent. Ils voulaient voir ton visage.'),
+  ]),
+
+  // ---------- 11. Voisinage : les cris derrière le mur ----------
+  E('voi_cris', 'Voisinage', [20, 80], 'Encore des cris à travers le mur, puis un bruit sourd. Le lendemain, {nomFil}, qui vit de l’autre côté, porte des lunettes de soleil en plein novembre.', [
+    c('Appeler le 17', { karma: 8, seme: ['voi_escalier', 1, 1] }, 'Une patrouille passe. La porte s’ouvre sur un sourire forcé : « Tout va bien. »'),
+    c('Glisser le numéro d’écoute sous sa porte', { karma: 6, seme: ['voi_nuit', 1, 2] }, 'Un petit papier, trois chiffres : 3919. Le lendemain, il n’est plus sur le paillasson.'),
+    c('Monter le son de la télé', { karma: -8, bonheur: -4, seme: ['voi_drame', 1, 2] }, 'Les cris passent sous le volume. Pas complètement.'),
+  ], { si: (s) => loge(s) && !s.chezParents, inconnu: true, w: 1.6 }),
+  suite('voi_escalier', 'Voisinage', 'Une semaine après ton appel, tu croises {nomFil} dans l’escalier. « C’est toi qui as appelé ? » Dans ses yeux, il y a merci et peur à la fois.', [
+    c('Dire oui', { karma: 4, seme: ['voi_nuit', 1, 2] }, '{Pil} hoche la tête et descend très vite.'),
+    c('Dire non', { bonheur: -2 }, 'Tu mens. {Pil} le sait. Les cris continuent, moins forts.'),
+  ]),
+  suite('voi_nuit', 'Voisinage', 'Minuit. {nomFil} frappe chez toi, un sac à la main, la lèvre ouverte. « Tu peux me cacher cette nuit ? Juste cette nuit. »', [
+    c('L’accueillir', { karma: 12, bonheur: 2, seme: ['voi_ex', 1, 1] }, 'Tu fais du thé. {Pil} dort tout habillé{pe} sur ton canapé, le sac serré contre {plui}.'),
+    c('L’emmener au commissariat', { karma: 10 }, 'Trois heures d’attente, une plainte, une place en foyer. {Pil} te serre la main en partant.'),
+    c('Refuser', { karma: -8, seme: ['voi_drame', 1, 2] }, 'Tu fermes la porte. Tu l’entends pleurer dans l’escalier.'),
+  ]),
+  suite('voi_ex', 'Menaces', 'L’ex de {nomFil} t’attend en bas de l’immeuble, les mains dans les poches. Pas de bonjour. « C’est chez toi qu’{pil} se cache ? »', [
+    c('Porter plainte pour menaces', { karma: 8, bonheur: -3 }, 'Ta déposition s’ajoute à la sienne. Une ordonnance de protection tombe un mois plus tard.'),
+    x('Le remettre à sa place', S('forme', 0.25), [{ reputation: 6, bonheur: 4 }, 'Il recule. Tu ne le revois plus dans le quartier.'], [{ sante: -22, recherche: 1, motif: 'Violences volontaires' }, 'La bagarre tourne mal. Un voisin filme. Tout le monde a perdu.']),
+    c('Déménager', { money: -3500, bonheur: -5 }, 'Des cartons, une nouvelle adresse. Tu laisses la tienne à {nomFil}, au cas où.'),
+  ]),
+  suite('voi_drame', 'Voisinage', 'Une ambulance devant l’immeuble. {nomFil} part sur un brancard. Un policier frappe à toutes les portes : « Vous n’avez jamais rien entendu ? »', [
+    c('Tout dire, enfin', { karma: 6, bonheur: -8 }, 'Ton témoignage tient en dix lignes. Il aurait pu tenir en une, deux ans plus tôt.'),
+    c('« Rien entendu »', { karma: -12, bonheur: -10 }, 'Le policier note. Toi, tu n’oublieras pas.'),
+  ]),
+
+  // ---------- 12. Milieu : le fourgon ----------
+  E('four_plan', 'Rue', [19, 55], '{nomFil} étale un plan sur la table d’un kebab fermé : un fourgon blindé, un rond-point, quatre minutes. « Il me manque un chauffeur. Ta part : 300 000. »', [
+    c('En être', { karma: -6, crime: 3, seme: ['four_veille', 0, 1] }, '{Pil} replie le plan. « On se voit pour les repérages. Pas de téléphone. »', illegal),
+    c('Refuser', { reputation: -3 }, '« T’as peur. » Peut-être. Ou peut-être que tu sais compter les années de prison.'),
+    c('Prévenir la police, anonymement', { karma: 4, flag: 'four_balance', seme: ['four_tag', 1, 2] }, 'Un appel depuis une cabine qui existe encore. Tu raccroches avant la fin.'),
+  ], { si: ombre, inconnu: true, w: 2 }),
+  suite('four_veille', 'Rue', 'La veille du coup, {nomFil} arrive avec un troisième homme que personne ne connaît. « Mon cousin. Il est sûr. »', [
+    c('Exiger qu’il sorte du coup', { reputation: 4, seme: ['four_jour', 0, 0] }, 'Le cousin repart en haussant les épaules. {nomFil} te regarde longtemps.'),
+    c('Faire confiance', { flag: 'four_cousin', seme: ['four_jour', 0, 0] }, 'Le cousin vérifie trois fois la sécurité de son arme. Un peu trop.'),
+    c('Te retirer', { reputation: -10 }, 'Tu rends le plan. Le lendemain, le coup n’a pas lieu. On saura que c’est à cause de toi.'),
+  ]),
+  { ...suite('four_jour', 'Braquage', 'Jour J, 8 h 14. Le fourgon s’engage dans le rond-point. Le moteur tourne, tes mains glissent sur le volant.', [
+    x('Foncer', (s) => (s.flags.four_cousin ? 0.3 : 0.55) + s.stats.crime / 400, [{ sale: 300000, reputation: 15, karma: -12, recherche: 2, motif: 'Braquage de fourgon', seme: ['four_partage', 0, 1] }, 'Quatre minutes, pas une de plus. Les sacs sont dans le coffre. Personne n’est blessé.'], [{ arrest: { motif: 'Braquage de fourgon', peine: [8, 14] } }, (s) => (s.flags.four_cousin ? 'Le « cousin » sort une carte de police. C’était un piège depuis le début.' : 'Une patrouille passait par là. Tu n’as pas fait cent mètres.')], illegal),
+    c('Faire demi-tour au dernier moment', { reputation: -15, karma: 4 }, 'Tu prends la sortie. Derrière toi, des cris dans l’oreillette, puis plus rien.'),
+  ]), cine: 'sirene' },
+  suite('four_partage', 'Rue', 'Le soir du partage, {nomFil} arrive avec un sac beaucoup trop léger. « Les frais. Tu comprends. »', [
+    c('Accepter', { reputation: -6 }, 'Tu prends ce qu’il y a. On sait désormais qu’on peut te gruger.'),
+    x('Exiger ta part', (s) => 0.35 + s.stats.reputation / 250, [{ sale: 120000, reputation: 10 }, 'Le reste du sac réapparaît. Comme par magie.'], [{ sante: -35 }, '{nomFil} n’était pas venu{pe} seul{pe}.'], illegal),
+    c('Le balancer à la police', { karma: -4, reputation: -25, recherche: -1 }, 'Un coup de fil, un nom. Le soir même, {nomFil} dort en garde à vue. Toi, tu ne dors plus.'),
+  ]),
+  suite('four_tag', 'Rue', 'Grâce à ton appel, le fourgon a été protégé et {nomFil} interpellé{pe}. Un matin, un mot est tagué sur ta porte : « BALANCE ».', [
+    c('Déménager loin', { money: -4000, bonheur: -6 }, 'Une autre ville, un autre nom sur la boîte aux lettres.'),
+    c('Rester et assumer', { reputation: -20, karma: 6 }, 'Tu effaces le tag toi-même. Tu le repeins tous les mois.'),
+  ]),
 ];
