@@ -530,3 +530,8 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .defi-sec h3 { display: flex; align-items: center; gap: 6px; }
 .defi-sec b { display: block; font-size: 15.5px; } .defi-sec p { margin: 3px 0 6px; font-size: 13.5px; } .defi-sec small { color: var(--muted); font-size: 12.5px; }
 .defi-sec.ok { border-left-color: var(--good); } .defi-sec.ok small { color: var(--good); }
+
+/* Emploi pour une carrière qui ne passe pas par les offres : les offres sont repliées */
+.ph-voie summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+.ph-voie summary::-webkit-details-marker { display: none; }
+.ph-voie summary::after { content: '+'; font-size: 14px; } .ph-voie[open] summary::after { content: '−'; }

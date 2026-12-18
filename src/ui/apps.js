@@ -63,6 +63,9 @@ export function emploiAppHTML(S) {
   }).sort((a, b) => (a.ok === true ? 0 : 1) - (b.ok === true ? 0 : 1));
   const html = offres.map(({ id, x, ok }) => row(esc(S.id.genre === 'f' ? feminin(x.niveaux[0][0]) : x.niveaux[0][0]), ok === true ? `${euros(x.niveaux[0][1])} / mois · ${esc(x.nom)}` : esc(ok), ok === true ? btn('apply', id, 'Postuler') : '', ok !== true)).join('');
   const n = offres.filter((o) => o.ok === true).length;
+  // Artiste, sportif, élu, patron ou milieu : pas de « petites annonces » en vrac, on change de voie en connaissance de cause
+  const voie = k && !['classique', 'police', 'militaire'].includes(CAREERS[k.id].cat);
+  if (voie) return `<div class="ph-pad">${actuel}<p class="ph-hint" style="margin-top:0">Ta carrière continue sans passer par les offres d’emploi. Postuler ailleurs y mettrait fin.</p><details class="ph-voie"><summary class="ph-sec">Changer de voie · ${n} offre${n > 1 ? 's' : ''}</summary><div class="ph-list">${html}</div></details></div>`;
   return `<div class="ph-pad">${actuel}<p class="ph-sec">${n} offre${n > 1 ? 's' : ''} pour ton profil</p><div class="ph-list">${html}</div>
     <p class="ph-hint">Compétences, formations et études : onglet Carrière.</p></div>`;
 }

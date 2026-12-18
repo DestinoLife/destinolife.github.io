@@ -289,7 +289,7 @@ export const EVENTS2 = [
     { t: 'Te faire des contacts pro', fx: { contact: true, intel: 1 }, r: 'Un nouveau contact enregistré dans ton téléphone.' },
     { t: 'Rester discret{|e}', fx: { bonheur: -2 }, r: 'Tu prends tes marques doucement.' },
   ] },
-  { id: 'voisin_aide', cat: 'Vie', age: [18, 90], w: 0.6, txt: 'Ta voisine âgée est tombée dans l’escalier. Personne ne l’aide.', ch: [
+  { id: 'voisin_aide', cat: 'Vie', age: [18, 90], w: 0.6, cond: (s) => !(s.logement === 'rue' && !s.chezParents) && !s.cavale && !s.flags.cavale, txt: 'Ta voisine âgée est tombée dans l’escalier. Personne ne l’aide.', ch: [
     { t: 'L’aider et appeler les secours', fx: { karma: 8 }, r: 'Elle te tricote une écharpe pour te remercier.' },
     { t: 'Passer ton chemin', fx: { karma: -5 }, r: 'Tu l’entends gémir derrière toi.' },
   ] },

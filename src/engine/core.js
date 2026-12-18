@@ -240,8 +240,11 @@ const FX = {
     s.justice.prison = 0;
     s.justice.recherche = 5;
     s.justice.motif = 'Évasion';
+    // Un vrai dossier : la police te cherche pendant des années, pas seulement le temps d'une saison
+    (s.justice.dossiers ??= []).push({ m: 'Évasion', pe: [1, 3], pr: 100, a: s.age, n: 1 });
     s.flags.cavale = true;
     s.lieu = 'rue';
+    if (s.carriere && career(s).cat !== 'crime') setCareer(s, null); // un évadé ne retourne pas au bureau
     addLog(s, 'Évadé{e} de prison. Tu es en cavale.');
   },
   flag: (s, v) => [].concat(v).forEach((f) => (s.flags[f] = true)),

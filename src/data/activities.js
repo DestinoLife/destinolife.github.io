@@ -92,7 +92,7 @@ export const ACTIVITIES = [
   { id: 'dating', tab: 'act', nom: 'Faire des rencontres', desc: 'Amour', icon: 'heart', age: [16, 85], days: [3, 10], hour: [19, 22], cond: (s) => single(s) || 'Tu es déjà en couple.',
     run: () => ({ r: 'Tu swipes, tu discutes, tu sors.', queue: 'rencontre' }) },
   { id: 'voyage', tab: 'act', ui: 'voyage', nom: 'Voyager', desc: '11 destinations dans le monde', icon: 'plane', age: [16, 95], days: [7, 15], hour: [12, 19],
-    cond: (s) => (s.id.statut === 'sans_papiers' ? 'Impossible de voyager sans papiers.' : true),
+    cond: (s) => (s.id.statut === 'sans_papiers' ? 'Impossible de voyager sans papiers.' : s.cavale || s.flags.cavale ? 'La police te recherche : pas d’aéroport pour toi.' : true),
     run: (s) => {
       const d = s.id.origine !== 'france' && s.id.statut !== 'au_pays' && chance(0.5) ? 'pays' : 'plage';
       return { fx: { bonheur: rnd(12, 18), sante: 2, lieu: d }, r: d === 'pays' ? 'Vacances au {pays}, en famille.' : 'Deux semaines au soleil. Tu reviens bronzé{e}.' };
@@ -124,7 +124,7 @@ export const ACTIVITIES = [
     cond: (s) => (!s.carriere ? 'Tu n’as pas de travail.' : CAREERS[s.carriere.id].cat === 'crime' ? 'Dans le milieu, ça se passe dans l’onglet Crime.' : true), lieu: (s) => CAREERS[s.carriere.id].scene,
     run: (s) => ({ fx: { perf: rnd(8, 14), bonheur: -2, sante: -1, ...(CAREERS[s.carriere.id].fame ? { notoriete: rnd(2, 5) } : {}), ...(CAREERS[s.carriere.id].stat === 'forme' ? { forme: rnd(1, 3) } : {}) }, r: 'Tu donnes tout. Ça se remarque.' }) },
   { id: 'augmentation', tab: 'pro', nom: 'Demander une promotion', desc: 'Selon perf. et charisme', icon: 'trend', age: [16, 90], days: [1, 5], hour: [10, 17],
-    cond: (s) => (s.carriere && !CAREERS[s.carriere.id].fame && !['crime', 'politique'].includes(CAREERS[s.carriere.id].cat) ? true : 'Indisponible pour ce métier.'),
+    cond: (s) => (s.carriere && ['classique', 'police', 'militaire'].includes(CAREERS[s.carriere.id].cat) ? (s.carriere.voie === 'freelance' ? 'À ton compte, personne ne te promeut.' : true) : 'Indisponible pour ce métier.'),
     run: (s) => (chance(0.12 + s.carriere.perf / 300 + s.stats.charisme / 400) ? { fx: { jobLvl: 1, bonheur: 6 }, r: 'Accordé ! Nouveau poste.', good: true } : { fx: { perf: -6, bonheur: -3 }, r: 'Refusé. « On en reparle l’an prochain. »' }) },
   { id: 'negocier', tab: 'pro', nom: 'Négocier ton salaire', desc: 'Selon négociation et perf.', icon: 'cash', age: [18, 90], days: [1, 3], hour: [10, 17],
     cond: (s) => (!s.carriere || !['classique', 'police', 'militaire'].includes(CAREERS[s.carriere.id].cat) ? 'Réservé aux salariés.' : s.carriere.voie === 'freelance' ? 'À ton compte, tu fixes tes tarifs toi-même.' : s.annee.nego ? 'Déjà tenté cette année.' : (s.carriere.mult || 1) >= 1.6 ? 'Ton salaire est au plafond de la grille.' : true),
@@ -176,7 +176,7 @@ export const ACTIVITIES = [
     cond: (s) => ['lycee', 'cap', 'fac', 'bts', 'master', 'medecine', 'droit'].includes(s.etudes.cursus) || 'Tu n’es pas scolarisé.',
     run: () => ({ fx: { etudes: { cursus: null, reste: null }, bonheur: 4 }, r: 'Tu quittes les études. Place à la vraie vie.' }) },
   { id: 'politique', tab: 'pro', nom: 'Se lancer en politique', desc: 'Municipales · décision majeure', icon: 'flag', age: [18, 75], days: [0, 1],
-    cond: (s) => (jobCat(s) === 'politique' ? 'Tu fais déjà de la politique.' : !['ne_france', 'naturalise'].includes(s.id.statut) ? 'Il faut la nationalité française.' : s.stats.charisme < 40 && s.stats.notoriete < 40 ? 'Charisme ou notoriété de 40 requis.' : s.age - (s.lastSeen?.municipales ?? -99) < 6 ? `Prochaines municipales dans ${ans(6 - (s.age - s.lastSeen.municipales))}.` : true),
+    cond: (s) => (s.cavale || s.flags.cavale ? 'Impossible en cavale.' : jobCat(s) === 'politique' ? 'Tu fais déjà de la politique.' : !['ne_france', 'naturalise'].includes(s.id.statut) ? 'Il faut la nationalité française.' : s.stats.charisme < 40 && s.stats.notoriete < 40 ? 'Charisme ou notoriété de 40 requis.' : s.age - (s.lastSeen?.municipales ?? -99) < 6 ? `Prochaines municipales dans ${ans(6 - (s.age - s.lastSeen.municipales))}.` : true),
     run: () => ({ r: 'Tu déposes ta candidature à la mairie.', queue: 'municipales' }) },
   { id: 'regul', tab: 'pro', nom: 'Démarches à la préfecture', desc: 'Régularisation', icon: 'file', age: [18, 99], days: [1, 3], hour: [8, 12],
     cond: (s) => (s.id.statut === 'sans_papiers' ? true : 'Réservé aux personnes sans papiers.'),

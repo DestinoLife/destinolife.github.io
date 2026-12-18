@@ -90,7 +90,7 @@ function cible(s, r) {
 // Par défaut : en France, libre, sous un toit, une seule fois par vie
 export function E(id, cat, age, txt, ch, o = {}) {
   const cond = (s) => {
-    if (s.id.statut === 'au_pays' || s.cavale || s.expat || s.voyage) return false;
+    if (s.id.statut === 'au_pays' || s.cavale || s.flags.cavale || s.expat || s.voyage) return false;
     if (!o.rue && !s.chezParents && ['rue', 'bidonville'].includes(s.logement)) return false;
     const an = annee(s);
     if ((o.an && an < o.an) || (o.finAn && an > o.finAn)) return false;

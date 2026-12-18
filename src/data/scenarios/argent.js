@@ -120,7 +120,7 @@ export const ARGENT = [
     c('La lancer', { money: -100, karma: 8, reputation: 4, comp: { leadership: 15 } }, '6 200 € en trois jours. Il n’arrive pas à parler au téléphone.'),
     c('Donner des meubles', { karma: 6, bonheur: 3 }, 'Ton vieux canapé commence une deuxième vie.'),
     c('Attendre', { karma: -1 }, 'Quelqu’un d’autre le fait. Ouf. Et un peu honte.'),
-  ]),
+  ], { si: salarie }),
   E('arg_testament_ami', 'Argent', [45, 88], 'Un voisin sans famille, à qui tu portais le pain chaque matin, t’a couché{e} sur son testament.', [
     c('Accepter', { money: 6500, bonheur: 4 }, 'Avec l’argent, un mot : « Pour les croissants du dimanche. »'),
     c('Tout donner à l’école du quartier', { karma: 12, bonheur: 8 }, 'La bibliothèque porte son nom. Les enfants le prononcent mal.'),

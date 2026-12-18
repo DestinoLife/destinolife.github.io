@@ -197,8 +197,8 @@ export const MILIEUX_VIE = [
     c('Payer en souriant', { money: -10, charisme: 2 }, 'Il revient, plus aimable. Il t’apporte même des olives.'),
     c('Partir boire au bord du canal', { bonheur: 4 }, 'Une canette, les pieds au-dessus de l’eau. Bien meilleur.'),
   ], { si: (s) => ville('Paris')(s) && s.age >= 20, w: W }),
-  E('vil_lyon_bouchon', 'Ville', [20, 80], 'Un collègue t’emmène dans un vrai bouchon lyonnais. Au menu : tablier de sapeur et cervelle de canut.', [
-    c('Tout goûter', { bonheur: 5, sante: -2, rel: { lien: 'ami', d: 6 } }, 'Tu repars en roulant. Le collègue est devenu un ami.'),
+  E('vil_lyon_bouchon', 'Ville', [20, 80], 'Un ami lyonnais t’emmène dans un vrai bouchon. Au menu : tablier de sapeur et cervelle de canut.', [
+    c('Tout goûter', { bonheur: 5, sante: -2, rel: { lien: 'ami', d: 6 } }, 'Tu repars en roulant. Vous avez refait le monde jusqu’à minuit.'),
     c('Prendre une salade', { sante: 1, charisme: -2 }, 'Le patron te regarde comme si tu l’avais insulté.'),
   ], { si: (s) => ville('Lyon')(s) && s.age >= 20, w: W }),
   E('vil_lille_estaminet', 'Ville', [18, 80], 'Un soir de pluie à Lille, un estaminet, et un inconnu qui te paie une bière parce que « ici, on se parle ».', [

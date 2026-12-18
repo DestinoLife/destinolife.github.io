@@ -50,7 +50,7 @@ export const EVENTS4 = [
     { t: 'Accepter et déménager', fx: (s) => { s.id.ville = s.tmp.v; return { jobLvl: 1, bonheur: -4, addRel: { lien: 'ami' } }; }, r: 'Nouvelle ville, nouveau poste, nouvelles têtes.', days: 20 },
     { t: 'Refuser, ta vie est ici', fx: { perf: -6, rel: { lien: 'parents', d: 4 } }, r: 'Tu restes près des tiens.' },
   ] },
-  { id: 'collegue_conflit', cat: 'Carrière', cond: (s) => ['classique', 'business', 'police'].includes(cat(s)), txt: 'Un collègue s’attribue ton travail devant la direction. Encore.', ch: [
+  { id: 'collegue_conflit', cat: 'Carrière', cond: (s) => ['classique', 'police'].includes(cat(s)), txt: 'Un collègue s’attribue ton travail devant la direction. Encore.', ch: [
     { t: 'Le recadrer en réunion', out: [{ p: (s) => 0.4 + st(s, 'charisme') / 200, fx: { perf: 10, reputation: 3 }, r: 'Tout le monde a compris qui bosse vraiment.' }, { p: 1, fx: { perf: -8 }, r: 'Ça passe pour de l’agressivité. Mauvaise image.' }] },
     { t: 'En parler aux RH', fx: { perf: 3 }, r: 'Procédure lente, mais il se calme.' },
     { t: 'Laisser couler', fx: { bonheur: -5 }, r: 'Tu rumines tous les soirs.' },
@@ -80,7 +80,7 @@ export const EVENTS4 = [
   ] },
 
   // ================= Relations qui pèsent sur les choix =================
-  { id: 'ami_flic_previent', forced: 1, cat: 'Police', pre: (s) => (s.tmp.f = amiDestin(s, 'flic')?.prenom || 'Un ami'), sms: '{f}', txt: 'Je devrais pas te dire ça… mais il y a une descente chez toi demain matin. Fais ce que tu as à faire.', ch: [
+  { id: 'ami_flic_previent', forced: 1, cat: 'Police', pre: (s) => (s.tmp.f = amiDestin(s, 'flic')?.prenom || 'Un ami'), sms: '{f}', txt: (s) => ((s.logement === 'rue' && !s.chezParents) ? 'Je devrais pas te dire ça… mais ils vont te ramasser demain matin, là où tu dors. Fais ce que tu as à faire.' : 'Je devrais pas te dire ça… mais il y a une descente chez toi demain matin. Fais ce que tu as à faire.'), ch: [
     { t: 'Faire le ménage et disparaître quelques jours', fx: { recherche: -1, money: -1500 }, r: 'Quand ils arrivent, l’appartement est vide. Merci {f}.', days: 4 },
     { t: 'Remercier et ne rien faire', fx: { confiance: { lien: 'ami', d: 5 } }, out: [{ p: 0.5, r: 'Ils ne trouvent rien de grave.' }, { p: 1, fx: (s) => ({ arrest: { motif: s.justice.motif || 'Affaires en cours', peine: [1, 3] } }), r: 'Tu aurais dû l’écouter.' }] },
   ] },

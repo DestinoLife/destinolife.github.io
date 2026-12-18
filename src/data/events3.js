@@ -163,16 +163,16 @@ export const EVENTS3 = [
     { t: 'Grosse campagne sur les réseaux (20 000 €)', c: (s) => s.money >= 20000, fx: { money: -20000 }, out: [{ p: (s) => elec(s, 0.2), fx: { job: 'politique', notoriete: 8 }, r: 'Élu{e} ! Ta campagne digitale a cartonné.', days: 30 }, { p: 1, fx: { bonheur: -6 }, r: 'Battu{e}. Beaucoup de likes, peu de votes.', days: 30 }] },
     { t: 'Acheter des voix', h: 'Risqué', fx: { karma: -8, money: -10000 }, out: [{ p: 0.6, fx: { job: 'politique', sale: 0 }, r: 'Élu{e}. Personne ne pose de questions… pour l’instant.', days: 30 }, { p: 1, fx: { arrest: { motif: 'Fraude électorale', peine: [1, 3] } }, r: 'Un assesseur a tout filmé.', days: 30 }] },
   ] },
-  { id: 'elections_suivantes', cat: 'Politique', cond: (s) => job(s, 'politique') && lvl(s) < 3 && !s.flags.mandat_recent, major: 30,
+  { id: 'elections_suivantes', cat: 'Politique', cond: (s) => job(s, 'politique') && lvl(s) < 3 && !s.flags.mandat_recent && s.age >= [26, 28, 32][Math.max(0, lvl(s))], major: 30,
     pre: (s) => (s.tmp.poste = ['les municipales pour devenir maire', 'les législatives pour devenir député', 'un poste au gouvernement'][Math.max(0, lvl(s))]), txt: 'Ton parti te propose de te lancer : {poste}.', ch: [
     { t: 'Faire campagne', out: [{ p: (s) => elec(s), fx: { jobLvl: 1, notoriete: 8, bonheur: 10 }, r: 'Victoire ! Tu montes d’un échelon.', days: 30 }, { p: 1, fx: { bonheur: -8 }, r: 'Défaite. Il faudra attendre la prochaine fois.', days: 30 }] },
     { t: 'Attendre ton heure', r: 'La politique, c’est aussi la patience.' },
   ] },
-  { id: 'matignon', cat: 'Politique', once: 1, cond: (s) => job(s, 'politique') && lvl(s) === 3, txt: 'Le président t’appelle un dimanche soir : il veut te nommer Premier ministre.', ch: [
+  { id: 'matignon', cat: 'Politique', once: 1, w: 3, cond: (s) => job(s, 'politique') && lvl(s) === 3 && s.age >= 35, txt: 'Le président t’appelle un dimanche soir : il veut te nommer Premier ministre.', ch: [
     { t: 'Accepter', fx: { jobLvl: 1, notoriete: 15, sante: -5 }, r: 'Tu entres à Matignon. Les journées font 18 heures.' },
     { t: 'Refuser pour viser l’Élysée', fx: { charisme: 3 }, r: 'Tu préserves ton image pour la présidentielle.' },
   ] },
-  { id: 'presidentielle', cat: 'Présidentielle', once: 1, major: 60, cond: (s) => job(s, 'politique') && lvl(s) >= 3 && fr(s) && s.age >= 35, txt: 'Élection présidentielle. Les sondages te placent au second tour. Débat télévisé ce soir face à ton adversaire.', ch: [
+  { id: 'presidentielle', cat: 'Présidentielle', once: 1, w: 4, major: 60, cond: (s) => job(s, 'politique') && lvl(s) >= 3 && fr(s) && s.age >= 35, txt: 'Élection présidentielle. Les sondages te placent au second tour. Débat télévisé ce soir face à ton adversaire.', ch: [
     { t: 'Rester calme et présidentiel', out: [{ p: (s) => elec(s, 0.05) + (s.traits.includes('calme') ? 0.1 : 0), fx: { job: 'politique', jobLvl: 5, notoriete: 30, bonheur: 25, lieu: 'palais' }, r: 'Tu es élu{e} président{|e} de la République !', days: 60 }, { p: 1, fx: { bonheur: -15 }, r: 'Défaite au second tour. 48,7 %. Si proche.', days: 60 }] },
     { t: 'L’attaquer sur ses scandales', out: [{ p: (s) => elec(s, -0.05) + st(s, 'charisme') / 400, fx: { job: 'politique', jobLvl: 5, notoriete: 30, bonheur: 25, lieu: 'palais' }, r: 'Coup de grâce en direct. Tu es élu{e} président{|e} !', days: 60 }, { p: 1, fx: { notoriete: -10, bonheur: -15 }, r: 'Ça se retourne contre toi. Défaite.', days: 60 }] },
   ] },

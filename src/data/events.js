@@ -154,7 +154,7 @@ export const EVENTS = [
     { t: 'Faire la fête sans boire', fx: { bonheur: 5 }, r: 'Tu ramènes tout le monde à 4 h du matin.' },
     { t: 'Rester chez toi', fx: { intel: 2, bonheur: -2 }, r: 'Tu vois les stories toute la nuit.' },
   ] },
-  { id: 'controle', cat: 'Police', age: [14, 40], cond: (s) => !P(s) && s.id.statut !== 'au_pays', txt: 'Contrôle d’identité en bas de chez toi. Les policiers sont tendus.', ch: [
+  { id: 'controle', cat: 'Police', age: [14, 40], cond: (s) => !P(s) && s.id.statut !== 'au_pays', txt: (s) => ((s.logement === 'rue' && !s.chezParents) ? 'Contrôle d’identité sous le pont où tu dors. Les policiers sont tendus.' : 'Contrôle d’identité en bas de chez toi. Les policiers sont tendus.'), ch: [
     { t: 'Rester calme et coopérer', out: [{ p: (s) => (sp(s) ? 0.45 : 0.9), r: 'Ils te laissent repartir.' }, { p: 1, fx: (s) => (sp(s) ? { queue: 'oqtf' } : { bonheur: -5 }), r: (s) => (sp(s) ? 'Pas de papiers. Direction le centre de rétention.' : 'Fouille humiliante devant tout le quartier.') }] },
     { t: 'Leur répondre sèchement', out: [{ p: 0.5, fx: { reputation: 5, bonheur: -3 }, r: 'Ils te plaquent contre le mur, puis te lâchent.' }, { p: 1, fx: { casier: 'Outrage à agent', reputation: 6 }, r: 'Garde à vue pour outrage. C’est inscrit au casier.' }] },
     { t: 'Partir en courant', out: [{ p: (s) => 0.3 + st(s, 'forme') / 150, fx: { reputation: 8, recherche: 1, motif: 'Refus d’obtempérer' }, r: 'Tu les sèmes dans les escaliers.' }, { p: 1, fx: { casier: 'Refus d’obtempérer', sante: -5 }, r: 'Ils te rattrapent. Plaquage et garde à vue.' }] },
@@ -337,7 +337,7 @@ export const EVENTS = [
     { t: 'Partir faire le tour du monde', c: (s) => s.money >= 8000, fx: { money: -8000, bonheur: 18, lieu: 'plage' }, r: 'Six mois de voyage. Tu reviens transformé{e}.', days: 60 },
     { t: 'Te mettre au sport', fx: { forme: 8, sante: 5 }, r: 'Marathon dans un an. Objectif fixé.' },
   ] },
-  { id: 'retraite', forced: 1, cat: 'Travail', txt: 'Tu as atteint l’âge de la retraite. Ton patron te propose de rester encore un peu.', ch: [
+  { id: 'retraite', forced: 1, cat: 'Travail', txt: (s) => ({ business: 'Tu as atteint l’âge de la retraite. Tes cadres se demandent si tu vas enfin passer la main.', police: 'Tu as atteint l’âge de la retraite. Ta hiérarchie te propose de rester encore un peu.', militaire: 'Tu as atteint l’âge de la retraite. Ton régiment te propose de rester encore un peu.' })[CAREERS[s.carriere?.id]?.cat] || 'Tu as atteint l’âge de la retraite. Ton patron te propose de rester encore un peu.', ch: [
     { t: 'Partir en retraite', fx: (s) => { s.pension = Math.round((s.carriere ? CAREERS[s.carriere.id].niveaux[s.carriere.niveau][1] : 1000) * 0.55); return { job: null, bonheur: 12 }; }, r: 'Pot de départ, discours, et enfin le repos.' },
     { t: 'Rester encore deux ans', fx: { perf: 5, sante: -3 }, r: 'Tu n’es pas prêt{e} à décrocher.' },
   ] },
@@ -463,7 +463,7 @@ export const EVENTS = [
       'Une photo de ta porte d’entrée arrive sur ton téléphone. Pas de message. Tout le monde sait d’où ça vient : {nomFil}, que tu as balancé{pe}.',
       'Trois heures du matin. Une voiture ralentit devant chez toi. Des tirs dans la façade, puis plus rien. Personne n’est touché, cette fois. Le message est signé {nomFil}.',
       'Quelqu’un a mis le feu à la voiture de tes proches. Sur le pare-brise noirci, un mot : « Les balances paient toujours. »',
-    ][s.filActif?.data?.v || 1], ch: [
+    ].map((t, i) => ((s.logement === 'rue' && !s.chezParents) && (i === 1 || i === 2) ? 'Trois heures du matin. Deux types te réveillent à coups de pied, là où tu dors. Ils ne prennent rien. Le message vient de {nomFil}.' : t))[s.filActif?.data?.v || 1], ch: [
     { t: 'Déménager loin d’ici', h: 'Argent ▼ · fin des menaces', c: (s) => s.money >= 8000, fx: { money: -8000, bonheur: -6, finFil: 1 }, r: 'Nouvelle ville, nouveau numéro. Tu regardes encore dans le rétroviseur, mais ils ne te retrouvent pas.' },
     { t: 'Demander une protection à la police', out: [{ p: 0.55, fx: { finFil: 1, reputation: -4 }, r: 'Une patrouille passe chaque nuit. Au bout de quelques mois, les menaces s’arrêtent.' }, { p: 1, fx: { escalade: 1, bonheur: -8 }, r: '« On n’a pas les effectifs. » Tu raccroches en sachant que ce n’est pas fini.' }] },
     { t: 'Payer pour qu’on t’oublie', h: 'Argent ▼▼', c: (s) => s.money >= 15000, fx: { money: -15000, finFil: 1 }, r: 'Une enveloppe, un intermédiaire, une poignée de main. On t’oublie. Pour l’instant.' },

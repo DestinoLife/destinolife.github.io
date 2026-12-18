@@ -5,7 +5,7 @@ import { CAREERS } from './careers.js';
 
 const cat = (s) => (s.carriere ? CAREERS[s.carriere.id].cat : null);
 const job = (s, ...ids) => !!s.carriere && ids.includes(s.carriere.id);
-const libre = (s) => s.justice.prison === 0 && !s.cavale;
+const libre = (s) => s.justice.prison === 0 && !s.cavale && !s.flags.cavale;
 const adulte = (s) => s.age >= 18 && libre(s);
 
 export const EVENTS6 = [
@@ -113,7 +113,7 @@ export const EVENTS6 = [
     { t: 'Suivre ses instructions', out: [{ p: 0.2, r: 'Tu raccroches au dernier moment, pris{e} d’un doute.' }, { p: 1, fx: (s) => ({ money: -Math.min(s.money, rnd(3000, 15000)), bonheur: -8 }), r: 'C’était une arnaque. L’argent est parti à l’étranger.' }] },
     { t: 'Raccrocher et appeler ta vraie banque', fx: { intel: 1 }, r: 'Ta banque confirme : c’était une arnaque.' },
   ] },
-  { id: 'chien_trouve', cat: 'Vie', age: [10, 85], once: 1, w: 0.8, cond: libre,
+  { id: 'chien_trouve', cat: 'Vie', age: [10, 85], once: 1, w: 0.8, cond: (s) => libre(s) && !s.flags.cavale && !(s.logement === 'rue' && !s.chezParents),
     txt: 'Un chien errant te suit jusqu’en bas de chez toi. Il a l’air d’avoir faim.', ch: [
     { t: 'L’adopter', fx: { bonheur: 10, money: -900, forme: 2 }, r: 'Il s’appelle désormais Biscotte. Il ne te quitte plus.' },
     { t: 'L’amener à la SPA', fx: { karma: 2 }, r: 'Il trouvera une famille.' },

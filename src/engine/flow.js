@@ -109,7 +109,7 @@ function jalonsTick(s) {
 // qu'un chemin réellement possible se présente (sport, art, politique, entreprise, métiers). Sans elles,
 // un joueur qui ne connaît pas les onglets ne croisait presque jamais les grands destins.
 function porteDeLAnnee(s) {
-  if (s.age < 9 || s.age > 45 || s.justice.prison > 0) return null;
+  if (s.age < 9 || s.age > 45 || s.justice.prison > 0 || s.cavale || s.flags.cavale) return null;
   const derniere = Math.max(-99, ...PORTES.map((id) => s.lastSeen[id] ?? -99));
   if (s.age - derniere < 3 || !chance(0.5)) return null;
   const ok = PORTES.map((id) => EV[id]).filter((e) => e && !s.nbSeen?.[e.id] && eligible(s, e));
@@ -162,6 +162,10 @@ export function presentNext(s) {
       s.mem.deuil_prison_e = s.mem[`${id}_e`] || '';
       id = 'deuil_prison';
     }
+    // Mis en file avant l'incarcération : l'examen attend la sortie, la retraite reviendra l'an prochain
+    if (inPrison(s) && ['bac', 'apres_bac'].includes(id)) { (s.mem.examens ??= []).push(id); continue; }
+    if (inPrison(s) && ['brevet', 'orientation'].includes(id)) continue; // reviennent d'eux-mêmes tant que tu es au collège
+    if (inPrison(s) && id === 'retraite') continue;
     const ev = EV[id];
     if (!ev) {
       console.warn('Événement inconnu', id);
@@ -290,7 +294,7 @@ export function ageUp(s) {
   if (s.vivant) metierTick(s);
   if (s.vivant) defiTick(s);
   if (s.vivant) pickYearEvents(s);
-  if (s.vivant && s.logement === 'rue' && !s.chezParents && s.relations.some((r) => r.vivant && r.lien === 'ami' && (r.conf ?? 0) >= 60) && chance(0.5)) s.queue.unshift('ami_heberge');
+  if (s.vivant && !inPrison(s) && s.logement === 'rue' && !s.chezParents && s.relations.some((r) => r.vivant && r.lien === 'ami' && (r.conf ?? 0) >= 60) && chance(0.5)) s.queue.unshift('ami_heberge');
   messagesTick(s);
   presentNext(s);
   return rep;
@@ -299,6 +303,8 @@ export function ageUp(s) {
 function school(s) {
   const e = s.etudes;
   if (s.id.statut === 'au_pays' && s.age < 16) return;
+  if (inPrison(s)) return; // en détention, la scolarité attend la sortie (pas de bac « devant les panneaux du lycée »)
+  if (s.mem.examens?.length) { s.queue.push(...s.mem.examens); s.mem.examens = []; }
   if (s.age === 3 && e.cursus === 'ecole') addLog(s, 'Entrée en maternelle.');
   if (s.age === 6 && e.cursus === 'ecole') addLog(s, 'Entrée au CP.');
   if (s.age === 11 && e.cursus === 'ecole') addLog(s, 'Entrée au collège.');
@@ -343,7 +349,8 @@ function careerTick(s) {
     let lvl = 0;
     c.fame.forEach((f, i) => s.stats.notoriete >= f && (lvl = i));
     if (lvl !== k.niveau) changeLevel(s, lvl - k.niveau);
-  } else if (k.niveau < c.niveaux.length - 1) {
+  // En politique : mairie à 26 ans, Assemblée à 28, ministère à 32 au plus tôt ; Matignon et l'Élysée seulement par leurs scènes
+  } else if (k.niveau < c.niveaux.length - 1 && (c.cat !== 'politique' || (k.niveau < 3 && s.age >= [26, 28, 32][k.niveau]))) {
     const p = (c.promo || 0.15) + (k.perf - 50) / 220 + (c.stat ? s.stats[c.stat] / 450 : 0) + (s.traits.includes('ambitieux') ? 0.06 : 0) + bonusPromo(s) + bonusRep(s) + renom(s) / 900;
     // Le sport de haut niveau est une pyramide : chaque palier est beaucoup plus dur que le précédent
     const pyramide = c.cat === 'sport' ? [1, 0.3, 0.08, 0.03, 0.015][k.niveau] * (s.stats.forme >= 70 ? 1 : 0.5) : c.cat === 'business' ? [1, 0.4, 0.12, 0.04][k.niveau] : Math.max(0.12, 1 - 0.18 * k.niveau);

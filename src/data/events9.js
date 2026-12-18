@@ -8,7 +8,7 @@ import { CAREERS, canApply } from './careers.js';
 
 const titre = (id, n, s) => { const t = CAREERS[id].niveaux[n][0]; return (s.id.genre === 'f' ? feminin(t) : t).toLowerCase(); };
 
-const libre = (s) => s.justice.prison === 0 && !s.cavale;
+const libre = (s) => s.justice.prison === 0 && !s.cavale && !s.flags.cavale;
 const collegues = (s, chef) => s.relations.filter((r) => r.vivant && r.lien === 'collegue' && (chef == null || !!r.chef === chef));
 // Relie l'événement à un collègue : mêmes variables que les initiatives des proches ({pnj}, {pil}, {pe}…)
 const cible = (chef) => (s) => {

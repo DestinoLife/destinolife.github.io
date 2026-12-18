@@ -140,7 +140,9 @@ export function messagesTick(s) {
     }
   }
   if (s.justice.prison > 0 && !s.flags.tel_prison) return refreshUnread(s);
-  const pool = TEMPLATES.map((t) => ({ t, who: t.who(s) })).filter((x) => x.who && !(s.lastMsg?.[x.t.id] >= s.age - 3));
+  const cachee = s.cavale || s.flags.cavale;
+  const pool = TEMPLATES.filter((t) => (s.justice.prison > 0 ? t.id.startsWith('prison_') : !(cachee && ['mere_dimanche', 'boss_rush', 'classe_reponses'].includes(t.id))))
+    .map((t) => ({ t, who: t.who(s) })).filter((x) => x.who && !(s.lastMsg?.[x.t.id] >= s.age - 3));
   const n = Math.min(2, pool.length);
   for (let i = 0; i < n; i++) {
     const x = weighted(pool, (p) => p.t.w);

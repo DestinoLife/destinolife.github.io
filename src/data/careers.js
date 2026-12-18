@@ -83,6 +83,7 @@ export function canApply(s, id) {
   const c = CAREERS[id];
   if (!c || c.apply === false) return 'Ce métier ne se trouve pas par candidature.';
   if (s.justice.prison > 0) return 'Impossible depuis la prison.';
+  if (s.cavale || s.flags.cavale) return 'La police te recherche : aucun employeur ne prendra le risque.';
   if (s.carriere?.id === id) return 'C’est déjà ton métier.';
   const an = new Date(s.t).getUTCFullYear(), dep = DEPUIS.metier[id];
   if (dep && an < dep) return `Ce métier n’existe pas encore (vers ${dep}).`;

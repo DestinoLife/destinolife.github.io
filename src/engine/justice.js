@@ -83,6 +83,8 @@ export function enqueteTick(s) {
   for (const d of j.dossiers) d.pr = clamp(d.pr + (GRAVE.test(d.m) && d.pr >= 40 ? rnd(0, 5) : d.pr >= 70 ? rnd(-4, 3) : -rnd(4, 11)));
   j.dossiers = j.dossiers.filter((d) => d.pr > 0 && s.age - d.a <= (GRAVE.test(d.m) ? 20 : 8));
   j.recherche = niveauRecherche(s);
+  // Plus personne ne te cherche : la cavale en France est finie (la fuite à l'étranger, elle, se termine par un retour)
+  if (s.flags.cavale && !s.cavale && !j.recherche) delete s.flags.cavale;
   heritageTick(s);
   const d = principal(s);
   if (d) j.motif = d.m;

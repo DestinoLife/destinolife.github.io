@@ -4,6 +4,7 @@
 import { rnd, pick, chance, clamp } from '../engine/rng.js';
 import { exposerFil, filDe } from '../engine/stories.js';
 import { registerFx, newPerson } from '../engine/core.js';
+import { CAREERS } from './careers.js';
 
 const PF = ['Inès', 'Maëlle', 'Nora', 'Salomé', 'Awa', 'Romane', 'Zoé', 'Lou', 'Sofia', 'Anaïs'];
 const PH = ['Yanis', 'Baptiste', 'Ilyes', 'Mathis', 'Ousmane', 'Jules', 'Axel', 'Noé', 'Karim', 'Hugo'];
@@ -167,7 +168,7 @@ export const EVENTS13 = [
       { t: 'Y aller', c: (s) => s.money >= 300, h: '300 €', fx: { money: -300, bonheur: 6, sante: 2 }, r: 'Sept jours sans parler. Tu reviens plus {léger|légère} que jamais.' },
       { t: 'Pas le temps', r: 'Une autre fois.' },
     ] },
-  { id: 'act_heures_sup', cat: 'Travail', w: 0, age: [16, 70], cond: (s) => libre(s) && !!s.carriere,
+  { id: 'act_heures_sup', cat: 'Travail', w: 0, age: [16, 70], cond: (s) => libre(s) && !!s.carriere && ['classique', 'police', 'militaire'].includes(CAREERS[s.carriere.id]?.cat) && s.carriere.voie !== 'freelance',
     txt: 'Ton chef a remarqué que tu restes tard tous les soirs.', ch: [
       { t: 'Demander une prime', out: [
         { p: 0.5, fx: (s) => ({ money: rnd(500, 3000), bonheur: 3 }), r: 'Prime accordée. Les efforts se voient, parfois.' },
