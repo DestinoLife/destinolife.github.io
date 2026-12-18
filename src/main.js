@@ -4,6 +4,8 @@ import './style-v2.css';
 import './style-v3.css';
 import './style-v4.css';
 import './style-titre.css';
+import './style-cine.css';
+import { cineDe, cineHTML, cineActive, couperCine, basculerCine, heureDe, DUREE as DUREE_CINE } from './ui/cine.js';
 import { SEL } from './ui/carte.js';
 import { titreHTML, lancerDefile } from './ui/titre.js';
 import { pouvoirHTML, carteGouverner } from './ui/pouvoir.js';
@@ -79,6 +81,44 @@ let ap3d = null, ap3dEl = null, ap3dChargement = false;
 let cTab = 'identite';
 let OV = null; // fenêtre ouverte : téléphone, casino, voyage, PC…
 let lastSheet = null, lastOvKey = '', lastModal = '';
+
+// ---------- Cinématiques : un temps d'arrêt avant les grandes scènes (lecture seule de l'état) ----------
+let cineVu = '', cineFile = [], cineMinuteur = 0, cineSuivi = null;
+function lancerCine(nom, o = {}) {
+  if (!cineActive()) return;
+  cineFile.push([nom, o]);
+  if (!document.querySelector('#cine .cine')) cineSuivante();
+}
+function cineSuivante() {
+  const el = document.getElementById('cine'), n = cineFile.shift();
+  if (!el || !n) return;
+  el.innerHTML = cineHTML(n[0], n[1]);
+  jouer('cine_' + n[0]);
+  cineMinuteur = setTimeout(finCine, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1400 : DUREE_CINE);
+}
+function finCine() {
+  clearTimeout(cineMinuteur);
+  const c = document.querySelector('#cine .cine');
+  if (!c || c.classList.contains('sort')) return;
+  c.classList.add('sort');
+  setTimeout(() => { const el = document.getElementById('cine'); if (el) el.innerHTML = ''; cineSuivante(); }, 280);
+}
+function cineDuMoment() {
+  const c = S.current, k = c ? `${c.id}|${S.t}` : '';
+  if (k && k !== cineVu) {
+    cineVu = k;
+    const n = cineDe(c, EV[c.id]);
+    if (n) lancerCine(n, { heure: heureDe(c.txt) });
+  }
+  // Naissance et mariage n'ont pas de scène à eux : on les voit arriver dans l'état
+  const enf = S.relations.filter((r) => r.lien === 'enfant'), marie = S.relations.some((r) => r.lien === 'conjoint' && r.vivant);
+  if (cineSuivi?.k !== S.birthT || !S.vivant) cineSuivi = { k: S.birthT, enf: enf.length, marie };
+  else {
+    if (marie && !cineSuivi.marie) lancerCine('mariage');
+    if (enf.length > cineSuivi.enf) lancerCine('naissance', { prenom: enf[enf.length - 1].prenom });
+    cineSuivi.enf = enf.length; cineSuivi.marie = marie;
+  }
+}
 const dev = import.meta.env.DEV && location.search.includes('dev');
 
 // ---------- Monde (décor + perso) ----------
@@ -211,7 +251,7 @@ const gF = (s, h, f) => (s.id.genre === 'f' ? f : h);
 // ---------- Écran titre ----------
 // Lien « Signaler un bug » pré-rempli avec l'état de la partie (aucune donnée perso).
 const REPO = 'https://github.com/DestinoLife/destinolife.github.io';
-function bugURL() {
+function bugURL(scene = false) {
   const lines = [`Version : ${VERSION}`, `Écran : ${innerWidth}×${innerHeight} · ${navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome|Safari)\/[\d.]+/)?.[0] || 'navigateur inconnu'}${/Mobi/.test(navigator.userAgent) ? ' · mobile' : ''}`];
   if (derniereErreur) lines.push(`Dernière erreur : ${derniereErreur}`);
   if (S && screen === 'game') {
@@ -219,9 +259,12 @@ function bugURL() {
       `Situation : ${jobTitle(S) || 'sans métier'} · ${euros(S.money)} · logement ${S.logement}${S.chezParents ? ' (chez les parents)' : ''}${inPrison(S) ? ` · prison ${S.justice.prison} an(s)` : ''}${S.vivant ? '' : ` · mort (${S.mort?.cause})`}`,
       `Événement en cours : ${S.current?.id || (S.result ? 'résultat affiché' : 'aucun')} · file : ${(S.queue || []).join(', ') || 'vide'} · agenda : ${(S.plans || []).map((p) => p.id).join(', ') || 'vide'}`,
       `Onglet : ${tab || 'aucun'} · panneau : ${OV ? OV.t + (OV.app ? '/' + OV.app : '') : 'aucun'}`,
+      `Situation fine : ${[S.cavale ? 'en fuite à l’étranger' : '', S.flags?.cavale ? 'recherché·e (cavale)' : '', S.voyage ? 'en voyage' : '', S.chezParents ? 'chez les parents' : '', S.carriere?.voie === 'freelance' ? 'à son compte' : '', S.justice?.recherche ? `recherche ${S.justice.recherche}/5` : ''].filter(Boolean).join(' · ') || 'rien de particulier'}`,
       'Derniers événements du journal :', ...S.log.slice(-6).map((l) => `  [${ans(l.age)}] ${l.txt}`));
   }
-  const q = new URLSearchParams({ template: 'bug.yml', title: '[Bug] ', infos: lines.join('\n').slice(0, 1800), appareil: /Mobi/.test(navigator.userAgent) ? 'Téléphone' : 'Ordinateur' });
+  const sc = scene && S && (S.current ? { id: S.current.id, txt: S.current.txt } : S.result ? { id: S.result.ev, txt: S.result.txt } : null);
+  if (sc) lines.unshift(`Scène signalée : ${sc.id}`, `Texte : ${sc.txt}`, '');
+  const q = new URLSearchParams({ template: 'bug.yml', title: sc ? `[Scène] ${sc.id} : ` : '[Bug] ', infos: lines.join('\n').slice(0, 1800), appareil: /Mobi/.test(navigator.userAgent) ? 'Téléphone' : 'Ordinateur' });
   return `${REPO}/issues/new?${q}`;
 }
 
@@ -452,10 +495,16 @@ function renderGameShell() {
   app.innerHTML = `<div class="game">
     <div class="stage">${worldHTML('rue', { tod: 'jour', meteo: 'soleil' }, null)}
       <div class="hud-tl glass" id="hudtl"></div><div class="hud-tr" id="hudtr"></div>
-      <div id="sheet"></div><div id="modal"></div><div id="overlay"></div><div class="toasts" id="toasts"></div><div id="une"></div><div id="conseil"></div><div class="pnotifs" id="notifs"></div><div id="death"></div>
+      <div id="sheet"></div><div id="modal"></div><div id="overlay"></div><div class="toasts" id="toasts"></div><div id="une"></div><div id="conseil"></div><div id="cine"></div><div class="pnotifs" id="notifs"></div><div id="death"></div>
     </div>
     <nav class="bar">${logo(30)}<div class="dock" id="dock"></div></nav></div>${dev ? '<div id="fps"></div>' : ''}`;
   lastBg = lastAv = '';
+  cineFile = []; clearTimeout(cineMinuteur);
+  document.getElementById('cine').addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (e.target.closest('[data-cine="off"]')) { couperCine(); cineFile = []; toast('Cinématiques coupées. Tu peux les remettre dans l’onglet Vie.'); }
+    finCine();
+  });
   seenMsgs = -1;
   updateGame();
 }
@@ -540,6 +589,7 @@ function updateGame0() {
   document.getElementById('sheet').innerHTML = tab ? `<div class="sheet glass ${sameSheet ? 'still' : ''}">${sheetHTML()}</div>` : '';
   notifyNew();
   document.getElementById('modal').innerHTML = modalHTML();
+  cineDuMoment();
   const md = document.querySelector('#modal .modal');
   if (md && held.length) md.insertAdjacentHTML('afterbegin', `<div class="m-notifs"><small>${icon('phone', 13)} ${held.length > 1 ? `${held.length} nouveaux messages` : 'Nouveau message'} · à lire dans le téléphone</small>${held.slice(-2).map((m) => `<div class="m-notif"><span class="ph-av sm">${esc(m.from[0])}</span><span><b>${esc(m.from)}</b> · ${esc(m.txt)}${m.ch && !m.answered ? ' <em>Attend ta réponse</em>' : ''}</span></div>`).join('')}</div>`);
   document.getElementById('death').innerHTML = !S.vivant && !busy(S) ? deathHTML() : '';
@@ -616,16 +666,17 @@ function overlayHTML() {
 
 // Espaces insécables : « », ? et ! ne passent jamais seuls à la ligne
 const fr = (t) => esc(t).replace(/« /g, '«\u00a0').replace(/ (?=[»?!:;€])/g, '\u00a0');
+const SIGNALER = `<button class="m-signal" data-a="bug" data-v="scene" title="Cette scène ne colle pas à ta situation ? Signale-la." aria-label="Signaler cette scène">${icon('alert', 13)}</button>`;
 function modalHTML() {
   if (S.current) {
     const c = S.current;
     const tag = c.major ? `<span class="ev-tag major"><span class="dot"></span>Décision majeure · ${c.major === 1 ? 'se joue dans la journée' : `se joue sur ${c.major} jours`}</span>` : `<span class="ev-tag"><span class="dot"></span>${esc(c.cat)}</span>`;
     if (c.sms) return `<div class="modal glass" role="dialog" aria-live="polite"><div class="notif"><span class="notif-app">${icon('mail', 14)}</span><div class="grow"><div class="notif-h"><b>${esc(c.sms)}</b><small>maintenant</small></div><p>${fr(c.txt)}</p></div></div><span class="ev-tag"><span class="dot"></span>${esc(c.cat)} · que réponds-tu ?</span>
       <div class="choices">${choicesView(S).map((x) => `<button class="choice ${x.ok ? '' : 'off'}" data-a="choose" data-v="${x.i}" ${x.ok ? '' : 'disabled'}><span>${fr(x.t)}</span>${x.h ? `<small>${esc(x.h)}</small>` : ''}</button>`).join('')}</div></div>`;
-    return `<div class="modal glass" role="dialog" aria-live="polite">${c.major ? `<span class="ev-tag" style="margin-right:10px">${esc(c.cat)}</span>` : ''}${tag}<p class="ev-txt">${fr(c.txt)}</p>
+    return `<div class="modal glass" role="dialog" aria-live="polite">${SIGNALER}${c.major ? `<span class="ev-tag" style="margin-right:10px">${esc(c.cat)}</span>` : ''}${tag}<p class="ev-txt">${fr(c.txt)}</p>
       <div class="choices">${choicesView(S).map((x) => `<button class="choice ${x.ok ? '' : 'off'}" data-a="choose" data-v="${x.i}" ${x.ok ? '' : 'disabled'}><span>${fr(x.t)}</span>${x.h ? `<small>${esc(x.h)}</small>` : ''}</button>`).join('')}</div></div>`;
   }
-  if (S.result) return `<div class="modal glass"><span class="ev-tag"><span class="dot"></span>${esc(S.result.cat)}</span><p class="result">${fr(S.result.txt)}</p><button class="btn primary" style="width:100%" data-a="cont">Continuer</button></div>`;
+  if (S.result) return `<div class="modal glass">${SIGNALER}<span class="ev-tag"><span class="dot"></span>${esc(S.result.cat)}</span><p class="result">${fr(S.result.txt)}</p><button class="btn primary" style="width:100%" data-a="cont">Continuer</button></div>`;
   return '';
 }
 
@@ -651,6 +702,7 @@ function sheetHTML() {
     return head(`${esc(S.id.prenom)} ${esc(S.id.nom)}`, `${ans(S.age)} · Génération ${S.gen}`) + `<div class="sheet-b">
       ${defiSecHTML(S)}
       <button class="bug-row" data-a="bug">${icon('alert', 15)}<span><b>Un bug, un truc bizarre ?</b><small>Signale-le en 1 clic : les infos de ta partie sont jointes automatiquement.</small></span>${icon('chevron', 14)}</button>
+      <button class="bug-row" data-a="cine-bascule">${icon('play', 15)}<span><b>Cinématiques des grandes scènes : ${cineActive() ? 'activées' : 'coupées'}</b><small>${cineActive() ? 'Un court temps d’arrêt avant une descente de police, un verdict, une élection…' : 'Touche pour les remettre.'}</small></span>${icon('chevron', 14)}</button>
       <div class="sec"><h3>État</h3><div class="bars">${bar('Bonheur', st.bonheur, '#f0b649')}${bar('Santé', st.sante, '#6fbf8a')}${bar('Intelligence', st.intel, '#7fb8c4')}${bar('Apparence', st.apparence, '#7fb8c4')}</div></div>
       <div class="sec"><h3>Compétences</h3><div class="bars">${bar('Forme physique', st.forme, '#7cc7b4')}${bar('Talent artistique', st.art, '#e58f4a')}${bar('Charisme', st.charisme, '#e58f6f')}${bar('Savoir-faire criminel', st.crime, '#f2604f')}</div></div>
       <div class="sec"><h3>Réputation</h3>${S.rep?.profil && PROFILS[S.rep.profil] ? `<p class="profil-image"><b>${tpl(PROFILS[S.rep.profil][0], S)}</b> · ${PROFILS[S.rep.profil][1]}</p>` : ''}<div class="bars">${bar('Image publique', S.rep?.public ?? 50, '#7fb8c4')}${S.carriere ? bar(`Réputation · ${CAREERS[S.carriere.id].nom}`, repMilieu(S), '#6fbf8a') : ''}${bar('Réputation de rue', st.reputation, '#e58f6f')}${bar('Karma', st.karma, '#5fa39b')}${bar('Notoriété', st.notoriete, '#f0b649')}</div></div>
@@ -1060,8 +1112,15 @@ function handle0(a, v, el) {
       return void imageSouvenir(S, { metier: jobTitle(S) }).then((r) => r === 'copie' ? toast('Image enregistrée, et le texte à partager est copié.', 'good') : r === 'image' && toast('Image enregistrée.', 'good')).catch(() => toast('Impossible de créer l’image sur cet appareil.', 'err')).finally(() => { el.disabled = false; });
     case 'changelog':
       return showChangelog();
-    case 'bug':
-      return void window.open(bugURL(), '_blank', 'noopener');
+    case 'bug': {
+      const url = bugURL(v === 'scene');
+      // Sans compte GitHub, le joueur peut coller le rapport ailleurs (TikTok, message privé…)
+      if (v === 'scene') navigator.clipboard?.writeText(decodeURIComponent(new URL(url).searchParams.get('infos') || '')).then(() => toast('Rapport copié. Sans compte GitHub, colle-le-nous en message privé sur TikTok.'), () => {});
+      return void window.open(url, '_blank', 'noopener');
+    }
+    case 'cine-bascule':
+      toast(basculerCine() ? 'Cinématiques activées.' : 'Cinématiques coupées.');
+      return updateGame();
     case 'answer': {
       const r = answer(S, Number(v), Number(el.dataset.x));
       if (r?.plan) toast(r.r, 'good');
@@ -1466,6 +1525,7 @@ app.addEventListener('change', (e) => {
 window.addEventListener('resize', () => screen === 'creator' && cadrerCreateur(), { passive: true });
 document.addEventListener('keydown', (e) => {
   if (q3d) return; // la 3D gère son clavier
+  if (document.querySelector('#cine .cine') && ['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); return finCine(); }
   if (e.key === 'Escape' && OV?.t === 'ach') {
     OV = null;
     return screen === 'title' ? renderTitle() : updateGame();

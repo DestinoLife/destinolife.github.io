@@ -297,7 +297,7 @@ export function comptaOk(s) {
 export const journal = () => (root?.compta?.j || []).slice();
 
 // Actions d'interface pures : elles ne doivent rien changer d'important
-const UI_ONLY = new Set(['gv', 'closeov', 'son', 'souvenir', 'tab', 'ctab', 'closeall', 'itab', 'compose', 'phoneconv', 'pc', 'ach', 'changelog', 'bug', 'hitmanok', 'tipsoff', 'phoneclose', 'guide', 'guidenext', 'guideskip', 'cbet', 'cgame', 'cpick', 'arbre', 'credit', 'capport', 'cduree', 'export', 'filiere', 'quartier3d', 'look', 'lk', 'lksub', 'lkfam', 'lkpiece', 'lkreset', 'bd', 'carte', 'une']);
+const UI_ONLY = new Set(['gv', 'closeov', 'son', 'cine-bascule', 'souvenir', 'tab', 'ctab', 'closeall', 'itab', 'compose', 'phoneconv', 'pc', 'ach', 'changelog', 'bug', 'hitmanok', 'tipsoff', 'phoneclose', 'guide', 'guidenext', 'guideskip', 'cbet', 'cgame', 'cpick', 'arbre', 'credit', 'capport', 'cduree', 'export', 'filiere', 'quartier3d', 'look', 'lk', 'lksub', 'lkfam', 'lkpiece', 'lkreset', 'bd', 'carte', 'une']);
 // Achats : ils ne doivent jamais enrichir
 const DEPENSES = new Set(['buyasset', 'openbiz', 'city', 'lookpay']);
 

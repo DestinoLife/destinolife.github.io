@@ -52,6 +52,16 @@ const EFFETS = {
   mal: () => { note(233, 0, 0.3, 0.08, 'triangle', 185); note(155.6, 0.12, 0.5, 0.07, 'triangle'); },
   telephone: () => { note(880, 0, 0.1, 0.045); note(1175, 0.11, 0.18, 0.045); },
   fin: () => { [261.6, 220, 174.6, 130.8].forEach((f, i) => note(f, i * 0.55, 2.6, 0.08)); },
+  // Cinématiques (src/ui/cine.js) : calées sur les animations de style-cine.css
+  cine_porte: () => { [0.3, 0.69, 1.08].forEach((d) => { note(70, d, 0.22, 0.16, 'sine', 48); souffle(d, 0.09, 0.5, 260, 1); }); souffle(1.5, 0.5, 0.9, 700, 0.5); note(55, 1.5, 0.5, 0.18, 'sine', 35); souffle(1.58, 0.3, 0.35, 2600, 0.8); },
+  cine_tribunal: () => [0.57, 1.37].forEach((d) => { note(140, d, 0.28, 0.14, 'triangle', 90); souffle(d, 0.08, 0.6, 900, 1.6); }),
+  cine_urne: () => { souffle(0.2, 0.25, 0.3, 3000, 0.7); souffle(0.85, 0.1, 0.4, 500, 1); [392, 493.9, 587.3, 784].forEach((f, i) => note(f, 1.1 + i * 0.13, 0.6, 0.05, 'triangle')); },
+  cine_stade: () => { souffle(0.2, 2.4, 0.22, 900, 0.4); souffle(1.1, 1.4, 0.3, 1400, 0.5); [0.25, 0.5, 0.75, 1].forEach((d) => note(98, d, 0.18, 0.12, 'sine', 70)); },
+  cine_sirene: () => { for (let i = 0; i < 4; i++) { note(960, i * 0.5, 0.25, 0.035, 'triangle', 760); note(760, i * 0.5 + 0.25, 0.25, 0.035, 'triangle', 960); } souffle(1.4, 0.45, 0.7, 3800, 0.6); note(80, 1.4, 0.4, 0.12, 'sine', 50); },
+  cine_deuil: () => { souffle(0, 2.6, 0.12, 5200, 0.3); [196, 233.1, 293.7].forEach((f, i) => note(f, 0.3 + i * 0.25, 2.2, 0.045)); },
+  cine_courrier: () => { souffle(0, 0.45, 0.35, 2600, 0.6); note(90, 1.05, 0.22, 0.16, 'sine', 60); souffle(1.05, 0.08, 0.6, 600, 1.2); },
+  cine_naissance: () => { [0.35, 0.95].forEach((d) => note(1046.5, d, 0.12, 0.04)); [523.3, 659.3, 784, 1046.5].forEach((f, i) => note(f, 1.15 + i * 0.12, 1.4, 0.05)); },
+  cine_mariage: () => { [784, 1046.5, 1318.5].forEach((f, i) => note(f, 0.85 + i * 0.07, 1.2, 0.045, 'triangle')); [392, 523.3, 659.3].forEach((f) => note(f, 1, 1.6, 0.035)); },
 };
 /** Joue un effet court (sans rien faire si le son est coupé ou si l'appareil ne sait pas). */
 export function jouer(nom) {
