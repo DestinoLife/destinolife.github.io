@@ -540,3 +540,16 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .m-signal { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%;
   border: 0; background: transparent; color: var(--faint); opacity: 0.55; cursor: pointer; transition: opacity 0.15s; }
 .m-signal:hover, .m-signal:focus-visible { opacity: 1; color: var(--text); }
+
+/* Fenêtre « Signaler » (envoi sans compte) */
+.signal { width: min(460px, 100%); }
+.signal .sheet-b { display: grid; gap: 10px; }
+.sig-scene { margin: 0; padding: 10px 12px; border-left: 3px solid var(--grad); background: rgba(255, 255, 255, 0.04); border-radius: 0 10px 10px 0; font-size: 13px; line-height: 1.45; color: #dcd3c0; }
+.sig-l { font-size: 13px; font-weight: 600; }
+.sig-l small { font-weight: 400; opacity: 0.6; }
+.signal textarea { width: 100%; resize: vertical; min-height: 76px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(0, 0, 0, 0.25); color: inherit; font: inherit; font-size: 16px; line-height: 1.4; }
+.signal textarea:focus { outline: 2px solid var(--grad); outline-offset: 1px; }
+.sig-act { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sig-gh { font-size: 12px; color: inherit; opacity: 0.6; }
+.signal .close { font-size: 22px; line-height: 1; }
+.sig-err { margin: 0; font-size: 13px; color: #ffb3a3; }

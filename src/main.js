@@ -6,6 +6,7 @@ import './style-v4.css';
 import './style-titre.css';
 import './style-cine.css';
 import { cineDe, cineHTML, cineActive, couperCine, basculerCine, heureDe, DUREE as DUREE_CINE } from './ui/cine.js';
+import { signalerHTML, envoyerSignalement } from './ui/signaler.js';
 import { SEL } from './ui/carte.js';
 import { titreHTML, lancerDefile } from './ui/titre.js';
 import { pouvoirHTML, carteGouverner } from './ui/pouvoir.js';
@@ -251,7 +252,7 @@ const gF = (s, h, f) => (s.id.genre === 'f' ? f : h);
 // ---------- Écran titre ----------
 // Lien « Signaler un bug » pré-rempli avec l'état de la partie (aucune donnée perso).
 const REPO = 'https://github.com/DestinoLife/destinolife.github.io';
-function bugURL(scene = false) {
+function rapportBug(scene = false) {
   const lines = [`Version : ${VERSION}`, `Écran : ${innerWidth}×${innerHeight} · ${navigator.userAgent.match(/(Firefox|Edg|OPR|Chrome|Safari)\/[\d.]+/)?.[0] || 'navigateur inconnu'}${/Mobi/.test(navigator.userAgent) ? ' · mobile' : ''}`];
   if (derniereErreur) lines.push(`Dernière erreur : ${derniereErreur}`);
   if (S && screen === 'game') {
@@ -263,9 +264,34 @@ function bugURL(scene = false) {
       'Derniers événements du journal :', ...S.log.slice(-6).map((l) => `  [${ans(l.age)}] ${l.txt}`));
   }
   const sc = scene && S && (S.current ? { id: S.current.id, txt: S.current.txt } : S.result ? { id: S.result.ev, txt: S.result.txt } : null);
+  return { sc, lines, mobile: /Mobi/.test(navigator.userAgent) || !!matchMedia?.('(pointer: coarse)').matches };
+}
+function bugURL(scene = false) {
+  const { sc, lines, mobile } = rapportBug(scene);
   if (sc) lines.unshift(`Scène signalée : ${sc.id}`, `Texte : ${sc.txt}`, '');
-  const q = new URLSearchParams({ template: 'bug.yml', title: sc ? `[Scène] ${sc.id} : ` : '[Bug] ', infos: lines.join('\n').slice(0, 1800), appareil: /Mobi/.test(navigator.userAgent) ? 'Téléphone' : 'Ordinateur' });
+  const q = new URLSearchParams({ template: 'bug.yml', title: sc ? `[Scène] ${sc.id} : ` : '[Bug] ', infos: lines.join('\n').slice(0, 1800), appareil: mobile ? 'Téléphone' : 'Ordinateur' });
   return `${REPO}/issues/new?${q}`;
+}
+// Fenêtre « Signaler » : envoi direct sans compte (Supabase), GitHub en lien de secours
+function ouvrirSignalement(scene = false) {
+  const { sc, lines, mobile } = rapportBug(scene);
+  const box = document.createElement('div');
+  box.className = 'changelog-wrap sig-wrap';
+  box.innerHTML = signalerHTML({ scene: !!sc, texte: sc?.txt, github: bugURL(scene) });
+  const fermer = () => box.remove();
+  box.addEventListener('click', (e) => {
+    if (e.target === box || e.target.closest('[data-sig="fermer"]')) return fermer();
+    const b = e.target.closest('[data-sig="envoyer"]');
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    b.textContent = 'Envoi…';
+    envoyerSignalement({ scene: sc?.id || 'general', texte: sc?.txt, situation: lines.join('\n'), message: box.querySelector('#sig-msg').value.trim(), version: VERSION, appareil: mobile ? 'mobile' : 'pc' })
+      .then(() => { fermer(); toast('Merci ! Ton signalement est envoyé.', 'good'); })
+      .catch(() => { b.disabled = false; b.textContent = 'Réessayer'; box.querySelector('.sig-err').hidden = false; });
+  });
+  box.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); fermer(); } });
+  document.body.appendChild(box);
+  box.querySelector('#sig-msg').focus({ preventScroll: true });
 }
 
 function renderTitle() {
@@ -701,7 +727,7 @@ function sheetHTML() {
     const o = ORIGINES[S.id.origine];
     return head(`${esc(S.id.prenom)} ${esc(S.id.nom)}`, `${ans(S.age)} · Génération ${S.gen}`) + `<div class="sheet-b">
       ${defiSecHTML(S)}
-      <button class="bug-row" data-a="bug">${icon('alert', 15)}<span><b>Un bug, un truc bizarre ?</b><small>Signale-le en 1 clic : les infos de ta partie sont jointes automatiquement.</small></span>${icon('chevron', 14)}</button>
+      <button class="bug-row" data-a="bug">${icon('alert', 15)}<span><b>Un bug, un truc bizarre ?</b><small>Signale-le en 1 clic, sans compte : les infos de ta partie sont jointes automatiquement.</small></span>${icon('chevron', 14)}</button>
       <button class="bug-row" data-a="cine-bascule">${icon('play', 15)}<span><b>Cinématiques des grandes scènes : ${cineActive() ? 'activées' : 'coupées'}</b><small>${cineActive() ? 'Un court temps d’arrêt avant une descente de police, un verdict, une élection…' : 'Touche pour les remettre.'}</small></span>${icon('chevron', 14)}</button>
       <div class="sec"><h3>État</h3><div class="bars">${bar('Bonheur', st.bonheur, '#f0b649')}${bar('Santé', st.sante, '#6fbf8a')}${bar('Intelligence', st.intel, '#7fb8c4')}${bar('Apparence', st.apparence, '#7fb8c4')}</div></div>
       <div class="sec"><h3>Compétences</h3><div class="bars">${bar('Forme physique', st.forme, '#7cc7b4')}${bar('Talent artistique', st.art, '#e58f4a')}${bar('Charisme', st.charisme, '#e58f6f')}${bar('Savoir-faire criminel', st.crime, '#f2604f')}</div></div>
@@ -1112,12 +1138,8 @@ function handle0(a, v, el) {
       return void imageSouvenir(S, { metier: jobTitle(S) }).then((r) => r === 'copie' ? toast('Image enregistrée, et le texte à partager est copié.', 'good') : r === 'image' && toast('Image enregistrée.', 'good')).catch(() => toast('Impossible de créer l’image sur cet appareil.', 'err')).finally(() => { el.disabled = false; });
     case 'changelog':
       return showChangelog();
-    case 'bug': {
-      const url = bugURL(v === 'scene');
-      // Sans compte GitHub, le joueur peut coller le rapport ailleurs (TikTok, message privé…)
-      if (v === 'scene') navigator.clipboard?.writeText(decodeURIComponent(new URL(url).searchParams.get('infos') || '')).then(() => toast('Rapport copié. Sans compte GitHub, colle-le-nous en message privé sur TikTok.'), () => {});
-      return void window.open(url, '_blank', 'noopener');
-    }
+    case 'bug':
+      return ouvrirSignalement(v === 'scene');
     case 'cine-bascule':
       toast(basculerCine() ? 'Cinématiques activées.' : 'Cinématiques coupées.');
       return updateGame();
@@ -1524,6 +1546,7 @@ app.addEventListener('change', (e) => {
 });
 window.addEventListener('resize', () => screen === 'creator' && cadrerCreateur(), { passive: true });
 document.addEventListener('keydown', (e) => {
+  if (document.querySelector('.sig-wrap')) return; // la fenêtre de signalement garde le clavier
   if (q3d) return; // la 3D gère son clavier
   if (document.querySelector('#cine .cine') && ['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); return finCine(); }
   if (e.key === 'Escape' && OV?.t === 'ach') {
