@@ -167,6 +167,24 @@ function baseTmp(s) {
 // Scènes forcées qui ont un sens derrière les murs (leur texte s'adapte à la cellule)
 export const EN_CELLULE = new Set(['audience', 'proces', 'juge_enfants', 'extradition', 'evasion_j1', 'evasion_j2', 'sortie_prison', 'parloir', 'symptome', 'manque',
   'enquete_ofast', 'descente_reseau', 'indic_equipe', 'fournisseur_trahit', 'guerre_gangs', 'krach_boursier', 'recession_eco', 'pays_crise']);
+// L'horloge suit la scène : « 6 h du matin. On frappe… », « Jeudi, 23 h. », « Il est 2 h 10. » se jouent à cette heure-là
+// (le lendemain si elle est passée). Les heures citées en passant (« jusqu'à 3 h », « le journal de 20 h ») ne comptent pas.
+const HEURE_SCENE = /(?:^|[.!?»]\s+)(?:[A-ZÀ-Ý][^.!?,]{0,24},\s*)?([0-9]{1,2}) h(?: ([0-9]{2}))?\b(?! ?(?:par|de route|de trajet|de retard))|\bIl est ([0-9]{1,2}) h(?: ([0-9]{2}))?\b/;
+export function heureScene(txt) {
+  const m = String(txt || '').match(HEURE_SCENE);
+  if (!m) return null;
+  const h = +(m[1] ?? m[3]), mn = +(m[2] ?? m[4] ?? 0);
+  return h < 24 && mn < 60 ? [h, mn] : null;
+}
+function caleHeure(s, txt) {
+  const hm = heureScene(txt);
+  if (!hm) return;
+  let t = setHour(s.t, hm[0], hm[1]);
+  if (t <= s.t) t += DAY;
+  if (t >= birthdayAt(s.birthT, s.age + 1) - 2 * HOUR) return; // jamais par-dessus l'anniversaire
+  s.t = t;
+  s.meteo = rollMeteo(s.t, s.id.ville);
+}
 export function presentNext(s) {
   if (busy(s) || !s.vivant) return;
   // Sorti{e} de prison : les scènes reportées reviennent, si elles ont encore un sens
@@ -211,6 +229,7 @@ export function presentNext(s) {
       apply(s, { sms: { from, txt: typeof ev.txt === 'function' ? ev.txt(s) : ev.txt, rid: s.tmp.pnjId } });
     }
     s.current = { id, txt: tpl(ev.txt, s), cat: tpl(ev.cat || 'Vie', s), major: ev.major || 0, sms: ev.sms ? tpl(ev.sms, s) : null };
+    if (!ev.sms) caleHeure(s, s.current.txt);
     return;
   }
 }

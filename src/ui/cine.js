@@ -185,7 +185,7 @@ export const heureDe = (txt) => (String(txt || '').match(/\b([0-9]{1,2}) h( [0-9
 
 export function cineHTML(nom, o = {}) {
   const m = String(o.heure || '').match(/([0-9]{1,2}) h(?: ([0-9]{2}))?/);
-  if (m) o = { ...o, horloge: `${m[1].padStart(2, '0')}:${m[2] || '02'}` };
+  if (m) o = { ...o, horloge: `${m[1].padStart(2, '0')}:${m[2] || '00'}` };
   const [sur, titre] = LEGENDES[nom](o);
   return `<div class="cine c-${nom}" role="img" aria-label="${esc(sur)} : ${esc(titre)}">
     <div class="cine-bande haut"></div><div class="cine-bande bas"></div>
