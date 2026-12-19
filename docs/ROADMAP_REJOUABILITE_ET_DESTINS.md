@@ -977,3 +977,858 @@ DestinoLife aura atteint l'objectif lorsque :
 - le jeu ne force pas le joueur à jouer longtemps : il lui donne naturellement envie de découvrir une autre vie.
 
 **La bonne question n'est plus « combien de fonctionnalités DestinoLife possède ? » mais « combien d'histoires différentes un joueur peut-il réellement vivre, et à quel point ces histoires peuvent-elles le marquer ? »**
+
+
+---
+
+# 18. Élargissement majeur : faire de DestinoLife un véritable monde de vie et de rôle
+
+Cette section complète la vision précédente. Elle élargit explicitement le périmètre au-delà du football, de la présidence et de l'entrepreneuriat. Ces trois voies ne doivent jamais absorber toute l'attention au détriment des vies ordinaires, des parcours difficiles, des métiers moins prestigieux, des destins illégaux ou des trajectoires imprévisibles.
+
+L'ambition est de réunir la profondeur d'un simulateur de vie, la liberté d'un RPG, la richesse sociale d'un jeu de rôle, la sensation d'un monde habité et la rejouabilité d'une grande simulation. Les inspirations citées sont des références de conception, pas des modèles à copier : la vie quotidienne et les routines d'**Animal Crossing**, la variété des destins de **BitLife**, la liberté d'action et les systèmes émergents de **GTA**, les interactions sociales et les histoires de communautés de **GTA RP / FiveM**, la progression et les relations des RPG, ainsi que la construction d'un foyer, d'une identité et d'une histoire à long terme que l'on retrouve dans les simulations de vie.
+
+Le but n'est pas d'empiler des fonctionnalités ou de transformer chaque activité en mini-jeu. Le but est que les systèmes se répondent, que les personnages aient une vie propre et que le monde produise des histoires cohérentes à partir des choix du joueur.
+
+## 18.1 Les inspirations à traduire en principes de design
+
+### Animal Crossing : l'attachement au quotidien
+
+À retenir :
+- un lieu auquel on s'attache et que l'on voit évoluer ;
+- des habitudes et des petites activités qui ont une valeur en elles-mêmes ;
+- des personnages reconnaissables, avec leur tempérament, leurs relations et leurs petites histoires ;
+- des changements visibles dans le logement, le quartier et l'environnement ;
+- une progression douce qui ne dépend pas uniquement de l'argent ou du prestige ;
+- le plaisir de revenir voir ce qui a changé, sans obligation ni pression artificielle.
+
+Application à DestinoLife :
+- rendre le quartier et le logement plus vivants au fil des années ;
+- donner aux PNJ des routines, des préférences, des projets et des nouvelles ;
+- permettre au joueur de décorer, aménager et personnaliser son espace selon ses moyens ;
+- faire évoluer les commerces, les voisins et les lieux en fonction du temps et des événements ;
+- valoriser les moments simples : repas, visites, promenades, fêtes, entraide, loisirs et traditions familiales.
+
+### BitLife : la variété des trajectoires
+
+À retenir :
+- une création de personnage simple à comprendre ;
+- des événements qui peuvent orienter toute une existence ;
+- des choix accessibles et des conséquences lisibles ;
+- une grande variété de métiers, de relations, de situations et de fins de vie ;
+- des vies qui peuvent être heureuses, chaotiques, ordinaires, extraordinaires ou tragiques.
+
+Application :
+- garder la rapidité de prise en main de DestinoLife ;
+- enrichir la profondeur derrière les choix sans rendre chaque action compliquée ;
+- s'assurer que les carrières modestes et les vies sans célébrité disposent d'autant de matière narrative que les carrières prestigieuses ;
+- faire en sorte que les origines, les rencontres, l'époque et les décisions modifient réellement le parcours.
+
+### GTA et GTA RP / FiveM : la sensation d'un monde social
+
+À retenir :
+- des lieux qui ont une fonction et une identité ;
+- des personnages et groupes qui poursuivent leurs propres intérêts ;
+- des activités légales et illégales qui coexistent ;
+- des relations, alliances, rivalités, dettes, réputations et conflits ;
+- des institutions qui réagissent aux actes : police, justice, entreprises, médias, services publics ;
+- des histoires qui émergent de la rencontre entre les ambitions du joueur et celles des autres personnages.
+
+Application adaptée à un jeu de simulation de vie :
+- développer les interactions contextuelles dans les lieux existants ;
+- rendre les réseaux sociaux du personnage persistants : famille, amis, collègues, voisins, contacts, rivaux et institutions ;
+- permettre des activités qui mobilisent plusieurs systèmes, sans simuler une ville entière en temps réel ;
+- donner aux actes une visibilité locale ou publique selon leur nature ;
+- faire réagir les institutions de façon crédible et progressive ;
+- éviter de transformer le jeu en simulateur de violence : la liberté doit inclure les conséquences, les limites, la responsabilité et les alternatives.
+
+### RPG et simulations de vie : progression, identité et conséquences
+
+À retenir :
+- un personnage défini par ses compétences, ses valeurs, ses relations et son histoire ;
+- des objectifs personnels et des choix de spécialisation ;
+- des lieux, factions, communautés et institutions avec leurs propres intérêts ;
+- des quêtes personnelles qui évoluent selon les décisions ;
+- une progression qui ne se réduit pas à gagner des niveaux ;
+- des conséquences persistantes et des personnages qui se souviennent.
+
+Application :
+- préférer une progression par compétences, expérience, confiance, réputation et opportunités à une accumulation de niveaux artificiels ;
+- donner des objectifs personnels évolutifs aux personnages ;
+- faire exister des arcs de vie parallèles à la carrière ;
+- permettre au joueur de changer d'identité sociale, de milieu, de métier ou de priorités au cours de sa vie ;
+- faire de l'album de vie la mémoire de cette progression.
+
+## 18.2 Les vies ordinaires : le cœur du jeu, pas du contenu secondaire
+
+Une personne qui travaille dans un supermarché, livre des colis, entretient des espaces verts, conduit un bus, est aide-soignante, technicien, serveur, artisan, enseignant, agent d'entretien, employé administratif ou ouvrier doit pouvoir vivre une histoire complète et attachante.
+
+Ne jamais considérer une vie ordinaire comme une période vide avant de devenir riche ou célèbre. Certains joueurs voudront justement vivre une vie stable, construire une famille, devenir propriétaire, entretenir des amitiés, progresser dans un métier, voyager modestement, aider leurs proches ou simplement trouver un équilibre.
+
+### Une boucle quotidienne crédible
+
+Selon l'âge, le métier, les moyens, la santé et les responsabilités, proposer des activités cohérentes :
+- aller travailler, demander une évolution, changer d'équipe ou chercher un autre emploi ;
+- gérer les horaires, les trajets, la fatigue, les collègues et les conflits ;
+- préparer un repas, faire les courses, entretenir le logement ;
+- passer du temps avec son partenaire, ses enfants, ses parents ou ses amis ;
+- participer à un anniversaire, une fête locale, un mariage ou un événement familial ;
+- pratiquer un loisir, faire du sport, apprendre quelque chose ou rejoindre une association ;
+- économiser, rembourser un crédit, réparer un objet, déménager ou aménager son logement ;
+- aider un voisin, demander de l'aide ou rendre un service ;
+- prendre des vacances selon les moyens et les contraintes ;
+- gérer une période de fatigue, de doute ou de changement de priorités.
+
+Ces actions doivent être proposées avec discernement. Ne pas demander au joueur de cliquer sur quinze tâches répétitives chaque année. Une sélection courte, contextuelle et renouvelée suffit.
+
+### Des carrières modestes avec une vraie progression
+
+Exemples de trajectoires :
+- employé polyvalent → responsable d'équipe → manager → responsable de magasin ;
+- apprenti → ouvrier qualifié → chef d'équipe → artisan indépendant ;
+- livreur → coordinateur logistique → responsable d'exploitation ;
+- aide-soignant → infirmier après formation → cadre de santé ;
+- serveur → chef de rang → responsable de salle → gérant ;
+- agent d'entretien → responsable de secteur → entrepreneur de services ;
+- technicien → spécialiste → chef de projet → consultant ;
+- enseignant → coordinateur pédagogique → direction d'établissement ;
+- salarié stable qui choisit de ne jamais devenir manager ;
+- personne qui change plusieurs fois de métier pour privilégier sa famille ou sa santé.
+
+La progression doit pouvoir être horizontale : devenir plus compétent, apprécié, autonome ou spécialisé sans nécessairement obtenir un poste hiérarchique.
+
+### Le quotidien doit créer des histoires
+
+Exemples :
+- un collègue devient un ami proche, puis un rival pour une promotion ;
+- un voisin âgé demande régulièrement de l'aide et devient un personnage important ;
+- un enfant rencontre des difficultés à l'école et le parent doit choisir comment l'accompagner ;
+- un couple doit arbitrer entre déménagement, emploi et proximité familiale ;
+- une personne perd son emploi après une restructuration et doit rebondir ;
+- une opportunité de formation arrive au mauvais moment ;
+- un ami propose de monter un petit projet le week-end ;
+- une fête de quartier permet de renouer avec une ancienne connaissance ;
+- une personne qui a toujours travaillé décide tardivement de reprendre des études ;
+- un parent doit aider un enfant adulte qui traverse une mauvaise période.
+
+### Critères d'acceptation des vies ordinaires
+
+- Un personnage peut vivre une vie complète sans devenir riche, célèbre ou puissant.
+- Les activités quotidiennes ne deviennent pas une liste répétitive obligatoire.
+- Les relations et les événements ordinaires peuvent devenir des moments majeurs de l'album de vie.
+- Les carrières modestes ont des étapes, des difficultés, des satisfactions et plusieurs issues.
+- Le joueur peut choisir la stabilité plutôt que l'ambition et ne pas être pénalisé par le système de progression.
+- Les systèmes de famille, de logement, de finances, de santé et de travail interagissent réellement.
+
+## 18.3 Le logement, le foyer et le quartier : un endroit où l'on vit
+
+Le logement ne doit pas être uniquement une ligne dans le patrimoine. Il peut devenir un repère émotionnel et un reflet du parcours.
+
+Pistes :
+- location, colocation, logement familial, résidence étudiante, achat, maison, appartement, logement temporaire ;
+- déménagements liés au travail, aux études, au couple, aux enfants ou aux difficultés financières ;
+- décoration et aménagement proportionnés aux moyens ;
+- entretien, réparations, charges, voisinage, bruit, travaux et imprévus ;
+- animaux de compagnie si le système peut les intégrer de manière cohérente ;
+- souvenirs, photos, objets reçus, trophées et éléments liés à l'histoire du personnage ;
+- visites de proches, fêtes, repas, disputes, réconciliations et moments familiaux ;
+- évolution du quartier : nouveaux commerces, fermeture d'un lieu, travaux, nouveaux voisins, changement de population.
+
+Le logement doit produire des choix et des souvenirs, pas devenir un simulateur de décoration lourd. Une interface simple et quelques éléments visuels persistants peuvent suffire au départ.
+
+### Lieux avec une identité
+
+Réutiliser les lieux et interfaces existants avant d'ajouter une carte trop vaste. Chaque lieu devrait avoir une fonction lisible :
+- domicile ;
+- travail ou établissement scolaire ;
+- commerces et services ;
+- lieux de loisirs et de sport ;
+- espaces de rencontre ;
+- lieux administratifs et institutionnels ;
+- lieux culturels ;
+- lieux liés à des carrières spécifiques.
+
+Un lieu devient intéressant quand il permet de rencontrer des personnes, d'effectuer une action, de recevoir une information ou de faire progresser une histoire. Ne pas créer des lieux purement décoratifs qui n'apportent rien au gameplay.
+
+## 18.4 La vie sociale : créer un réseau, pas une collection de jauges
+
+Les relations doivent devenir un réseau vivant. Un PNJ ne doit pas exister uniquement pour afficher un niveau d'amitié.
+
+Chaque personnage important peut disposer, selon les capacités du moteur existant, de :
+- identité, âge, métier, situation familiale et contexte ;
+- personnalité et préférences ;
+- objectifs et préoccupations ;
+- relations avec le joueur et avec d'autres PNJ ;
+- souvenirs de quelques événements marquants ;
+- confiance, affection, respect, ressentiment ou rivalité, sans multiplier les jauges redondantes ;
+- disponibilité et contexte de vie ;
+- évolution autonome raisonnable.
+
+### Relations possibles
+
+- famille proche et éloignée ;
+- amis d'enfance, amis récents et connaissances ;
+- voisins ;
+- camarades d'école et anciens élèves ;
+- collègues, supérieurs et employés ;
+- partenaires amoureux, ex-partenaires et relations ambiguës ;
+- mentors, professeurs et entraîneurs ;
+- associés, clients et concurrents ;
+- contacts politiques, institutionnels ou médiatiques ;
+- contacts de réseaux illégaux et adversaires ;
+- personnes rencontrées lors d'une activité ou d'un événement.
+
+### Interactions à enrichir
+
+- discuter d'un sujet lié à l'histoire commune ;
+- proposer une sortie, un repas ou une activité ;
+- inviter à un événement ;
+- demander ou offrir un service ;
+- présenter deux personnes ;
+- féliciter, remercier, s'excuser ou confronter ;
+- aider financièrement ou matériellement selon les moyens ;
+- collaborer sur un projet ;
+- prendre de la distance ou couper les liens ;
+- renouer après une longue période ;
+- demander conseil ou devenir mentor.
+
+Les interactions doivent être limitées par le contexte et la relation. Une personne ne doit pas accepter automatiquement toutes les invitations. Les PNJ peuvent refuser, être occupés, avoir d'autres priorités ou prendre l'initiative.
+
+### Histoires entre PNJ
+
+Le monde ne doit pas tourner uniquement autour du joueur. Des PNJ peuvent :
+- se mettre en couple ou se séparer ;
+- changer de travail ;
+- déménager ;
+- réussir ou échouer dans un projet ;
+- devenir parents ;
+- se disputer ;
+- se réconcilier ;
+- vieillir et mourir ;
+- changer de cercle social ;
+- traverser une difficulté ;
+- revenir dans la vie du joueur après plusieurs années.
+
+L'autonomie doit rester maîtrisée pour éviter une simulation coûteuse ou incohérente. Prioriser les PNJ proches et les personnages qui ont un rôle narratif actif.
+
+## 18.5 La vie illégale : un parcours durable, risqué et humain
+
+La voie illégale doit être une vraie trajectoire jouable, et non une suite de boutons « commettre un crime » donnant de l'argent. Elle doit pouvoir raconter l'entrée dans un milieu, les relations, la montée en influence, les conflits, les conséquences judiciaires et la possibilité de sortir de cette vie.
+
+Le jeu doit traiter cette voie comme une fiction de simulation. Il ne doit pas fournir de détails opérationnels permettant de reproduire des crimes réels. La profondeur doit venir des personnages, des choix, des risques, des conséquences et des dilemmes.
+
+### Plusieurs niveaux de trajectoire
+
+1. **Incident ou dérapage isolé** : une mauvaise décision, une pression financière, une influence ou une opportunité risquée.
+2. **Petite délinquance** : répétition, fréquentations, réputation locale, premières conséquences.
+3. **Réseau local** : contacts, confiance, dettes, rivalités, services rendus, loyautés.
+4. **Organisation plus structurée** : responsabilités, influence, conflits internes, exposition accrue.
+5. **Ascension ou sortie** : pouvoir, richesse, trahison, arrestation, rupture avec le milieu, coopération judiciaire ou reconstruction.
+6. **Conséquences à long terme** : casier, réputation, relations brisées, difficultés professionnelles, peur, remords, vengeance ou réinsertion.
+
+Ces niveaux ne doivent pas être une progression obligatoire. Un joueur peut rester dans une petite délinquance, commettre un acte isolé, être arrêté tôt, quitter le milieu ou être entraîné dans une affaire sans l'avoir recherché.
+
+### Un réseau de personnages crédible
+
+Créer ou approfondir des personnages persistants :
+- ami qui introduit le joueur dans un milieu ;
+- personne qui cherche à le recruter ou à le manipuler ;
+- partenaire fiable ou opportuniste ;
+- rival local ;
+- membre de la famille inquiet ;
+- personne qui veut quitter le réseau ;
+- enquêteur ou policier récurrent ;
+- avocat ;
+- victime ou témoin dont l'histoire peut revenir ;
+- ancien contact qui réapparaît après la prison.
+
+Les liens doivent être mémorisés. Une trahison, une dette, une promesse ou un service rendu doit pouvoir ressurgir plusieurs années plus tard.
+
+### Les conséquences ne doivent pas être uniquement financières
+
+- stress et peur d'être découvert ;
+- conflits familiaux ;
+- exposition des proches ;
+- perte de confiance ;
+- rivalités et représailles narratives ;
+- surveillance ou enquête ;
+- arrestation et procédure ;
+- procès et condamnation ;
+- prison, conditions de détention et relations en détention ;
+- casier judiciaire et obstacles après la peine ;
+- difficulté à retrouver un logement ou un emploi ;
+- possibilité de couper les liens et de reconstruire une vie.
+
+Ne pas glorifier automatiquement la criminalité. Les gains potentiels ne doivent pas effacer les coûts humains et sociaux. Ne pas punir automatiquement chaque choix non plus : les issues doivent dépendre de la simulation et des décisions.
+
+### Prison : une vie à part entière, sans glorification
+
+La prison doit être davantage qu'un écran qui bloque le joueur :
+- relations avec les autres détenus ;
+- liens avec l'extérieur ;
+- visites, appels et lettres selon les règles de l'époque et de l'établissement ;
+- relations avec le personnel ;
+- routines, activités, formation et travail disponibles ;
+- conflits, intimidations et possibilités d'apaisement ;
+- santé physique et mentale représentée avec tact ;
+- audiences, recours, évolution de peine et préparation de sortie ;
+- maintien ou rupture des liens familiaux.
+
+Le système doit rester non graphique et ne pas proposer de guide de violence ou d'évasion. Les intrigues de cavale déjà existantes doivent être vérifiées et rester fictives, abstraites et centrées sur leurs conséquences.
+
+### Après la prison : ne pas arrêter l'histoire
+
+La sortie doit ouvrir un nouveau chapitre :
+- retrouver un logement ;
+- reprendre contact avec les proches ;
+- accepter le rejet de certaines personnes ;
+- chercher une formation ou un emploi ;
+- respecter des obligations judiciaires ;
+- rompre avec les anciens contacts ;
+- être tenté de revenir dans le milieu ;
+- demander de l'aide ;
+- reconstruire sa réputation ;
+- créer une activité légale ;
+- devenir mentor ou aider d'autres personnes à éviter les mêmes erreurs.
+
+Le joueur peut réussir sa réinsertion, échouer, rechuter ou trouver un équilibre. Aucune issue ne doit être automatique.
+
+### Critères d'acceptation
+
+- Un parcours illégal peut durer plusieurs années et évoluer de plusieurs façons.
+- Les PNJ et institutions se souviennent des actes importants.
+- Les conséquences concernent argent, relations, réputation, famille, carrière et justice.
+- La prison et l'après-prison offrent du contenu cohérent.
+- Le joueur peut quitter le milieu et reconstruire sa vie.
+- Les événements ne donnent pas de détails opérationnels facilitant un crime réel.
+- Les anciens systèmes de crime et justice sont réutilisés, pas remplacés.
+
+## 18.6 Les vies difficiles : précarité, échec et reconstruction
+
+DestinoLife doit permettre des vies difficiles sans les réduire à une punition permanente ou à une succession de malheurs.
+
+Situations possibles :
+- perte d'emploi ;
+- faibles revenus et dettes ;
+- séparation et garde des enfants ;
+- logement précaire ou perte de logement ;
+- isolement social ;
+- échec scolaire ou professionnel ;
+- faillite ;
+- dépendance ou comportements problématiques traités sans détails dangereux ;
+- maladie ou accident, selon les systèmes de santé existants ;
+- discrimination ou injustice représentées avec nuance ;
+- deuil et rupture familiale ;
+- retour dans sa ville après un échec ;
+- difficulté à reprendre des études ou à retrouver un emploi.
+
+### La reconstruction comme vraie trajectoire
+
+Proposer des chemins crédibles :
+- demander de l'aide à un proche ;
+- accéder à des services ou dispositifs adaptés à l'époque ;
+- se former ;
+- retrouver un emploi ;
+- négocier une dette ;
+- déménager ;
+- accepter un travail temporaire ;
+- reprendre contact avec un proche ;
+- rejoindre une association ;
+- reconstruire une routine ;
+- demander un accompagnement ;
+- créer un petit projet ;
+- apprendre à vivre avec une situation qui ne se résout pas immédiatement.
+
+Ne pas transformer les difficultés en simple jauge négative. Une reconstruction peut être lente, partielle, fragile et pourtant constituer une réussite importante.
+
+### Éviter les caricatures
+
+- La pauvreté ne signifie pas automatiquement malheur ou absence de relations.
+- La richesse ne signifie pas automatiquement bonheur.
+- Une personne en difficulté garde une personnalité, des talents, des liens et des ambitions.
+- Les personnes qui aident ne doivent pas être systématiquement récompensées ou exploitées.
+- Les situations de santé doivent rester respectueuses, non sensationnalistes et adaptées à l'âge du personnage.
+- Le jeu doit laisser place à l'espoir sans garantir une solution magique.
+
+## 18.7 Police, justice, armée et services publics
+
+Ces voies doivent avoir des univers professionnels distincts et ne pas être de simples variantes de la carrière de salarié.
+
+### Police et enquête
+
+Possibilités :
+- formation et affectation ;
+- collègues, hiérarchie et mentor ;
+- patrouilles et missions abstraites adaptées au gameplay ;
+- enquêtes à étapes avec témoignages, indices narratifs et décisions ;
+- relations avec la population ;
+- pression, erreurs, conflits éthiques et procédures ;
+- évolution de grade ou spécialisation ;
+- reconnaissance locale ou controverses ;
+- conséquences d'une faute professionnelle ;
+- reconversion ou retraite.
+
+Le système doit éviter les instructions tactiques réelles. La profondeur doit être narrative et institutionnelle.
+
+### Justice
+
+Possibilités :
+- études et formation ;
+- stages et premières affaires ;
+- collègues, mentors et réputation professionnelle ;
+- dossiers et audiences simulés à un niveau abstrait ;
+- décisions qui affectent des personnes et des familles ;
+- conflits d'intérêts, pression médiatique et déontologie ;
+- progression vers des responsabilités ;
+- conséquences des erreurs et des décisions controversées.
+
+### Armée et défense
+
+Possibilités :
+- formation, spécialisation et affectation ;
+- vie en unité, camaraderie et hiérarchie ;
+- entraînement et missions représentées sans détail opérationnel ;
+- éloignement familial et retours ;
+- évolution de carrière, décorations et blessures ;
+- reconversion et retour à la vie civile ;
+- impact psychologique traité avec respect.
+
+### Services publics et métiers essentiels
+
+Inclure également :
+- pompiers ;
+- secours et santé ;
+- enseignement ;
+- administration ;
+- transport public ;
+- recherche ;
+- maintenance et infrastructures ;
+- services sociaux ;
+- protection de l'environnement.
+
+Ces métiers doivent être valorisés par leur utilité, leurs relations et leurs responsabilités, pas seulement par le salaire ou la célébrité.
+
+## 18.8 Les destins imprévisibles : les grandes bifurcations de vie
+
+Les événements marquants ne doivent pas tous être provoqués par une carrière. Une vie peut changer à la suite d'une rencontre, d'un héritage, d'un déménagement, d'une opportunité ou d'un événement du monde.
+
+Exemples :
+- un salarié découvre un talent et reçoit une proposition inattendue ;
+- un ami propose de lancer une activité ;
+- un héritage révèle une histoire familiale ou un conflit ;
+- une rencontre ouvre une voie artistique, sportive ou politique ;
+- une personne devient connue après avoir aidé quelqu'un ou créé quelque chose ;
+- une crise économique force un changement de métier ;
+- une mutation conduit à une nouvelle ville et à un nouveau cercle social ;
+- un ancien camarade propose une association ;
+- un parent révèle un secret qui change les relations familiales ;
+- une personne gagne une opportunité importante, mais doit choisir ce qu'elle abandonne ;
+- un projet amateur devient une activité professionnelle ;
+- un échec ouvre une voie inattendue.
+
+### Règles de génération
+
+- Une opportunité doit avoir une cause plausible : compétence, relation, lieu, réputation, événement mondial ou hasard rare.
+- Le joueur doit pouvoir refuser sans être puni artificiellement.
+- Une opportunité importante doit avoir des coûts, des risques et des compromis.
+- Les mêmes opportunités ne doivent pas être proposées à tout le monde.
+- Une rencontre doit pouvoir revenir et évoluer.
+- Les conséquences peuvent être positives, négatives, mixtes ou différées.
+- Les événements rares doivent rester rares pour conserver leur impact.
+- Le système doit éviter de transformer chaque vie ordinaire en célébrité.
+
+## 18.9 Un monde vivant qui évolue sans le joueur
+
+Le monde doit continuer à évoluer, mais à une échelle compatible avec les performances et la lisibilité.
+
+Éléments possibles :
+- entreprises qui ouvrent, grandissent, fusionnent ou ferment ;
+- commerces qui changent de propriétaire ;
+- événements sportifs, culturels et politiques ;
+- élections et changements de responsables ;
+- évolution des prix, du marché du travail et de l'économie ;
+- nouvelles technologies selon l'époque ;
+- tendances culturelles et médiatiques ;
+- projets urbains, travaux et changements de quartier ;
+- trajectoires des PNJ importants ;
+- naissance, vieillissement, départ et décès de personnages ;
+- changements dans les institutions et les organisations.
+
+Le joueur doit pouvoir découvrir ces évolutions par les actualités, les conversations, les lieux, les relations et le téléphone. Éviter de simuler chaque habitant en permanence : simuler en priorité les acteurs et événements qui ont une chance de devenir pertinents.
+
+### Cohérence temporelle et historique
+
+- Les possibilités doivent respecter l'époque.
+- Les technologies, médias, transports, lois et métiers doivent évoluer avec le temps.
+- Les événements historiques ne doivent pas être de simples décorations : ils peuvent modifier les opportunités et les contraintes.
+- Les PNJ doivent vieillir et les relations intergénérationnelles doivent rester cohérentes.
+- Les données historiques et les règles de jeu doivent être séparées pour éviter les effets contradictoires.
+
+## 18.10 Les activités et loisirs : exister en dehors du travail
+
+Le joueur doit pouvoir développer une identité qui ne dépend pas de son métier :
+- sport amateur et clubs ;
+- musique, chant, instruments et création ;
+- jeux, lecture, cinéma et culture ;
+- cuisine et activités créatives ;
+- voyages et découvertes ;
+- bénévolat et associations ;
+- collection, jardinage et bricolage ;
+- sorties, fêtes et vie nocturne selon l'âge et l'époque ;
+- apprentissage et formation personnelle.
+
+Les loisirs peuvent créer des rencontres, des compétences, des souvenirs et des opportunités, mais ne doivent pas tous devenir des carrières. Il doit être possible de pratiquer une activité simplement parce qu'elle plaît au personnage.
+
+## 18.11 Famille, enfants et générations : une histoire qui dépasse le personnage
+
+Approfondir la famille et les dynasties existantes :
+- relations parent-enfant qui évoluent avec l'âge ;
+- choix éducatifs et soutien scolaire ;
+- activités et souvenirs partagés ;
+- conflits, éloignement et réconciliation ;
+- événements importants de la vie des enfants ;
+- aide aux parents vieillissants ;
+- héritage matériel et immatériel ;
+- transmission d'une entreprise, d'une réputation ou d'une histoire ;
+- relations entre frères et sœurs ;
+- liens avec la famille élargie ;
+- choix de préserver ou non les traditions familiales.
+
+Les enfants doivent être des personnages et non des accessoires statistiques. Le joueur ne doit pas contrôler tous leurs choix : ils développent leurs propres intérêts et peuvent suivre une voie différente de celle attendue.
+
+La transmission intergénérationnelle doit rester facultative et cohérente avec les systèmes existants. Une nouvelle génération doit pouvoir hériter de certaines conséquences, mais pas de toutes les statistiques ou de toute la réussite du parent.
+
+## 18.12 Un système de quêtes personnelles et d'objectifs émergents
+
+Sans ajouter un journal de quêtes envahissant, proposer des objectifs issus de la vie du personnage :
+- réparer une relation ;
+- économiser pour un logement ;
+- terminer une formation ;
+- aider un proche ;
+- obtenir une promotion ;
+- quitter une mauvaise influence ;
+- réaliser un projet personnel ;
+- retrouver quelqu'un ;
+- régler une dette ;
+- créer une entreprise ;
+- gagner une compétition ;
+- changer de ville ;
+- préparer sa retraite ;
+- transmettre quelque chose à ses enfants.
+
+Ces objectifs doivent être facultatifs, contextuels et renouvelables. Certains viennent du personnage, d'autres des PNJ ou des événements. Le jeu peut suggérer une direction, mais ne doit pas imposer une liste de tâches.
+
+## 18.13 Les choix moraux et les conséquences : éviter le bien/mal simpliste
+
+Ne pas réduire les décisions à un choix « gentil » ou « méchant ». Les situations intéressantes impliquent souvent des intérêts contradictoires :
+- aider un proche au détriment de ses finances ;
+- protéger un collègue au risque de sa carrière ;
+- dire la vérité et perdre une relation ;
+- accepter une promotion qui éloigne de sa famille ;
+- rester fidèle à un groupe qui prend une mauvaise direction ;
+- dénoncer une faute et subir des représailles ;
+- choisir une stabilité financière au détriment d'un rêve ;
+- privilégier un intérêt collectif contre un avantage personnel.
+
+Les conséquences doivent dépendre des personnes concernées, de leurs valeurs, de leur mémoire et du contexte. Une même décision peut être comprise différemment par plusieurs personnages.
+
+## 18.14 Les événements sociaux et communautaires
+
+Les événements doivent créer des occasions de rencontre et des souvenirs :
+- anniversaires, mariages, naissances et fêtes ;
+- fêtes de quartier et événements associatifs ;
+- compétitions locales ;
+- réunions de famille ;
+- départs, retours et retrouvailles ;
+- cérémonies, hommages et funérailles ;
+- événements culturels ;
+- fêtes d'entreprise ;
+- réunions de copropriété ou de voisinage ;
+- événements politiques et manifestations ;
+- événements sportifs et célébrations collectives.
+
+Le joueur peut être invité, participer, aider à organiser, refuser ou être absent. Les PNJ peuvent commenter ensuite ce qui s'est passé. L'absence peut avoir une conséquence relationnelle sans devenir une sanction systématique.
+
+## 18.15 Téléphone, médias et communications : un portail vers le monde
+
+Le téléphone existant doit être un moyen de faire vivre les relations et l'actualité, pas un menu qui duplique tous les autres.
+
+Pistes :
+- messages de proches et collègues ;
+- invitations et propositions ;
+- nouvelles de personnages absents ;
+- appels liés à une urgence ou à une opportunité ;
+- annonces professionnelles ;
+- actualités pertinentes pour le personnage ;
+- messages de groupe ou communautés ;
+- réactions publiques selon le statut ;
+- souvenirs ou photos liés à un événement ;
+- contacts à rappeler ;
+- notifications rares et justifiées.
+
+Respecter les époques : courrier, téléphone fixe, téléphones mobiles, messageries et réseaux sociaux doivent apparaître progressivement. Les réseaux sociaux ne doivent pas exister avant leur période historique.
+
+Le joueur doit garder le contrôle du rythme. Pas de notifications artificielles destinées à le faire revenir hors du jeu.
+
+## 18.16 La liberté d'action doit rester lisible
+
+La sensation de liberté inspirée des RPG et du roleplay ne signifie pas qu'il faut simuler chaque action possible. Elle signifie que plusieurs systèmes peuvent être combinés et que les choix ont des conséquences.
+
+Exemple : un joueur peut être employé, avoir un enfant, être ami avec un policier, devoir de l'argent à un proche, pratiquer le football amateur et envisager de créer une entreprise. Un événement peut toucher plusieurs de ces dimensions. Le jeu doit pouvoir réagir à cette situation combinée.
+
+Principes :
+- actions disponibles selon le contexte, l'âge, les moyens et les relations ;
+- plusieurs manières de résoudre une situation ;
+- possibilité de refuser ou de différer ;
+- conséquences croisées entre les systèmes ;
+- mémoire des promesses et engagements ;
+- pas de solution unique obligatoire ;
+- pas de liberté factice où toutes les options donnent le même résultat.
+
+## 18.17 Une architecture de simulation cohérente plutôt qu'une accumulation de mini-jeux
+
+Avant d'ajouter un nouveau sous-système, vérifier si l'expérience peut être produite par les moteurs existants :
+- moteur d'événements et de scénarios ;
+- PNJ, relations et mémoire ;
+- carrières et activités ;
+- réputation et notoriété ;
+- économie, logement et entreprises ;
+- histoires persistantes ;
+- ambitions et objectifs ;
+- actualité et époque ;
+- téléphone et interfaces ;
+- album de vie et sauvegardes.
+
+Pour chaque nouveauté, documenter :
+1. le besoin joueur ;
+2. les systèmes existants concernés ;
+3. les données réellement manquantes ;
+4. les interactions avec les autres systèmes ;
+5. les risques de répétition et d'incohérence ;
+6. les effets sur les sauvegardes ;
+7. les coûts de performance ;
+8. les tests nécessaires.
+
+Éviter de créer un moteur séparé pour chaque carrière. Préférer des briques communes configurables, complétées par des règles et contenus propres à chaque univers.
+
+## 18.18 La narration doit être émergente et personnalisée
+
+Un événement important doit pouvoir prendre une signification différente selon la vie :
+- une promotion est une libération pour une personne endettée, mais une contrainte pour un parent qui veut passer plus de temps avec ses enfants ;
+- une rencontre est une opportunité professionnelle pour l'un, une amitié pour l'autre ;
+- une arrestation touche aussi les proches et peut déclencher une rupture ou un soutien ;
+- une victoire sportive peut rapprocher une famille ou créer des tensions ;
+- un héritage peut résoudre une difficulté ou déclencher un conflit ;
+- une réussite politique peut être vécue comme une trahison par un ancien allié.
+
+Utiliser les données de contexte pour produire des textes et des choix spécifiques. Éviter les événements génériques qui changent seulement le nom du métier.
+
+## 18.19 Le rythme : du contenu dense, mais pas du bruit
+
+La profondeur ne doit pas se traduire par un flux permanent de pop-ups.
+
+Prévoir plusieurs intensités :
+- années calmes où le joueur construit sa vie ;
+- périodes chargées lors d'une transition ou d'une crise ;
+- moments de célébration ;
+- périodes de récupération ;
+- intrigues longues avec des étapes espacées ;
+- événements rares qui ont un véritable impact.
+
+Le joueur doit pouvoir choisir son rythme dans les limites du système de temps existant. Les actions importantes doivent être mises en avant, les événements mineurs regroupés ou résumés.
+
+## 18.20 Accessibilité, clarté et confort de jeu
+
+- expliquer les conséquences sans révéler systématiquement tout l'avenir ;
+- utiliser des termes compréhensibles ;
+- éviter les écrans surchargés ;
+- conserver des temps de réponse rapides ;
+- permettre de retrouver les informations importantes ;
+- distinguer clairement les choix, les résultats et les événements passés ;
+- éviter de reposer uniquement sur la couleur pour communiquer une information ;
+- proposer des textes adaptés à l'âge et à l'époque ;
+- permettre de jouer sans connaître les inspirations ou les systèmes complexes.
+
+## 18.21 Priorisation élargie : construire un jeu complet sans tout développer simultanément
+
+La priorité ne doit pas être déterminée par le prestige d'une carrière. Elle doit tenir compte de la fréquence d'utilisation, de l'impact sur la vie du joueur, de la réutilisation possible et du coût technique.
+
+### Lot 0 — Audit transversal
+
+- cartographier toutes les carrières et tous les systèmes déjà présents ;
+- identifier les parcours ordinaires, difficiles, illégaux et exceptionnels ;
+- mesurer les interactions entre famille, logement, travail, relations, économie, justice et histoires ;
+- repérer les événements génériques et incohérents ;
+- identifier les fonctionnalités existantes mais peu visibles ;
+- établir une matrice de couverture et une liste de lacunes.
+
+### Lot 1 — Donner de la profondeur à la vie quotidienne
+
+- renforcer les relations et les activités de vie ;
+- rendre logement, quartier, travail et famille plus interactifs ;
+- ajouter des objectifs personnels contextuels ;
+- rendre les PNJ proches plus autonomes ;
+- enrichir l'album de vie avec les moments ordinaires.
+
+### Lot 2 — Relier les systèmes entre eux
+
+- événements qui touchent plusieurs dimensions ;
+- mémoire des promesses, conflits et services ;
+- réactions du quartier et des proches ;
+- opportunités issues des relations et des compétences ;
+- actualité et événements du monde qui influencent la vie.
+
+### Lot 3 — Parcours difficiles et reconstruction
+
+- chômage, dettes, séparation, précarité et retour à l'emploi ;
+- soutien familial et social ;
+- parcours de reconstruction ;
+- tests de vies ordinaires et difficiles sur plusieurs décennies.
+
+### Lot 4 — Parcours illégaux et justice
+
+- audit du système criminel actuel ;
+- arcs persistants et personnages récurrents ;
+- conséquences sur proches, réputation, carrière et finances ;
+- prison et après-prison ;
+- sorties du milieu et réinsertion ;
+- tests déterministes et cohérence juridique fictive.
+
+### Lot 5 — Services publics et carrières de terrain
+
+- police, justice, secours, armée, santé, enseignement et administration ;
+- identités professionnelles et dilemmes propres ;
+- relations de travail et progression ;
+- reconversion et retraite.
+
+### Lot 6 — Univers de carrière approfondis
+
+- football ;
+- politique ;
+- entrepreneuriat ;
+- musique et cinéma ;
+- autres carrières identifiées par l'audit comme ayant le plus grand potentiel joueur.
+
+Les univers ne doivent pas être développés en vase clos. Chacun doit s'appuyer sur les fondations sociales et quotidiennes.
+
+### Lot 7 — Monde vivant, lieux et activités
+
+- évolution du quartier ;
+- activités de loisirs ;
+- événements communautaires ;
+- médias et communications ;
+- autonomie mesurée des PNJ ;
+- changements historiques cohérents.
+
+### Lot 8 — Rejouabilité, équilibrage et finition
+
+- comparer des vies très différentes ;
+- éliminer les répétitions ;
+- équilibrer les opportunités ;
+- vérifier les anciennes sauvegardes ;
+- tester l'expérience auprès de nouveaux joueurs ;
+- améliorer les bilans et la présentation des histoires.
+
+L'ordre est une proposition. L'audit technique doit pouvoir le modifier en fonction de ce qui existe déjà et de la valeur réelle pour le joueur.
+
+## 18.22 Matrice obligatoire de couverture des vies
+
+Claude Code doit produire une matrice couvrant au minimum les familles suivantes, puis ajouter les carrières réellement présentes dans le dépôt :
+
+| Famille | Exemples de vies | Ce qui doit rendre la vie distincte |
+|---|---|---|
+| Vie quotidienne | employé, ouvrier, livreur, serveur, artisan | horaires, collègues, logement, famille, budget, évolution |
+| Études et formation | étudiant, apprenti, adulte en reconversion | examens, orientation, amitiés, stages, choix d'avenir |
+| Santé et aide | aide-soignant, infirmier, médecin, travail social | patients, équipe, responsabilités, fatigue, vocation |
+| Éducation | enseignant, éducateur, direction | élèves, familles, collègues, projets et responsabilités |
+| Services publics | agent, pompier, secours, administration | service, équipe, hiérarchie, missions et vie privée |
+| Police et justice | policier, enquêteur, avocat, magistrat | procédures, dilemmes, institutions et conséquences |
+| Armée | militaire, spécialiste, officier | unité, formation, éloignement, responsabilités et reconversion |
+| Sport | amateur, entraîneur, professionnel, dirigeant | progression, équipe, compétition, blessures et retraite |
+| Arts et médias | musicien, acteur, créateur, journaliste | création, équipe, public, contrats, image et projets |
+| Entreprise | salarié, indépendant, fondateur, dirigeant | clients, équipe, trésorerie, concurrence et transmission |
+| Politique | militant, élu, ministre, président | parti, institutions, décisions, opposition et mandat |
+| Illégal | délinquant occasionnel, réseau, personne en cavale, détenu | contacts, risques, justice, prison, sortie et reconstruction |
+| Précarité | chômage, dettes, logement instable | survie quotidienne, aide, opportunités et reconstruction |
+| Vie familiale | parent, aidant, conjoint, personne seule | liens, responsabilités, étapes et souvenirs |
+| Vie discrète | retraité, passionné, bénévole, personne sans ambition de carrière | routines, communauté, loisirs et héritage personnel |
+| Destin imprévisible | héritage, rencontre, révélation, opportunité rare | bifurcation plausible, compromis et conséquences |
+
+Pour chaque famille et carrière, indiquer :
+- présence actuelle dans le code ;
+- profondeur réellement jouable ;
+- activités et décisions disponibles ;
+- PNJ récurrents ;
+- arcs narratifs ;
+- conséquences à long terme ;
+- sorties et reconversions ;
+- incohérences constatées ;
+- tests existants et tests manquants ;
+- priorité recommandée.
+
+Ne pas noter une carrière comme complète uniquement parce qu'un nom ou quelques événements existent.
+
+## 18.23 Tests de parcours supplémentaires obligatoires
+
+Ajouter des parcours déterministes couvrant les cas suivants :
+
+1. Vie ordinaire stable : études ou formation, emploi, couple, logement, famille, loisirs et retraite.
+2. Vie ordinaire avec changement : emploi perdu, formation, nouvel emploi, déménagement et nouvelle relation.
+3. Vie modeste heureuse : peu d'argent, relations solides, activités, entraide et souvenirs.
+4. Vie précaire : chômage, dettes, logement menacé, aide, reconstruction progressive.
+5. Parcours illégal court : mauvaise décision, arrestation, jugement, conséquences et retour à la vie civile.
+6. Parcours illégal long : réseau, rivalité, enquête, rupture, prison, sortie et réinsertion.
+7. Parcours de police : formation, affectation, enquête, dilemme professionnel, évolution et retraite.
+8. Parcours de justice : formation, premières affaires, décision difficile, réputation et progression.
+9. Parcours militaire : formation, affectation, éloignement, retour et reconversion.
+10. Parcours familial : naissance, éducation, conflits, réconciliation et transmission.
+11. Destin imprévisible : opportunité inattendue, hésitation, acceptation ou refus, conséquences différées.
+12. Vie de retraité : perte du rôle professionnel, nouveaux liens, loisirs, famille et héritage.
+13. Vie sans carrière prestigieuse : le personnage refuse plusieurs opportunités de célébrité et construit une vie satisfaisante.
+14. Vie multi-transition : salarié, indépendant, parent, élu local ou bénévole selon les choix.
+15. Vie intergénérationnelle : décisions du parent, évolution autonome de l'enfant et transmission sélective.
+
+Pour chaque parcours, vérifier les sauvegardes, l'âge, l'époque, les relations, les ressources, la cohérence des textes, les conséquences et la possibilité de poursuivre la vie.
+
+## 18.24 Critères de réussite de l'ambition élargie
+
+L'ambition sera réellement atteinte lorsque :
+- les vies ordinaires sont aussi intéressantes à jouer que les vies prestigieuses, mais pour des raisons différentes ;
+- les vies difficiles permettent de vivre une histoire nuancée et des reconstructions crédibles ;
+- les parcours illégaux ont des relations, des arcs et des conséquences persistantes ;
+- la justice et les services publics possèdent une identité propre ;
+- le logement, le quartier et les activités quotidiennes créent de l'attachement ;
+- les PNJ ont une existence qui ne se limite pas à réagir au joueur ;
+- les opportunités rares peuvent changer une vie sans être distribuées à tous ;
+- les carrières et les vies privées se croisent de façon cohérente ;
+- les choix ont des conséquences visibles, parfois différées ;
+- les joueurs peuvent construire une vie heureuse sans richesse ni célébrité ;
+- une nouvelle partie permet de découvrir un autre ensemble de relations, de lieux, de problèmes et d'opportunités ;
+- le jeu reste fluide, compréhensible, compatible avec les sauvegardes et techniquement maintenable.
+
+---
+
+# 19. Instruction finale de vision produit
+
+Ne pas interpréter l'ambition « plus complet que les jeux disponibles » comme une course au nombre de fonctionnalités. DestinoLife ne gagnera pas en ajoutant simplement plus de boutons, de métiers, de textes ou de jauges.
+
+Sa force doit venir de la **combinaison** de systèmes qui se répondent :
+- un métier influence les horaires et les relations ;
+- les relations influencent les opportunités ;
+- les opportunités influencent la carrière ;
+- la carrière influence le logement et les finances ;
+- les finances influencent les choix familiaux ;
+- les choix familiaux influencent les objectifs ;
+- les actes influencent la réputation et les institutions ;
+- les événements du monde modifient les possibilités ;
+- les personnages se souviennent ;
+- l'album de vie raconte ce qui a réellement changé.
+
+C'est cette combinaison qui doit donner une sensation de liberté et de profondeur proche d'un RPG et d'un jeu de rôle social, tout en conservant la lisibilité et la rapidité d'un simulateur de vie.
+
+**Le joueur doit pouvoir commencer comme presque n'importe qui, vivre une existence ordinaire ou exceptionnelle, changer de voie, échouer, recommencer, aimer, perdre, réussir, se reconstruire et laisser une trace.**
+
+La question directrice de chaque décision produit doit devenir :
+
+> « Est-ce que cette nouveauté permet au joueur de vivre une histoire plus personnelle, plus cohérente, plus libre ou plus mémorable — et est-ce qu'elle enrichit les systèmes existants plutôt que de les encombrer ? »
+
+Si la réponse est non, la fonctionnalité ne doit pas être prioritaire, même si elle semble spectaculaire.
