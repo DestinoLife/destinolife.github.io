@@ -7,6 +7,7 @@ import './style-titre.css';
 import './style-cine.css';
 import { cineDe, cineHTML, cineActive, couperCine, basculerCine, heureDe, DUREE as DUREE_CINE } from './ui/cine.js';
 import { signalerHTML, envoyerSignalement } from './ui/signaler.js';
+import { statsActives, basculerStats, noteAction, envoyerPartie, quitteOnglet } from './ui/stats.js';
 import { SEL } from './ui/carte.js';
 import { titreHTML, lancerDefile } from './ui/titre.js';
 import { pouvoirHTML, carteGouverner } from './ui/pouvoir.js';
@@ -619,6 +620,7 @@ function updateGame0() {
   const md = document.querySelector('#modal .modal');
   if (md && held.length) md.insertAdjacentHTML('afterbegin', `<div class="m-notifs"><small>${icon('phone', 13)} ${held.length > 1 ? `${held.length} nouveaux messages` : 'Nouveau message'} · à lire dans le téléphone</small>${held.slice(-2).map((m) => `<div class="m-notif"><span class="ph-av sm">${esc(m.from[0])}</span><span><b>${esc(m.from)}</b> · ${esc(m.txt)}${m.ch && !m.answered ? ' <em>Attend ta réponse</em>' : ''}</span></div>`).join('')}</div>`);
   document.getElementById('death').innerHTML = !S.vivant && !busy(S) ? deathHTML() : '';
+  if (!S.vivant && !busy(S)) envoyerPartie(S, 'fin', infosStats());
   document.getElementById('overlay').innerHTML = overlayHTML();
   if (sameOv) document.querySelectorAll('#overlay .phone, #overlay .casino, #overlay .travel, #overlay .pc').forEach((e) => e.classList.add('still'));
   const put = (sel, v) => { const e = document.querySelector(sel); if (e) e.scrollTop = v; };
@@ -706,6 +708,8 @@ function modalHTML() {
   return '';
 }
 
+// Ce que les statistiques anonymes ne peuvent pas calculer seules (version, appareil, patrimoine, enfants)
+const infosStats = () => ({ version: VERSION, mobile: /Mobi/.test(navigator.userAgent) || !!matchMedia?.('(pointer: coarse)').matches, argent: S.money + patrimoine(S), enfants: childrenOf(S).length });
 function deathHTML() {
   const kids = childrenOf(S);
   return finHTML(S, { kids: { total: kids.length, vivants: kids.filter((c) => c.vivant) }, bilan: `<div class="fin-bilan"><dl>${bilanHTML(S)}</dl></div>`, patrimoine: S.money + patrimoine(S), metier: jobTitle(S) });
@@ -729,6 +733,7 @@ function sheetHTML() {
       ${defiSecHTML(S)}
       <button class="bug-row" data-a="bug">${icon('alert', 15)}<span><b>Un bug, un truc bizarre ?</b><small>Signale-le en 1 clic, sans compte : les infos de ta partie sont jointes automatiquement.</small></span>${icon('chevron', 14)}</button>
       <button class="bug-row" data-a="cine-bascule">${icon('play', 15)}<span><b>Cinématiques des grandes scènes : ${cineActive() ? 'activées' : 'coupées'}</b><small>${cineActive() ? 'Un court temps d’arrêt avant une descente de police, un verdict, une élection…' : 'Touche pour les remettre.'}</small></span>${icon('chevron', 14)}</button>
+      <button class="bug-row" data-a="stats-bascule">${icon('sparkle', 15)}<span><b>Statistiques anonymes : ${statsActives() ? 'activées' : 'coupées'}</b><small>${statsActives() ? 'Un résumé de ta partie (âge, métier, fin…) nous aide à améliorer le jeu. Rien qui t’identifie. Touche pour couper.' : 'Aucun résumé de partie n’est envoyé. Touche pour les réactiver.'}</small></span>${icon('chevron', 14)}</button>
       <div class="sec"><h3>État</h3><div class="bars">${bar('Bonheur', st.bonheur, '#f0b649')}${bar('Santé', st.sante, '#6fbf8a')}${bar('Intelligence', st.intel, '#7fb8c4')}${bar('Apparence', st.apparence, '#7fb8c4')}</div></div>
       <div class="sec"><h3>Compétences</h3><div class="bars">${bar('Forme physique', st.forme, '#7cc7b4')}${bar('Talent artistique', st.art, '#e58f4a')}${bar('Charisme', st.charisme, '#e58f6f')}${bar('Savoir-faire criminel', st.crime, '#f2604f')}</div></div>
       <div class="sec"><h3>Réputation</h3>${S.rep?.profil && PROFILS[S.rep.profil] ? `<p class="profil-image"><b>${tpl(PROFILS[S.rep.profil][0], S)}</b> · ${PROFILS[S.rep.profil][1]}</p>` : ''}<div class="bars">${bar('Image publique', S.rep?.public ?? 50, '#7fb8c4')}${S.carriere ? bar(`Réputation · ${CAREERS[S.carriere.id].nom}`, repMilieu(S), '#6fbf8a') : ''}${bar('Réputation de rue', st.reputation, '#e58f6f')}${bar('Karma', st.karma, '#5fa39b')}${bar('Notoriété', st.notoriete, '#f0b649')}</div></div>
@@ -943,7 +948,7 @@ function handle(a, v, el) {
   if ([a, v, el?.dataset?.x, el?.dataset?.k].some((x) => typeof x === 'string' && PROTO.has(x))) return;
   if (hitmanGuard()) return;
   const enJeu = !!S && screen === 'game';
-  if (enJeu) begin(a);
+  if (enJeu) { begin(a); noteAction(S, a, v); }
   try {
     return handle0(a, v, el);
   } catch (e) {
@@ -1140,6 +1145,9 @@ function handle0(a, v, el) {
       return showChangelog();
     case 'bug':
       return ouvrirSignalement(v === 'scene');
+    case 'stats-bascule':
+      toast(basculerStats() ? 'Statistiques anonymes activées. Merci !' : 'Statistiques anonymes coupées.');
+      return updateGame();
     case 'cine-bascule':
       toast(basculerCine() ? 'Cinématiques activées.' : 'Cinématiques coupées.');
       return updateGame();
@@ -1594,6 +1602,9 @@ if (dev) {
 }
 
 if (dev) window.destino = { get S() { return S; }, refresh: () => updateGame() };
-document.addEventListener('visibilitychange', () => document.body.classList.toggle('paused', document.hidden));
+document.addEventListener('visibilitychange', () => {
+  document.body.classList.toggle('paused', document.hidden);
+  if (document.hidden && S && screen === 'game') quitteOnglet(S, infosStats());
+});
 renderTitle();
 export { tpl, g, presentNext };
