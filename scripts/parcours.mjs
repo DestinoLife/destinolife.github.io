@@ -10,6 +10,7 @@ const { createLife, setCareer, jobTitle, salary, newPerson, apply } = await impo
 const { presentNext } = await import('../src/engine/flow.js');
 const { AFFAIRES } = await import('../src/data/affaires.js');
 const { affairesLibres } = await import('../src/engine/enquete.js');
+const { equipier } = await import('../src/engine/police.js');
 const { randomConfig } = await import('../src/engine/random.js');
 const { ageUp, choose, choicesView, continueResult, busy, migrate, migrate3, applyJob } = await import('../src/engine/flow.js');
 const { canApply } = await import('../src/data/careers.js');
@@ -314,8 +315,10 @@ function annee(s, voulu = {}) {
     offerts[id] = ch.map((x) => x.t);
     const v = voulu[id];
     // Hors police, le test décline (une porte « buzz » ou un casting changerait le métier)
-    const decline = !/^(pol_|enq_)/.test(id) && ch.find((x) => /^(Refuser|Ignorer|Laisser|Non|Passer|Décliner|Rester)/i.test(x.t));
-    const pris = (v && ch.find((x) => x.t.includes(v))) || decline || ch.find((x) => !/Démissionner|Tout plaquer|quitter|mutation|Rejoindre|Accepter le grade/i.test(x.t)) || ch[0];
+    const decline = !/^(pol_|enq_)/.test(id) && (ch.find((x) => /^Refuser/i.test(x.t)) || ch.find((x) => /^(Ignorer|Laisser|Non|Passer ton|Décliner|Rester)/i.test(x.t)));
+    // Tentations de l'intégrité : par défaut, le test reste honnête (le parcours « integrite » teste l'autre voie)
+    const honnete = /^int_/.test(id) && ch.find((x) => /^(Refuser|Répondre|Reprendre|Lui trouver|Te taire|Garder|Rester|Accepter la sanction|Faire ton travail)/.test(x.t));
+    const pris = (v && ch.find((x) => x.t.includes(v))) || honnete || decline || ch.find((x) => !/Démissionner|Tout plaquer|quitter|mutation|Rejoindre|Accepter le grade/i.test(x.t)) || ch[0];
     choose(s, pris.i);
   }
   return { vues, offerts };
@@ -366,7 +369,8 @@ function parcoursHierarchie() {
   r = annee(s, { pol_eval: 'spécialiser', pol_specialite: 'Rester' });
   const ouvertes = (r.offerts.pol_specialite || []).join(' | ');
   verifie(!s.carriere.spe && !ouvertes.includes('financière') && !ouvertes.includes('judiciaire'), `brigade financière fermée sans formation, PJ fermée avec une seule affaire résolue (ouvertes : ${ouvertes || 'aucune'})`);
-  s.carriere.enq.resolue = 2;
+  s.carriere.enq.resolue = 2; chefDe(s).conf = 66; delete s.carriere.integ; // l'année précédente ne doit pas peser ici
+  integ(s).vus = ['int_rapport', 'int_proche', 'int_info', 'int_chiffres', 'int_scelles'];
   r = annee(s, { pol_eval: 'spécialiser', pol_specialite: 'police judiciaire' });
   const proposees = (r.offerts.pol_specialite || []).filter((t) => t.startsWith('Rejoindre'));
   verifie(s.carriere.spe === 'pj', `police judiciaire rejointe (proposées : ${proposees.join(', ')})`);
@@ -421,9 +425,113 @@ function parcoursHierarchie() {
   verifie(Object.keys(SPECIALITES).length === 4, 'quatre spécialités');
 }
 
+// ---------- Intégrité (§ 20.7 « Corruption et policier ripou ») ----------
+const { integ, decision, preuves } = await import('../src/engine/integrite.js');
+const { conditionsGrade } = await import('../src/engine/hierarchie.js');
+/** Présente une scène et choisit l'option dont le libellé contient `choix` ; renvoie les libellés proposés. */
+function scene(s, id, choix) {
+  Object.assign(s, { current: null, result: null }); s.queue = [id]; presentNext(s);
+  if (s.current?.id !== id) return null;
+  const ch = choicesView(s).filter((x) => x.ok);
+  const pris = ch.find((x) => x.t.includes(choix));
+  if (!pris) return ch.map((x) => x.t);
+  choose(s, pris.i);
+  for (let g = 0; s.result && g < 5; g++) continueResult(s);
+  s.queue = []; s.current = null;
+  return ch.map((x) => x.t);
+}
+const flic = (g) => { const s = policier(g); sansAffaire(s); Object.assign(s.carriere, { annees: 4, perf: 66 }); return s; };
+const procedure = (s, motif) => { integ(s).igpn = { an: s.age - 1, motif, faux: !integ(s).fautes.length }; };
+
+function parcoursIntegrite() {
+  console.log('\n# Intégrité : soupçon, enquête, preuves, décision (§ 20.7)');
+  // 1. Une faute ne se voit pas tout de suite
+  let s = flic(801);
+  const choix = scene(s, 'int_rapport', 'Signer');
+  const I = integ(s);
+  verifie(choix?.length === 3 && I.fautes.length === 1 && I.traces > 0 && s.carriere?.id === 'police', `compte rendu signé : une faute, des traces (${I.traces}), toujours en poste`);
+  // 2. Les traces finissent par faire naître un soupçon
+  I.traces = 80; let vu = false;
+  for (let an = 0; an < 8 && !vu; an++) vu = annee(s, { int_igpn_soupcon: 'Nier' }).vues.includes('int_igpn_soupcon');
+  verifie(vu && integ(s).igpn?.nie, 'des traces visibles : l’inspection convoque, simple soupçon');
+  verifie(conditionsGrade(s)?.conds.some((c) => !c.ok && c.t.includes('enquête interne')), 'pas de grade pendant l’enquête interne');
+
+  // 3. Une accusation n'est pas une culpabilité : l'innocent dénoncé est blanchi
+  s = flic(802); const c0 = chefDe(s).conf;
+  procedure(s, 'denonciation');
+  let t = scene(s, 'int_igpn_soupcon', 'Répondre à tout');
+  verifie(t && !t.some((x) => x.includes('reconnaître')), 'innocent : rien à reconnaître, rien à nier');
+  verifie(decision(s) === 'blanchi', 'innocent dénoncé : décision « blanchi »');
+  scene(s, 'int_igpn_decision', 'qui t’a dénoncé');
+  verifie(s.carriere?.id === 'police' && !integ(s).igpn && chefDe(s).conf > c0 && !integ(s).sanction, 'blanchi : en poste, dossier blanc, le chef te fait davantage confiance');
+
+  // 4. Coupable sans preuves suffisantes : classé, mais la faute continue de peser
+  s = flic(803);
+  apply(s, { faute: ['chiffres', 1] }); integ(s).traces = 20;
+  procedure(s, 'chiffres'); scene(s, 'int_igpn_soupcon', 'avocat');
+  verifie(decision(s) === 'doute' && preuves(s) < 35, `faute réelle, preuves faibles (${preuves(s)}) : classé au bénéfice du doute`);
+  t = scene(s, 'int_igpn_decision', 'Reprendre');
+  verifie(t.some((x) => x.includes('Tout reconnaître')) && integ(s).fautes.length === 1 && !integ(s).sanction, 'classé : on peut encore avouer, la faute reste au dossier caché');
+
+  // 5. Des preuves : la sanction suit les faits ; les aveux l'adoucissent
+  const fautif = (g, aveu) => { const x = flic(g); apply(x, { faute: ['scelles', 2, 1] }); apply(x, { faute: ['rapport', 2] }); integ(x).traces = 65; procedure(x, 'scelles'); scene(x, 'int_igpn_soupcon', aveu ? 'Tout reconnaître' : 'Nier'); return x; };
+  s = fautif(804, false);
+  const argent = s.money, d1 = decision(s);
+  scene(s, 'int_igpn_decision', 'Accepter');
+  verifie(d1 === 'suspension' && s.money < argent && s.carriere?.id === 'police', `deux fautes, preuves solides, nié : suspension sans salaire (${argent - s.money} €)`);
+  verifie(conditionsGrade(s)?.conds.some((c) => !c.ok && c.t.startsWith('Sanction')), 'sanction récente : pas de grade avant trois ans');
+  vu = false; for (let an = 0; an < 3 && !vu; an++) vu = annee(s).vues.includes('int_reparer');
+  verifie(vu, 'après la sanction : le temps de se reconstruire');
+  s = fautif(805, true);
+  verifie(decision(s) === 'blame', 'mêmes fautes, avouées : un blâme au lieu de la suspension');
+
+  // 6. S'enfoncer : argent, preuves accablantes, déni → révocation et poursuites
+  s = flic(806);
+  apply(s, { faute: ['enveloppe', 3, 1] }); apply(s, { faute: ['enveloppe', 2, 1] }); integ(s).traces = 95;
+  procedure(s, 'enveloppe'); scene(s, 'int_igpn_soupcon', 'Nier');
+  verifie(decision(s) === 'poursuites', 'enveloppes répétées, preuves accablantes, nié : poursuites');
+  scene(s, 'int_igpn_decision', 'Accepter');
+  verifie(!s.carriere && s.justice.pending?.motif === 'Corruption passive', 'révoqué{e}, puis jugé{e} : le procès suit');
+
+  // 7. Chantage : refuser, c'est être dénoncé ; se dénoncer, c'est avouer
+  s = flic(807);
+  scene(s, 'int_info', 'Prendre l’argent');
+  verifie(integ(s).tenu && integ(s).fautes[0]?.argent && s.money > 0, 'une info vendue : quelqu’un te tient');
+  scene(s, 'int_chantage', 'Refuser');
+  verifie(integ(s).igpn?.motif === 'chantage' && integ(s).temoin, 'chantage refusé : la photo arrive à l’inspection');
+  s = flic(808); scene(s, 'int_info', 'Prendre l’argent'); scene(s, 'int_chantage', 'toi-même');
+  verifie(integ(s).igpn?.aveu && !integ(s).tenu, 'se dénoncer soi-même : la procédure s’ouvre avec les aveux, le chantage tombe');
+
+  // 8. Signaler : le prix dépend du chef et des collègues
+  s = flic(809); chefDe(s).trait = 'exigeant'; let cf = chefDe(s).conf, bi = equipier(s, 'binome').rel;
+  scene(s, 'int_rapport', 'signaler');
+  verifie(chefDe(s).conf > cf && equipier(s, 'binome').rel < bi - 20 && integ(s).signal === 1, 'signaler le binôme : un chef exigeant approuve, le binôme ne pardonne pas');
+  s = flic(810); chefDe(s).trait = 'carriere'; cf = chefDe(s).conf;
+  scene(s, 'int_rapport', 'signaler');
+  verifie(chefDe(s).conf < cf, 'avec un chef soucieux de son image, signaler coûte sa confiance');
+  // 9. Le silence pèse ; le lanceur d'alerte ; l'intégrité reconnue
+  s = flic(811); scene(s, 'int_scelles', 'Te taire');
+  vu = false; for (let an = 0; an < 10 && !vu; an++) vu = annee(s).vues.includes('int_remords');
+  verifie(vu, 'le silence revient, des années plus tard');
+  s = flic(812); scene(s, 'int_scelles', 'journaliste');
+  vu = false; for (let an = 0; an < 3 && !vu; an++) vu = annee(s, { int_lanceur: 'visage' }).vues.includes('int_lanceur');
+  verifie(vu && integ(s).signal >= 1, 'lanceur d’alerte : l’article sort, tu témoignes');
+  s = flic(813); integ(s).signal = 2;
+  verifie(annee(s).vues.includes('int_reconnu'), 'deux signalements, aucune faute : la direction te propose d’être référent');
+  // 10. Les anciennes scènes passent par l'inspection pour un policier affecté
+  s = flic(814); scene(s, 'police_pot_de_vin', 'Prendre');
+  verifie(s.carriere?.id === 'police' && integ(s).fautes.length === 1 && !s.justice.pending, 'pot-de-vin d’un policier affecté : une faute, pas une arrestation tirée au sort');
+  verifie(validerEtat(s) == null, 'sauvegarde valide avec une procédure et des fautes');
+  // 11. En simulation : des tentations, et pas que des chutes
+  let tent = 0, procs = 0;
+  for (let g = 0; g < 6; g++) { const x = flic(820 + g); for (let an = 0; an < 12 && x.carriere?.id === 'police'; an++) { const v = annee(x).vues; tent += v.filter((id) => /^int_(rapport|proche|info|chiffres|scelles)$/.test(id)).length; procs += v.includes('int_igpn_soupcon'); } }
+  verifie(tent >= 6, `six carrières de douze ans : ${tent} tentations, ${procs} procédures`);
+}
+
 const qui = process.argv[2] || 'tout';
 if (['police', 'tout'].includes(qui)) { parcoursPolice(); parcoursParent(); ancienneSauvegarde(); }
 if (['enquetes', 'tout'].includes(qui)) parcoursEnquetes();
 if (['hierarchie', 'tout'].includes(qui)) parcoursHierarchie();
+if (['integrite', 'tout'].includes(qui)) parcoursIntegrite();
 console.log(`\n${etapes - fautes}/${etapes} vérifications réussies`);
 if (fautes) process.exit(1);

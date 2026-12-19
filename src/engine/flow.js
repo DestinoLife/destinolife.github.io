@@ -35,6 +35,7 @@ import { pouvoirTick, syncPouvoir, tauxPerso } from './pouvoir.js';
 import { policeTick } from './police.js';
 import { affaireTick } from './enquete.js';
 import { hierarchieTick } from './hierarchie.js';
+import { integriteTick } from './integrite.js';
 import { DEUIL_PAR_LIEN } from '../data/scenarios/deuils.js';
 import { ACT_XP, FILIERES } from '../data/skills.js';
 const DISEASE_NOM = new Proxy({}, { get: (_, k) => DISEASES[k]?.nom || 'Maladie' });
@@ -390,6 +391,7 @@ function careerTick(s) {
   k.annees++;
   if (policeTick(s)) return; // école de police : un an de formation, ni promotion ni service
   affaireTick(s); // police en service : l'écho de la dernière affaire, peut-être une nouvelle
+  integriteTick(s); // une tentation, un silence qui pèse, ou l'inspection
   hierarchieTick(s); // puis l'entretien avec le chef, qui seul propose le grade suivant
   if (c.fame) {
     // La célébrité s'use : plus tu es haut, plus il faut sortir des succès pour y rester

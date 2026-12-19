@@ -616,13 +616,16 @@ export const EVENTS = [
     { t: 'Attendre les renforts', fx: { perf: -4 }, r: 'Les braqueurs ont filé. Rapport mitigé.' },
   ] },
   { id: 'police_pot_de_vin', cat: 'Police', cond: (s) => job(s, 'police'), txt: 'Un dealer te tend une enveloppe épaisse pour que ta patrouille regarde ailleurs.', ch: [
-    { t: 'Prendre l’enveloppe', out: [{ p: 0.7, fx: { money: 10000, karma: -10, flag: 'ripou' }, r: '10 000 € en liquide. Tu dors mal.' }, { p: 1, fx: { job: null, arrest: { motif: 'Corruption', peine: [2, 5] } }, r: 'C’était un piège de l’IGPN.' }] },
+    // Policier affecté : la faute passe par l'inspection (src/engine/integrite.js), pas par un tirage immédiat
+    { t: 'Prendre l’enveloppe', hide: (s) => !s.carriere?.poste, fx: { money: 4000, sale: 4000, karma: -10, flag: 'ripou', faute: ['enveloppe', 2, 1], tenu: 'enveloppe' }, r: '4 000 € en liquide. Il connaît ton visage, maintenant. Tu dors mal.' },
+    { t: 'Prendre l’enveloppe', hide: (s) => !!s.carriere?.poste, out: [{ p: 0.7, fx: { money: 10000, karma: -10, flag: 'ripou' }, r: '10 000 € en liquide. Tu dors mal.' }, { p: 1, fx: { job: null, arrest: { motif: 'Corruption', peine: [2, 5] } }, r: 'C’était un piège de l’IGPN.' }] },
     { t: 'Refuser et l’interpeller', fx: { perf: 10, karma: 5 }, r: 'Belle affaire. Ton capitaine note ton nom.' },
     { t: 'Refuser sans rien dire', r: 'Tu fais comme si tu n’avais rien vu.' },
   ] },
   { id: 'police_bavure', cat: 'Police', cond: (s) => job(s, 'police'), txt: 'Pendant une interpellation, ton collègue frappe un jeune déjà menotté. Personne d’autre n’a vu.', ch: [
-    { t: 'Le signaler à l’IGPN', fx: { karma: 10, perf: -8, bonheur: -3 }, r: 'Le collègue est suspendu. Le service te bat froid.' },
-    { t: 'Couvrir ton collègue', fx: { karma: -10 }, out: [{ p: 0.75, r: 'L’affaire est étouffée.' }, { p: 1, fx: { job: null, casier: 'Complicité de violences' }, r: 'Une vidéo sort sur les réseaux. Révocation.' }] },
+    { t: 'Le signaler à l’IGPN', fx: (s) => (s.carriere?.poste ? { signale: 'binome', karma: 10, bonheur: -3 } : { karma: 10, perf: -8, bonheur: -3 }), r: 'Le collègue est suspendu. Le service te bat froid.' },
+    { t: 'Couvrir ton collègue', hide: (s) => !s.carriere?.poste, fx: { karma: -10, faute: ['bavure', 2] }, r: 'L’affaire est étouffée. Pour l’instant.' },
+    { t: 'Couvrir ton collègue', hide: (s) => !!s.carriere?.poste, fx: { karma: -10 }, out: [{ p: 0.75, r: 'L’affaire est étouffée.' }, { p: 1, fx: { job: null, casier: 'Complicité de violences' }, r: 'Une vidéo sort sur les réseaux. Révocation.' }] },
     { t: 'Le recadrer toi-même', fx: { charisme: 3, karma: 3 }, r: 'Il ne recommencera pas devant toi.' },
   ] },
   { id: 'police_infiltration', cat: 'Police', major: 4, cond: (s) => job(s, 'police') && lvl(s) >= 1, once: 1, txt: 'Ta hiérarchie te propose une mission d’infiltration dans un gros réseau. Quatre jours sous couverture.', ch: [

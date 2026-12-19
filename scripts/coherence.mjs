@@ -63,6 +63,7 @@ const ACCEPTES = [
   /^mt_reseau_taupe \| boulot/, // « réunion » du réseau
   /^mil_mod_heures_sup \| boulot/, // les heures sup sont celles du parent
   /^faillite_boite \| boulot:non_salarie:business/, // la boîte du patron
+  /^img_scandale_patron \| boulot:non_salarie:business/, // une ancienne salariée de ton entreprise
   /^juge_enfants \| boulot/, // « réunion » éducative
   /^proces \| boulot/, // procès d'un artiste : texte neutre
   /^deuil_prison \| prison-dehors/, // « l'enterrement a lieu sans toi » : voulu

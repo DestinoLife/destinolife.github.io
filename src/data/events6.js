@@ -60,7 +60,8 @@ export const EVENTS6 = [
   ] },
   { id: 'corruption_flic', cat: 'Police', age: [20, 64], w: 1.3, cond: (s) => job(s, 'police') && libre(s),
     txt: 'Un caïd te glisse une enveloppe : 5 000 € par mois si ta brigade « oublie » son quartier.', ch: [
-    { t: 'Accepter', h: 'Argent ▲▲ · IGPN', fx: { money: 60000, sale: 60000, karma: -8, crime: 6 }, out: [{ p: 0.65, r: 'Tu fermes les yeux. Ton compte se remplit.' }, { p: 1, fx: { job: null, arrest: { motif: 'Corruption passive', peine: [2, 5] } }, r: 'L’IGPN avait des écoutes. Tu es révoqué{e} et poursuivi{e}.' }] },
+    { t: 'Accepter', h: 'Argent ▲ · IGPN', hide: (s) => !s.carriere?.poste, fx: { money: 15000, sale: 15000, karma: -8, crime: 6, faute: ['enveloppe', 3, 1], enveloppe: 1, tenu: 'enveloppe' }, r: 'Tu fermes les yeux. Ton compte se remplit, et quelqu’un, quelque part, tient la liste de ce que tu lui dois.' },
+    { t: 'Accepter', h: 'Argent ▲▲ · IGPN', hide: (s) => !!s.carriere?.poste, fx: { money: 60000, sale: 60000, karma: -8, crime: 6 }, out: [{ p: 0.65, r: 'Tu fermes les yeux. Ton compte se remplit.' }, { p: 1, fx: { job: null, arrest: { motif: 'Corruption passive', peine: [2, 5] } }, r: 'L’IGPN avait des écoutes. Tu es révoqué{e} et poursuivi{e}.' }] },
     { t: 'Refuser', fx: { karma: 2 }, r: 'Tu rends l’enveloppe sans un mot.' },
     { t: 'Le piéger et l’arrêter', out: [{ p: 0.6, fx: { perf: 25, notoriete: 5 }, r: 'Flagrant délit de corruption. Belle affaire pour ta carrière.' }, { p: 1, fx: { perf: 10, sante: -20 }, r: 'Tu l’arrêtes, mais ses hommes te retrouvent un soir.' }] },
   ] },

@@ -9,6 +9,7 @@ import { souvenir } from './npc.js';
 import { choisirEmployeur, nouvelleEquipe } from './skills.js';
 import { chance, clamp, pick, rnd } from './rng.js';
 import { POSTES, enService, equipier } from './police.js';
+import { dossierIntegre } from './integrite.js';
 
 export const CARACTERES = {
   exigeant: { nom: 'exigeant', fem: 'exigeante', dit: 'Je juge sur pièces.' },
@@ -35,6 +36,9 @@ export function conditionsGrade(s) {
   const conds = [[`${g.ans} ans de service`, () => [k.annees, g.ans]], [`${g.resolues} affaire${g.resolues > 1 ? 's' : ''} résolue${g.resolues > 1 ? 's' : ''}`, (s2, k2, e) => [e.resolue, g.resolues]], [`Confiance du chef (${g.confiance})`, (s2, k2, e, c) => [c, g.confiance]], ['Performance (55)', () => [k.perf, 55]]];
   if (g.formation) conds.push(['Formation suivie', () => !!k.form]);
   if (g.specialite) conds.push(['Une spécialité', () => !!k.spe]);
+  // Une enquête interne en cours ou une sanction récente : pas de grade (src/engine/integrite.js)
+  const d = dossierIntegre(s);
+  conds.push([d.ok ? 'Dossier disciplinaire vierge' : d.t, () => d.ok]);
   return { grade: titreMetier('police', k.niveau + 1, s.id.genre), conds: evaluer(s, conds) };
 }
 export const gradeOuvert = (s) => { const g = conditionsGrade(s); return !!g && g.conds.every((c) => c.ok); };
