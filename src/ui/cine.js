@@ -2,6 +2,8 @@
 // Purement visuel : lit l'état, n'écrit jamais dedans. Animations limitées à transform et opacity.
 // Une scène reçoit une cinématique par son champ `cine`, sinon par son identifiant, sinon par son genre (catégorie, texte).
 
+import { porteHTML, PORTE_DUREE, preparerAgents } from './cine-porte.js';
+
 const CLE = 'destino.cine';
 let actif = (() => { try { return localStorage.getItem(CLE) !== 'non'; } catch { return true; } })();
 export const cineActive = () => actif;
@@ -167,7 +169,7 @@ const DESSINS = {
 };
 
 const LEGENDES = {
-  porte: (o) => ['Police', o.heure ? `${o.heure}${/ h$/.test(o.heure) ? ' du matin' : ''}` : '6 h 02'],
+  porte: (o) => [`Police · ${o.horloge || '06:00'}`, 'Les mains derrière le dos.'],
   tribunal: () => ['Palais de justice', 'Levez-vous.'],
   urne: () => ['Soir d’élection', '20 h 00'],
   stade: () => ['Ce soir', 'Tout se joue maintenant.'],
@@ -186,7 +188,16 @@ export const heureDe = (txt) => (String(txt || '').match(/\b([0-9]{1,2}) h( [0-9
 export function cineHTML(nom, o = {}) {
   const m = String(o.heure || '').match(/([0-9]{1,2}) h(?: ([0-9]{2}))?/);
   if (m) o = { ...o, horloge: `${m[1].padStart(2, '0')}:${m[2] || '00'}` };
+  if (m) { const t = (+m[1] * 60 + +(m[2] || 0) + 1439) % 1440; o.avant = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; }
   const [sur, titre] = LEGENDES[nom](o);
+  // Grande scène plein écran, en plusieurs plans
+  if (nom === 'porte') return `<div class="cine plein c-porte" role="img" aria-label="${esc(sur)} : ${esc(titre)}">
+    <div class="cine-plan" aria-hidden="true">${porteHTML(o)}
+      <div class="c-cri"><b>Police&#8239;!</b><span>Personne ne bouge&#8239;!</span></div>
+      <div class="cine-cap"><small>${esc(sur)}</small><b>${esc(titre)}</b></div></div>
+    <div class="cine-bande haut"></div><div class="cine-bande bas"></div>
+    <div class="cine-pied"><span>Touche pour passer</span><button class="cine-off" data-cine="off">Ne plus montrer les cinématiques</button></div>
+  </div>`;
   return `<div class="cine c-${nom}" role="img" aria-label="${esc(sur)} : ${esc(titre)}">
     <div class="cine-bande haut"></div><div class="cine-bande bas"></div>
     <div class="cine-plan"><svg viewBox="0 0 360 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${DESSINS[nom](o)}</svg>
@@ -196,4 +207,7 @@ export function cineHTML(nom, o = {}) {
 }
 
 export const DUREE = 2600;
+// Les dessins lourds de la descente de police sont préparés au calme, une seule fois
+if (actif) preparerAgents();
+export const dureeCine = (nom) => (nom === 'porte' ? PORTE_DUREE : DUREE);
 export const CINES = Object.keys(DESSINS);

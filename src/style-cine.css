@@ -117,3 +117,109 @@
   .c-naissance .c-cache { transform: scaleX(0); }
 }
 @media (max-width: 600px) { .cine-plan { aspect-ratio: 4 / 3; } .cine-bande { height: 12vh; } .cine-pied { bottom: calc(12vh + 6px); flex-direction: column; gap: 0; } }
+
+/* ---------- Porte plein écran (src/ui/cine-porte.js) : 7,6 s en quatre plans ----------
+   1 réveil 0–1,5 s · 2 porte 1,5–3,9 s (coups à 1,95 et 2,55, éclatement à 3,1) · 3 entrée 3,9–5,45 s · 4 menottes 5,45 s–fin
+   Chaque pièce mobile est un calque .cq (div + svg) : les transform/opacity de ces div passent par la carte graphique.
+   --k = échelle du dessin (viewBox 1600 × 900 en slice) ; --ox/--oy = point d'ancrage du calque, en unités du dessin. */
+.cine.plein { --k: max(100vw / 1600, 100vh / 900); }
+.cine.plein .cine-plan { position: absolute; inset: 0; width: 100vw; height: 100%; max-height: none; aspect-ratio: auto; overflow: hidden; }
+.cine.plein .cine-bande { height: 6vh; }
+.cine.plein .cine-pied { bottom: calc(6vh + 8px); }
+.cine.plein .cine-cap { bottom: 6vh; padding: 28px 24px 18px; background: none; text-align: center; animation-delay: 6.25s; }
+.cine.plein .cine-cap b { font-size: clamp(28px, 6vw, 56px); text-shadow: 0 2px 0 #0a1113; }
+.c-porte .p, .c-porte .c-camera4 { position: absolute; inset: 0; }
+.c-porte .cq { position: absolute; inset: 0; transform-origin: calc(50% + var(--k) * var(--ox, 0)) calc(50% + var(--k) * var(--oy, 0)); }
+.c-porte .cq svg { width: 100%; height: 100%; display: block; }
+.c-porte .cq img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.c-porte .pt { position: absolute; display: block; opacity: 0; }
+.c-porte .p { visibility: hidden; }
+/* Chaque plan apparaît environ une seconde avant sa coupe, caché sous le plan en cours (fond opaque) :
+   le navigateur le dessine pendant un moment calme, la coupe ne fige plus l'écran. */
+.c-porte .p1 { z-index: 4; visibility: visible; animation: c-cache 1ms 1.5s forwards, c-tremble-fort 0.4s 1.15s; }
+.c-porte .p2 { z-index: 3; animation: c-montre 1ms 0.4s forwards, c-cache 1ms 3.9s forwards, c-tremble 0.3s 1.95s, c-tremble 0.3s 2.55s, c-tremble-fort 0.45s 3.1s; }
+.c-porte .p3 { z-index: 2; animation: c-montre 1ms 2.1s forwards, c-cache 1ms 5.45s forwards, c-tremble 0.3s 4s; }
+.c-porte .p4 { z-index: 1; animation: c-montre 1ms 4.45s forwards, c-tremble 0.16s 5.96s, c-tremble 0.16s 6.26s; }
+.c-porte .c-cri { z-index: 5; }
+@keyframes c-montre { to { visibility: visible; } }
+@keyframes c-cache { to { visibility: hidden; } }
+@keyframes c-on { from { opacity: 0; } to { opacity: 1; } }
+@keyframes c-off { from { opacity: 1; } to { opacity: 0; } }
+@keyframes c-tremble { 20% { transform: translate(-14px, 9px); } 45% { transform: translate(12px, -8px); } 70% { transform: translate(-6px, 4px); } }
+@keyframes c-tremble-fort { 15% { transform: translate(-30px, 18px) rotate(-0.6deg); } 35% { transform: translate(26px, -16px) rotate(0.5deg); } 60% { transform: translate(-12px, 8px); } 80% { transform: translate(6px, -3px); } }
+.c-porte svg .c-gros1, .c-porte svg .c-z4 { transform-box: view-box; transform-origin: 0 0; }
+.c-porte svg .c-gros1 { transform: translate(800px, 520px) scale(var(--z1, 1.45)) translate(-800px, -560px); }
+.c-porte svg .c-z4 { transform: translate(800px, 560px) scale(var(--z4, 1.9)) translate(-800px, -560px); }
+
+/* 1. Réveil : 05:59 → 06:00, premier coup */
+.c-porte .c-avant { animation: c-off 1ms 0.75s forwards; }
+.c-porte .c-apres { opacity: 0; animation: c-on 1ms 0.75s forwards; }
+.c-chiffres { font: 700 104px ui-monospace, 'SF Mono', Consolas, monospace; letter-spacing: 0.04em; }
+.c-porte .c-lueur { animation: c-lueur 0.75s ease-in-out 2 alternate; }
+@keyframes c-lueur { to { opacity: 0.4; } }
+.c-porte .c-reveil { animation: c-saut 0.35s 1.15s cubic-bezier(.2, .8, .3, 1); }
+@keyframes c-saut { 35% { transform: translateY(-4vh) rotate(-4deg); } }
+
+/* 2. La porte : deux coups de bélier, fissures, puis elle vole */
+.c-porte .c-battant2 { animation: c-coupe 0.3s 1.95s, c-coupe 0.3s 2.55s, c-vole 0.5s 3.1s cubic-bezier(.2, .7, .4, 1) forwards; }
+@keyframes c-coupe { 25% { transform: translateX(1.3vh) scaleX(1.015); } 60% { transform: translateX(-0.6vh); } }
+@keyframes c-vole { to { transform: translate(-46vh, 19vh) rotate(-36deg) scale(1.8); opacity: 0; } }
+.c-porte .c-fis { opacity: 0; }
+.c-porte .c-fis1 { animation: c-on 1ms 1.97s forwards; } .c-porte .c-fis2 { animation: c-on 1ms 2.57s forwards; } .c-porte .c-fis3 { animation: c-on 1ms 2.95s forwards; }
+.c-porte .c-filet { opacity: 0.3; animation: c-filet 0.35s 1.95s, c-filet 0.35s 2.55s; }
+@keyframes c-filet { 10% { opacity: 1; } }
+.c-porte .c-gond { opacity: 0; animation: c-on 1ms 2.57s forwards; }
+.c-porte .c-silh { animation: c-avance 0.8s 3.15s ease-out forwards; }
+@keyframes c-avance { to { transform: translateY(3.3vh) scale(1.14); } }
+.c-porte .c-torche { opacity: 0; animation: c-on 1ms 3.12s forwards, c-balaye2 0.6s 3.12s ease-in-out 4 alternate; }
+.c-porte .c-t2 { animation-direction: normal, alternate-reverse; }
+@keyframes c-balaye2 { from { transform: rotate(-7deg); } to { transform: rotate(6deg); } }
+.c-porte .c-rayons { opacity: 0; animation: c-rayons 0.7s 3.1s ease-out; }
+@keyframes c-rayons { 0% { opacity: 0.28; transform: scale(0.6); } 100% { opacity: 0; transform: scale(1.15); } }
+.c-bouclier { font: 900 34px var(--display); letter-spacing: 0.06em; }
+.c-porte .c-blanc { background: var(--text); opacity: 0; animation: c-blanc 0.3s 3.1s ease-out; }
+@keyframes c-blanc { 0% { opacity: 0.9; } 100% { opacity: 0; } }
+
+/* 3. Entrée : trois agents foncent vers toi, gyrophares, « Police ! » */
+.c-porte .c-rush { opacity: 0; animation: c-rush 1.15s 3.95s cubic-bezier(.25, .7, .3, 1) both; }
+.c-porte .c-r2 { animation-delay: 4.1s; } .c-porte .c-r1 { animation-delay: 4.2s; }
+@keyframes c-rush { 0% { opacity: 0; transform: translateY(-21vh) scale(0.42); } 12% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+.c-porte .c-vitesse { opacity: 0; animation: c-vitesse 1.1s 3.95s ease-out; }
+@keyframes c-vitesse { 0% { opacity: 0.9; transform: scale(0.7); } 100% { opacity: 0; transform: scale(1.25); } }
+.c-porte .c-lavis2 { opacity: 0; animation: c-lavis2 0.5s 3.9s steps(1) 4; }
+.c-porte .c-rouge { background: var(--accent); } .c-porte .c-bleu { background: #3f78a8; animation-delay: 4.15s; }
+@keyframes c-lavis2 { 0% { opacity: 0.2; } 50% { opacity: 0; } }
+.c-cri { position: absolute; left: 0; right: 0; bottom: 13vh; display: grid; justify-items: center; gap: 6px; pointer-events: none; opacity: 0; animation: c-on 1ms 4s forwards, c-off 0.15s 5.3s forwards; }
+.c-cri b { font: 900 clamp(64px, 15vw, 190px)/0.9 var(--display); font-stretch: 115%; color: var(--text); letter-spacing: 0.02em; text-shadow: 0 6px 0 var(--accent), 0 10px 0 #0a1113;
+  animation: c-claque 0.22s 4s cubic-bezier(.3, 0, .2, 1) both; }
+.c-cri span { font: 800 clamp(18px, 3.4vw, 34px) var(--display); color: var(--text); background: var(--accent); padding: 4px 14px; animation: c-claque-petit 0.2s 4.35s cubic-bezier(.3, 0, .2, 1) both; }
+@keyframes c-claque { from { opacity: 0; transform: scale(2.6); } to { opacity: 1; transform: none; } }
+@keyframes c-claque-petit { from { opacity: 0; transform: scale(1.8) rotate(-4deg); } to { opacity: 1; transform: rotate(-2deg); } }
+
+/* 4. Menottes : la main gantée, clic, clic, étincelles sur l'acier */
+.c-porte .c-camera4 { animation: c-zoom 2.2s 5.45s cubic-bezier(.2, .6, .3, 1) both; transform-origin: 50% 62%; }
+@keyframes c-zoom { from { transform: none; } to { transform: scale(1.07); } }
+.c-porte .c-gant { animation: c-gant 1.3s 5.45s cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes c-gant { 0% { transform: translateY(-80vh); } 25%, 70% { transform: none; } 100% { transform: translate(4vw, -90vh); } }
+.c-porte .c-machoire { transform-box: fill-box; transform-origin: 0% 100%; animation: c-ferme 0.16s 5.8s cubic-bezier(.7, 0, .9, .4) both; }
+.c-porte .c-m2 { animation-delay: 6.1s; }
+@keyframes c-ferme { from { transform: rotate(-115deg); } to { transform: none; } }
+.c-porte .c-etincelle { opacity: 0; transform-box: fill-box; transform-origin: center; animation: c-etincelle 0.4s 5.82s ease-out; }
+.c-porte .c-e2 { animation-delay: 6.12s; }
+@keyframes c-etincelle { 0% { opacity: 1; transform: scale(0.2) rotate(0); } 100% { opacity: 0; transform: scale(1.5) rotate(45deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .c-porte .p, .c-porte .c-cri, .c-porte .c-gant { visibility: hidden; } .c-porte .p4 { visibility: visible; }
+  .c-porte .cine-cap { opacity: 1; }
+}
+@media (max-width: 600px) { .cine.plein .cine-pied { bottom: calc(6vh + 4px); } .c-cri { bottom: 16vh; } }
+@media (max-aspect-ratio: 1/1) { .c-porte { --z4: 1.2; --z1: 1.12; } }
+
+/* Écran large : toutes les cinématiques prennent l'écran entier (le téléphone en hauteur garde le cadre, sinon le dessin serait trop rogné) */
+@media (min-aspect-ratio: 1/1) {
+  .cine .cine-plan { position: absolute; inset: 0; width: 100vw; height: 100%; max-height: none; aspect-ratio: auto; }
+  .cine .cine-bande { height: 6vh; }
+  .cine .cine-pied { bottom: calc(6vh + 8px); }
+  .cine:not(.plein) .cine-cap { bottom: 6vh; padding: 60px 6vw 22px; background: none; }
+  .cine:not(.plein) .cine-cap b { font-size: clamp(30px, 4.6vw, 64px); text-shadow: 0 3px 0 #0a1113; }
+}

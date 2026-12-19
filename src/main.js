@@ -5,7 +5,7 @@ import './style-v3.css';
 import './style-v4.css';
 import './style-titre.css';
 import './style-cine.css';
-import { cineDe, cineHTML, cineActive, couperCine, basculerCine, heureDe, DUREE as DUREE_CINE } from './ui/cine.js';
+import { cineDe, cineHTML, cineActive, couperCine, basculerCine, heureDe, dureeCine } from './ui/cine.js';
 import { signalerHTML, envoyerSignalement } from './ui/signaler.js';
 import { statsActives, basculerStats, noteAction, envoyerPartie, quitteOnglet } from './ui/stats.js';
 import { SEL } from './ui/carte.js';
@@ -96,7 +96,7 @@ function cineSuivante() {
   if (!el || !n) return;
   el.innerHTML = cineHTML(n[0], n[1]);
   jouer('cine_' + n[0]);
-  cineMinuteur = setTimeout(finCine, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1400 : DUREE_CINE);
+  cineMinuteur = setTimeout(finCine, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1400 : dureeCine(n[0]));
 }
 function finCine() {
   clearTimeout(cineMinuteur);
@@ -110,7 +110,7 @@ function cineDuMoment() {
   if (k && k !== cineVu) {
     cineVu = k;
     const n = cineDe(c, EV[c.id]);
-    if (n) lancerCine(n, { heure: heureDe(c.txt) });
+    if (n) lancerCine(n, { heure: heureDe(c.txt), peau: S.look?.peau, haut: S.id.genre === 'f' ? '#e6d5c0' : '#c9d3d6', bas: S.id.genre === 'f' ? '#6f7f74' : '#5b6b78' });
   }
   // Naissance et mariage n'ont pas de scène à eux : on les voit arriver dans l'état
   const enf = S.relations.filter((r) => r.lien === 'enfant'), marie = S.relations.some((r) => r.lien === 'conjoint' && r.vivant);

@@ -53,7 +53,17 @@ const EFFETS = {
   telephone: () => { note(880, 0, 0.1, 0.045); note(1175, 0.11, 0.18, 0.045); },
   fin: () => { [261.6, 220, 174.6, 130.8].forEach((f, i) => note(f, i * 0.55, 2.6, 0.08)); },
   // Cinématiques (src/ui/cine.js) : calées sur les animations de style-cine.css
-  cine_porte: () => { [0.3, 0.69, 1.08].forEach((d) => { note(70, d, 0.22, 0.16, 'sine', 48); souffle(d, 0.09, 0.5, 260, 1); }); souffle(1.5, 0.5, 0.9, 700, 0.5); note(55, 1.5, 0.5, 0.18, 'sine', 35); souffle(1.58, 0.3, 0.35, 2600, 0.8); },
+  // Porte plein écran (cine-porte.js) : bip à 6 h, trois coups de bélier, fracas, pas, gyrophare, clic-clic des menottes
+  cine_porte: () => {
+    note(1760, 0.75, 0.07, 0.04, 'square'); note(1760, 0.85, 0.07, 0.04, 'square');
+    [1.15, 1.95, 2.55].forEach((d, i) => { note(72, d, 0.3, 0.2, 'sine', 42); souffle(d, 0.12, 0.7, 240, 0.9); souffle(d + 0.01, 0.08 + i * 0.04, 0.25 + i * 0.12, 1800, 1.4); });
+    note(50, 3.1, 0.7, 0.24, 'sine', 30); souffle(3.1, 0.7, 1, 650, 0.4); souffle(3.12, 0.45, 0.5, 3400, 0.7);
+    [3.25, 3.32, 3.41, 3.5, 3.62].forEach((d) => souffle(d, 0.05, 0.35, 2600 + Math.random() * 1600, 2));
+    [3.95, 4.12, 4.27, 4.42, 4.58].forEach((d) => { note(95, d, 0.09, 0.08, 'sine', 70); souffle(d, 0.05, 0.25, 500, 1.2); });
+    note(60, 4, 0.35, 0.18, 'sine', 40); souffle(4, 0.2, 0.5, 1200, 0.6);
+    for (let i = 0; i < 3; i++) { note(880, 3.95 + i * 0.5, 0.25, 0.02, 'triangle', 700); note(700, 4.2 + i * 0.5, 0.25, 0.02, 'triangle', 880); }
+    [5.8, 6.1].forEach((d) => { [0, 0.025, 0.05, 0.075].forEach((k) => souffle(d + k, 0.018, 0.5, 5200, 3)); note(3100, d + 0.09, 0.05, 0.05, 'triangle'); souffle(d + 0.09, 0.05, 0.6, 4200, 2.5); });
+  },
   cine_tribunal: () => [0.57, 1.37].forEach((d) => { note(140, d, 0.28, 0.14, 'triangle', 90); souffle(d, 0.08, 0.6, 900, 1.6); }),
   cine_urne: () => { souffle(0.2, 0.25, 0.3, 3000, 0.7); souffle(0.85, 0.1, 0.4, 500, 1); [392, 493.9, 587.3, 784].forEach((f, i) => note(f, 1.1 + i * 0.13, 0.6, 0.05, 'triangle')); },
   cine_stade: () => { souffle(0.2, 2.4, 0.22, 900, 0.4); souffle(1.1, 1.4, 0.3, 1400, 0.5); [0.25, 0.5, 0.75, 1].forEach((d) => note(98, d, 0.18, 0.12, 'sine', 70)); },
