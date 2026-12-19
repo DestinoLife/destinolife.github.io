@@ -1832,3 +1832,412 @@ La question directrice de chaque décision produit doit devenir :
 > « Est-ce que cette nouveauté permet au joueur de vivre une histoire plus personnelle, plus cohérente, plus libre ou plus mémorable — et est-ce qu'elle enrichit les systèmes existants plutôt que de les encombrer ? »
 
 Si la réponse est non, la fonctionnalité ne doit pas être prioritaire, même si elle semble spectaculaire.
+
+
+---
+
+# 20. Cohérence biographique, transitions de vie et carrières à accès progressif
+
+Cette section est une règle de conception prioritaire. La richesse de DestinoLife ne doit jamais se faire au détriment de la cohérence. Le joueur doit avoir une grande liberté, mais le jeu doit respecter le temps, l'âge, les compétences, les responsabilités, les engagements et les conséquences de son personnage.
+
+**Le joueur ne doit pas pouvoir devenir mère ou père, puis footballeur professionnel du jour au lendemain, changer de métier sans explication, ou accéder à une profession réglementée sans formation ni recrutement.** Une vie peut changer radicalement, mais elle doit raconter comment et pourquoi ce changement s'est produit.
+
+## 20.1 Un personnage possède une biographie continue
+
+La simulation doit conserver une chronologie fiable des étapes majeures :
+- naissance, enfance, adolescence et âge adulte ;
+- études, formations, diplômes et apprentissages ;
+- expériences professionnelles et périodes de chômage ;
+- relations, unions, séparations et parentalité ;
+- déménagements et changements de milieu ;
+- engagements, responsabilités et obligations ;
+- événements marquants, blessures, condamnations et autres conséquences ;
+- changements de carrière, reconversions et retraites.
+
+Les événements doivent se référer à cette biographie. Un personnage ne peut pas avoir deux situations incompatibles au même moment sans explication explicite.
+
+### Données de cohérence à vérifier
+
+Avant de proposer une action, une carrière ou un événement, vérifier selon le besoin :
+- âge et période historique ;
+- situation familiale et responsabilités parentales ;
+- emploi actuel, statut professionnel et disponibilité ;
+- études, diplômes, formations et expérience ;
+- compétences et aptitude requises ;
+- lieu de résidence et mobilité possible ;
+- santé, forme et contraintes pertinentes ;
+- casier, obligations judiciaires ou administratives ;
+- relations, engagements et promesses en cours ;
+- ressources financières et contraintes matérielles ;
+- événements et décisions antérieurs.
+
+Ne pas créer une énorme quantité de variables redondantes. Réutiliser les données existantes et ne compléter que les informations réellement absentes.
+
+## 20.2 Les transitions de carrière doivent être crédibles
+
+Une carrière ne doit pas apparaître comme un simple choix instantané dans une liste. Les changements doivent être expliqués par un chemin plausible.
+
+Exemples :
+- un employé peut devenir policier après avoir candidaté, satisfait les critères, suivi la formation et été recruté ;
+- un joueur amateur peut tenter des détections, intégrer un club, progresser et éventuellement signer professionnel ;
+- un parent salarié peut reprendre des études, mais doit gérer le temps, les frais et la garde des enfants ;
+- un militaire peut se reconvertir dans la sécurité, l'administration ou un autre secteur après sa formation et son expérience ;
+- un délinquant peut quitter son milieu, mais les contacts, le casier et la réputation peuvent compliquer sa réinsertion ;
+- un entrepreneur peut redevenir salarié après une faillite, une vente ou un choix personnel ;
+- un sportif retraité peut devenir entraîneur après une formation ou une expérience pertinente.
+
+### États de transition
+
+Utiliser des étapes explicites quand elles sont utiles :
+1. intérêt ou découverte d'une voie ;
+2. recherche d'information et conditions d'accès ;
+3. candidature, sélection ou préparation ;
+4. formation, stage, apprentissage ou période probatoire ;
+5. admission, recrutement ou prise de poste ;
+6. progression, spécialisation ou responsabilités ;
+7. sortie, démission, licenciement, retraite ou reconversion.
+
+Toutes les carrières ne nécessitent pas les sept étapes. L'objectif est de respecter les étapes qui ont un sens réel pour la profession.
+
+## 20.3 La parentalité est une responsabilité persistante
+
+Devenir parent ne doit pas être un événement isolé qui disparaît au prochain passage d'âge. La parentalité change durablement la disponibilité, les priorités, les finances, les relations et les décisions du personnage.
+
+À prendre en compte :
+- grossesse et naissance selon le contexte et les personnages concernés ;
+- âge et besoins des enfants ;
+- garde, résidence et organisation familiale ;
+- temps consacré aux enfants ;
+- école, santé, activités et événements importants ;
+- soutien du partenaire, de la famille ou d'autres proches ;
+- séparation, coparentalité et éventuels conflits ;
+- obligations financières et responsabilités légales selon l'époque ;
+- évolution de l'autonomie des enfants en grandissant.
+
+Le jeu ne doit pas supposer que la mère assume automatiquement toute la charge parentale, ni que le père est absent. Les responsabilités doivent dépendre de la situation, des choix, des relations et des circonstances.
+
+### Compatibilité avec la carrière
+
+Être parent n'interdit pas de devenir sportif, policier, entrepreneur, artiste ou responsable politique. En revanche, la vie familiale doit être prise en compte :
+- entraînements, déplacements, gardes et temps familial peuvent entrer en conflit ;
+- une formation peut nécessiter un arrangement familial ;
+- une mutation ou une tournée peut affecter le couple et les enfants ;
+- une promotion peut améliorer les finances mais réduire le temps disponible ;
+- une séparation peut modifier le logement et les obligations ;
+- le soutien d'un proche peut rendre une opportunité possible.
+
+La parentalité doit créer des arbitrages et des histoires, pas une interdiction générale de carrière.
+
+## 20.4 Disponibilité, calendrier et charge de vie
+
+Éviter qu'un personnage puisse tout faire pendant la même période. Les actions importantes doivent tenir compte du temps disponible.
+
+Exemples :
+- une formation à temps plein limite les possibilités d'emploi à temps plein ;
+- un footballeur professionnel a des entraînements, matchs, soins et déplacements ;
+- un policier a des horaires, services et repos ;
+- un parent avec de jeunes enfants doit organiser leur garde ;
+- un entrepreneur doit arbitrer entre entreprise, famille et santé ;
+- un étudiant salarié doit gérer études, travail et repos.
+
+Ne pas simuler chaque heure si le jeu fonctionne par année ou par périodes. Utiliser des contraintes simples : disponibilité, charge, obligations et arbitrages. Le joueur doit comprendre pourquoi une action est indisponible et quelles alternatives existent.
+
+## 20.5 Des métiers qui se découvrent et se débloquent en cours de vie
+
+Certaines carrières ne doivent pas être visibles comme des choix immédiats à la création. Elles doivent être découvertes naturellement au fil de la vie, par les études, les rencontres, les expériences, les candidatures, les concours, les formations ou les événements.
+
+C'est particulièrement important pour la police, l'enquête, la justice, les secours et les métiers spécialisés. Le joueur doit pouvoir commencer une vie ordinaire, puis découvrir qu'il peut candidater à ces professions.
+
+Le déblocage doit représenter une possibilité crédible, jamais une récompense arbitraire. Une offre peut être proposée par un PNJ, une annonce, une institution, une formation ou un événement, mais le joueur doit toujours comprendre les conditions d'accès.
+
+### Découverte et accès
+
+Exemples de portes d'entrée :
+- annonce de recrutement ou concours ;
+- conseiller d'orientation ou enseignant ;
+- ami ou membre de la famille qui travaille dans le secteur ;
+- stage ou formation découverte ;
+- expérience bénévole ou associative ;
+- candidature spontanée ;
+- recommandation professionnelle ;
+- réussite dans une activité pertinente ;
+- événement qui révèle un intérêt ou une aptitude.
+
+Ne pas verrouiller artificiellement une carrière derrière un événement aléatoire unique. Le joueur doit pouvoir rechercher lui-même les possibilités lorsqu'il remplit les conditions.
+
+## 20.6 Univers police et enquête : une carrière réellement jouable
+
+La police doit être un univers professionnel complet, accessible par un parcours de recrutement et de formation. Il ne suffit pas d'afficher « policier » dans la liste des métiers.
+
+### Entrer dans la police
+
+Selon le pays et l'époque simulés, le parcours peut comprendre :
+- découvrir les métiers de police ;
+- consulter les conditions et les voies de recrutement ;
+- choisir une voie adaptée au niveau d'études et au profil ;
+- préparer et passer une sélection ou un concours fictif adapté ;
+- réussir les étapes de recrutement ;
+- suivre une formation ;
+- effectuer une période probatoire ou une première affectation ;
+- être intégré à une équipe avec un supérieur et des collègues récurrents.
+
+Les exigences exactes doivent dépendre du cadre historique et géographique du jeu. Ne pas inventer une règle universelle applicable à toutes les époques ou tous les pays. Si DestinoLife ne modélise pas précisément une juridiction, rester volontairement générique.
+
+### Première affectation et quotidien professionnel
+
+Le joueur doit découvrir progressivement :
+- son commissariat ou service ;
+- son chef et ses collègues ;
+- les horaires et les rotations ;
+- les briefings et comptes rendus ;
+- les patrouilles et missions de terrain ;
+- les interactions avec les habitants ;
+- les appels et signalements ;
+- les dossiers en cours ;
+- les procédures et obligations professionnelles ;
+- les formations et évaluations ;
+- les possibilités de spécialisation.
+
+Le joueur doit pouvoir connaître ses collègues, développer des relations de confiance, être apprécié ou critiqué par son équipe et construire une réputation professionnelle.
+
+### Enquêter sur le terrain
+
+L'enquête doit être une activité jouable, pas uniquement un événement raconté en deux lignes.
+
+Créer des affaires fictives structurées en étapes narratives :
+1. **Signalement ou découverte** : une affaire est portée à l'attention du service.
+2. **Briefing** : le supérieur présente le contexte et répartit les rôles.
+3. **Terrain** : rencontrer des personnes, recueillir des témoignages et observer des éléments de contexte.
+4. **Analyse** : comparer les déclarations, identifier les contradictions et relier les informations.
+5. **Pistes** : décider quelle piste mérite d'être approfondie.
+6. **Coordination** : travailler avec des collègues ou un autre service.
+7. **Décision** : présenter les éléments au supérieur ou à l'autorité compétente.
+8. **Résultat** : affaire résolue, non résolue, classée, réorientée ou poursuivie.
+9. **Conséquences** : réactions des victimes, témoins, collègues, hiérarchie et public.
+
+Les enquêtes doivent demander de réfléchir : informations incomplètes, témoignages contradictoires, fausses pistes, erreurs possibles, pression du temps et choix éthiques. Le joueur ne doit pas toujours recevoir la bonne réponse immédiatement.
+
+Les affaires peuvent varier : disparition fictive, vol, fraude, violences, corruption, trafic fictif, escroquerie ou affaire interne. Elles doivent être traitées à un niveau narratif et non fournir des instructions pratiques pour commettre un crime, contourner une enquête ou utiliser des techniques policières réelles dangereuses.
+
+### Être reconnu par sa hiérarchie
+
+Le supérieur doit être un PNJ persistant, avec sa personnalité, ses attentes, ses souvenirs et son propre jugement.
+
+Il peut :
+- féliciter le joueur après une enquête bien menée ;
+- lui confier une affaire plus importante ;
+- le recommander pour une formation ;
+- lui proposer une spécialisation ;
+- lui donner davantage de responsabilités ;
+- le défendre lorsqu'une critique est injuste ;
+- le recadrer après une erreur ;
+- lui demander des explications sur une décision ;
+- lui retirer sa confiance après plusieurs manquements ;
+- proposer une promotion quand les conditions sont réunies.
+
+Les félicitations doivent être liées à des actions réelles : qualité du travail, rigueur, coopération, respect des procédures, capacité d'analyse, relation avec les citoyens et résultats. Ne pas donner automatiquement une promotion après une seule affaire.
+
+### Progression et spécialisations
+
+Selon les systèmes et le contexte, permettre des évolutions telles que :
+- patrouille et service de proximité ;
+- enquête judiciaire ;
+- investigation financière ;
+- police scientifique représentée de manière abstraite ;
+- protection et sécurité institutionnelle ;
+- commandement et encadrement ;
+- formation et mentorat ;
+- inspection ou contrôle interne.
+
+Chaque spécialisation doit avoir ses conditions, ses activités, ses personnages et ses dilemmes. Ne pas donner accès à toutes les spécialisations dès le recrutement.
+
+### Vie personnelle d'un policier
+
+La carrière doit interagir avec :
+- horaires irréguliers et fatigue ;
+- relations avec collègues ;
+- exposition à des situations difficiles ;
+- famille et enfants ;
+- réputation dans le quartier ;
+- réactions du public ;
+- pression de la hiérarchie ;
+- choix éthiques ;
+- erreurs et procédures disciplinaires ;
+- mobilité et changements d'affectation.
+
+Le joueur doit pouvoir être un policier apprécié localement, un enquêteur respecté, un agent médiocre, un supérieur exigeant ou une personne qui quitte le métier. Aucune trajectoire ne doit être imposée.
+
+## 20.7 Corruption et policier ripou : une branche à conséquences fortes
+
+Le joueur peut être confronté à des tentations et à des actes de corruption. Cette possibilité doit faire partie de la simulation morale et institutionnelle, sans devenir un guide pratique de corruption ou de dissimulation.
+
+Exemples de situations narratives :
+- un collègue propose de fermer les yeux sur une faute ;
+- un proche impliqué dans une affaire demande un traitement de faveur ;
+- un contact tente d'acheter une information ;
+- un supérieur exerce une pression contraire à l'éthique ;
+- le joueur découvre une pratique douteuse dans son service ;
+- un collègue lui demande de mentir dans un compte rendu ;
+- une personne tente de le faire chanter ;
+- le joueur doit choisir entre signaler une faute ou protéger un collègue.
+
+### Plusieurs trajectoires possibles
+
+- refuser et signaler ;
+- refuser sans signaler, avec un dilemme persistant ;
+- accepter une faute isolée et tenter de s'en sortir ;
+- s'enfoncer dans des pratiques corrompues ;
+- être manipulé ou victime d'un chantage ;
+- dénoncer un système interne ;
+- devenir lanceur d'alerte ;
+- faire l'objet d'une enquête interne ;
+- être suspendu, révoqué ou poursuivi ;
+- reconnaître ses actes et tenter de se reconstruire.
+
+### Conséquences et mémoire
+
+Les actes peuvent affecter :
+- confiance du supérieur ;
+- confiance des collègues ;
+- réputation professionnelle et publique ;
+- relation avec les citoyens ;
+- intégrité de l'enquête ;
+- carrière et possibilités de promotion ;
+- risques disciplinaires et judiciaires ;
+- relations familiales ;
+- culpabilité, peur et stress représentés avec nuance ;
+- confiance des institutions.
+
+Les systèmes de corruption doivent distinguer soupçon, preuve, enquête, procédure et décision. Une accusation ne doit pas automatiquement signifier culpabilité. Les conséquences doivent dépendre des faits simulés, des preuves et des décisions institutionnelles.
+
+Un policier corrompu ne doit pas être automatiquement puissant ou riche. Cette voie peut conduire à l'isolement, à la manipulation, à la perte de carrière, à une condamnation ou à une tentative de réparation. La voie intègre doit offrir des opportunités et des histoires aussi intéressantes.
+
+## 20.8 Les collègues, le chef et la vie du service
+
+Créer un petit noyau de PNJ professionnels récurrents plutôt qu'une foule anonyme :
+- supérieur direct ;
+- collègue expérimenté qui peut devenir mentor ;
+- collègue rival ;
+- partenaire de terrain ;
+- nouveau collègue à former ;
+- personnel administratif ;
+- responsable d'un autre service ;
+- interlocuteur institutionnel.
+
+Ces personnages doivent avoir leurs propres parcours. Un collègue peut être promu, muté, tomber en disgrâce, quitter le service, être blessé dans un événement fictif, prendre sa retraite ou devenir un ami proche.
+
+Des scènes de vie professionnelle doivent exister :
+- briefing ;
+- pause et discussions ;
+- débriefing d'une affaire ;
+- évaluation annuelle ;
+- formation ;
+- désaccord entre collègues ;
+- célébration d'une réussite ;
+- soutien après une affaire difficile ;
+- changement de chef ;
+- mutation ou départ d'un collègue.
+
+Le service doit donner l'impression d'être une équipe, avec une culture, des habitudes et une mémoire.
+
+## 20.9 Autres carrières à accès progressif
+
+Appliquer le même principe aux autres professions qui nécessitent une sélection ou une formation :
+- pompier et secours ;
+- magistrat, avocat et métiers de justice ;
+- armée et spécialités ;
+- santé et métiers paramédicaux ;
+- enseignement ;
+- métiers techniques réglementés ;
+- recherche et enseignement supérieur ;
+- métiers de l'aviation et des transports ;
+- sport professionnel ;
+- métiers artistiques avec auditions et contrats ;
+- politique avec engagement, élection ou nomination.
+
+Le joueur doit découvrir ces voies par des annonces, des rencontres, des formations et des opportunités. Il ne doit pas être obligé de les choisir au début de la vie.
+
+## 20.10 Contrôle de cohérence avant chaque événement et chaque action
+
+Mettre en place ou renforcer un validateur central de cohérence. Il doit vérifier les préconditions d'un événement et éviter les contradictions.
+
+Exemples de contrôles :
+- un événement de jeune parent doit vérifier qu'un enfant existe et son âge ;
+- une activité scolaire doit vérifier l'âge et le statut d'études ;
+- un événement de carrière doit vérifier l'emploi actuel et le niveau professionnel ;
+- une enquête doit vérifier que le personnage travaille dans le service concerné et qu'il est affecté à l'affaire ;
+- une promotion doit vérifier les conditions et l'ancienneté pertinentes ;
+- une reconversion doit expliquer la sortie de l'ancien poste ;
+- une activité sportive professionnelle doit vérifier le contrat et le statut sportif ;
+- un événement de grossesse ou de naissance doit respecter les personnages et la chronologie ;
+- un événement historique doit respecter l'année ;
+- une interaction avec un PNJ doit vérifier qu'il est vivant, accessible et que la relation est cohérente.
+
+Le validateur doit aussi gérer les exceptions narratives explicitement définies. Une intrigue peut justifier une situation inhabituelle, mais cette exception doit être déclarée et testée plutôt que laissée comme une contradiction.
+
+## 20.11 Une transition doit être racontée
+
+Lorsqu'un changement majeur survient, ne pas simplement remplacer une valeur dans la fiche.
+
+Montrer les étapes pertinentes :
+- pourquoi le personnage envisage ce changement ;
+- ce qu'il doit préparer ;
+- qui l'encourage ou s'y oppose ;
+- ce qu'il risque de perdre ;
+- comment il quitte ou adapte son ancienne situation ;
+- ce qui change dans son quotidien ;
+- comment ses proches réagissent ;
+- ce qui se passe après la prise de poste.
+
+Exemple : un parent qui souhaite devenir policier doit pouvoir découvrir le recrutement, préparer sa candidature, organiser la garde de ses enfants, suivre la formation, être affecté à un service, rencontrer son équipe et apprendre progressivement son métier. Sa parentalité reste présente pendant tout ce parcours.
+
+## 20.12 Tests de cohérence et parcours professionnels
+
+Ajouter des tests automatisés et des simulations couvrant au minimum :
+
+1. Parent avec enfant en bas âge qui reprend une formation : contraintes de disponibilité et organisation familiale cohérentes.
+2. Parent isolé qui change de métier : garde, budget, logement et emploi cohérents.
+3. Employé qui découvre la police : information, candidature, sélection, formation, recrutement et première affectation.
+4. Policier débutant : équipe, supérieur, briefing, première mission et évaluation.
+5. Policier enquêteur : affaire à étapes, témoignages contradictoires, pistes, rapport et résultat.
+6. Policier performant : félicitations du chef, confiance accrue, recommandation et opportunité de spécialisation.
+7. Policier qui commet une faute : enquête interne, procédure et conséquences proportionnées.
+8. Policier corrompu : tentation, décision, soupçon, preuve éventuelle et conséquences sans raccourci automatique.
+9. Policier lanceur d'alerte : signalement, pression, protection éventuelle et conséquences professionnelles.
+10. Policier qui quitte le service : transition vers une autre carrière et effets de l'expérience acquise.
+11. Sportif amateur devenu professionnel : détection, entraînement, contrat et changement de rythme.
+12. Entrepreneur qui redevient salarié : vente ou fermeture de l'activité et retour progressif à l'emploi.
+13. Personnage qui devient parent pendant une carrière exigeante : arbitrages et relations persistantes.
+14. Personnage qui refuse une opportunité : la vie continue sans événement forcé de remplacement.
+15. Personnage âgé qui se reconvertit : formation et possibilités adaptées à l'âge et au contexte.
+
+Pour chaque test, vérifier l'ordre chronologique, l'âge, les statuts, les relations, les obligations, les conditions d'accès, les sauvegardes et les textes affichés.
+
+## 20.13 Règles de réalisation pour Claude Code
+
+Avant toute implémentation :
+- auditer les données de carrière, les événements, les préconditions, les PNJ, les relations, les histoires, les sauvegardes et les interfaces existantes ;
+- vérifier si une partie des parcours police/enquête/corruption existe déjà ;
+- identifier les fonctions réutilisables et les lacunes réelles ;
+- ne pas créer un second système de carrière, d'enquête ou de relations si un moteur existant peut être étendu ;
+- proposer un plan de modifications limité et testable ;
+- préserver la compatibilité des sauvegardes.
+
+Pendant l'implémentation :
+- procéder par lots cohérents ;
+- utiliser des données explicites pour les préconditions ;
+- séparer les règles de simulation des textes et de l'affichage ;
+- éviter les événements qui se déclenchent sans vérifier la biographie ;
+- créer des PNJ persistants pour les rôles importants ;
+- garder les affaires policières fictives et non opérationnelles ;
+- faire en sorte que les actions du joueur influencent réellement les résultats.
+
+Avant de déclarer un lot terminé :
+- exécuter les tests automatisés et simulations existants ;
+- ajouter les tests de cohérence correspondants ;
+- tester plusieurs âges, époques et situations familiales ;
+- vérifier l'absence de régression dans les carrières existantes ;
+- vérifier les anciennes sauvegardes ;
+- fournir des exemples de parcours joués et des preuves de fonctionnement dans l'interface.
+
+**Règle finale : la liberté de DestinoLife doit être celle d'une vie crédible. Le joueur peut devenir presque n'importe qui, mais il doit vivre le chemin qui l'y conduit.**
