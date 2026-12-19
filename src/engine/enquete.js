@@ -4,6 +4,7 @@
 //   → résultat et réaction du chef → conséquences l'année suivante.
 // Le dossier vit dans s.carriere.affaire ; le bilan dans s.carriere.enq ; l'écho de l'an prochain dans s.carriere.echo.
 import { AFFAIRES } from '../data/affaires.js';
+import { AFFAIRES_SENSIBLES, SPECIALITES } from '../data/specialites.js';
 import { addLog, apply, registerFx } from './core.js';
 import { souvenir } from './npc.js';
 import { chance, clamp, pick } from './rng.js';
@@ -20,12 +21,10 @@ export function dossier(s) {
   return A ? { a, A, V: A.versions[a.v] } : null;
 }
 const prenom = (s, role, defaut) => equipier(s, role)?.prenom || defaut;
-/** Remplace {chef}, {binome}, {mentor}, {rival} par les prénoms de ton équipe. */
-export const equipe = (s, t) => (t || '')
-  .replace(/\{chef\}/g, prenom(s, 'chefbrigade', 'Ton chef'))
-  .replace(/\{binome\}/g, prenom(s, 'binome', 'Ton binôme'))
-  .replace(/\{mentor\}/g, prenom(s, 'mentor', 'Un ancien'))
-  .replace(/\{rival\}/g, prenom(s, 'rival', 'Un collègue'));
+/** Remplace {chef}, {binome}, {mentor}, {rival} (et les interlocuteurs des spécialités) par les prénoms de ton équipe. */
+const DEFAUT = { chef: ['chefbrigade', 'Ton chef'], binome: ['binome', 'Ton binôme'], mentor: ['mentor', 'Un ancien'], rival: ['rival', 'Un collègue'],
+  mediateur: ['mediateur', 'Le médiateur'], magistrat: ['magistrat', 'Le juge'], analyste: ['analyste', 'L’analyste'], educ: ['educ', 'L’éducatrice'] };
+export const equipe = (s, t) => (t || '').replace(/\{(chef|binome|mentor|rival|mediateur|magistrat|analyste|educ)\}/g, (m, k) => prenom(s, DEFAUT[k][0], DEFAUT[k][1]));
 export const piste = (s, k) => { const d = dossier(s); return d ? equipe(s, d.A.pistes[k]) : ''; };
 export const source = (s, k) => { const d = dossier(s); return d ? equipe(s, d.A.sources[k]) : ''; };
 /** Lectures possibles : seulement celles dont tu as fait les démarches. */
@@ -34,7 +33,7 @@ export const lectures = (s) => { const d = dossier(s); return d ? d.V.lectures.f
 /** Affaires encore jamais confiées, accessibles avec ton ancienneté. */
 export function affairesLibres(s) {
   const faites = s.carriere?.enq?.faites || [];
-  return Object.keys(AFFAIRES).filter((id) => !faites.includes(id) && (s.carriere.annees || 0) >= (AFFAIRES[id].annees || 0));
+  return Object.keys(AFFAIRES).filter((id) => !faites.includes(id) && (s.carriere.annees || 0) >= (AFFAIRES[id].annees || 0) && (!AFFAIRES[id].spe || AFFAIRES[id].spe === s.carriere.spe));
 }
 /** Chaque année de service (policeTick) : l'écho de la dernière affaire, puis peut-être une nouvelle. */
 export function affaireTick(s) {
@@ -42,10 +41,11 @@ export function affaireTick(s) {
   if (!enService(s) || s.justice.prison > 0) return;
   if (k.affaire && k.affaire.an < s.age - 1) delete k.affaire; // dossier abandonné (scènes perdues) : on n'en garde rien
   if (k.echo && k.echo.an < s.age) s.queue.push(`enq_echo_${k.echo.res}`);
-  if (k.affaire || !chance(0.5)) return; // une affaire tous les deux ans environ
+  if (k.affaire || !chance(SPECIALITES[k.spe]?.chanceAffaire ?? 0.5)) return; // une affaire tous les deux ans environ, plus en PJ
   const libres = affairesLibres(s);
   if (!libres.length) return;
-  const id = pick(libres);
+  // Une spécialité donne d'abord ses propres affaires
+  const id = pick(libres.filter((x) => AFFAIRES[x].spe).length ? libres.filter((x) => AFFAIRES[x].spe) : libres);
   k.affaire = { id, v: chance(0.5) ? 0 : 1, an: s.age, visites: 2, vus: [], lu: 0, piste: null, coord: null, preuve: 0, retour: 0 };
   k.enq ??= { faites: [], resolue: 0, libre: 0, erreur: 0, nullite: 0, classee: 0 };
   k.enq.faites.push(id);
@@ -77,6 +77,7 @@ registerFx('enq', (s, [etape, v]) => {
       if (v === 'binome') { a.visites = 3; a.avec = 1; binome(s, 3); }
       if (v === 'laisser') {
         confianceChef(s, -6);
+        s.carriere.manq = (s.carriere.manq || 0) + 1;
         s.carriere.enq.faites.pop();
         delete s.carriere.affaire;
         return;
@@ -127,6 +128,9 @@ function decider(s, { a, A, V }, choix) {
   a.force = choix === 'aveux' ? 1 : 0;
   const k = s.carriere;
   k.enq[res]++;
+  // Manquements (le chef recadre à partir de trois) et affaires sensibles bien menées (brigade des mineurs)
+  if (['erreur', 'nullite', 'classee'].includes(res)) k.manq = (k.manq || 0) + 1;
+  if (res === 'resolue' && !a.force && AFFAIRES_SENSIBLES.includes(a.id)) k.enq.sensible = (k.enq.sensible || 0) + 1;
   const sus = piste(s, a.piste);
   const effets = {
     resolue: { perf: a.force ? 4 : 10 + (a.coord === 'seul' ? 3 : 0), renom: a.force ? 1 : 3, bonheur: 6, karma: a.force ? -4 : 1 },

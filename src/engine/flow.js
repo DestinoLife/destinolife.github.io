@@ -34,6 +34,7 @@ import { metierTick, renom } from './metiers.js';
 import { pouvoirTick, syncPouvoir, tauxPerso } from './pouvoir.js';
 import { policeTick } from './police.js';
 import { affaireTick } from './enquete.js';
+import { hierarchieTick } from './hierarchie.js';
 import { DEUIL_PAR_LIEN } from '../data/scenarios/deuils.js';
 import { ACT_XP, FILIERES } from '../data/skills.js';
 const DISEASE_NOM = new Proxy({}, { get: (_, k) => DISEASES[k]?.nom || 'Maladie' });
@@ -389,6 +390,7 @@ function careerTick(s) {
   k.annees++;
   if (policeTick(s)) return; // école de police : un an de formation, ni promotion ni service
   affaireTick(s); // police en service : l'écho de la dernière affaire, peut-être une nouvelle
+  hierarchieTick(s); // puis l'entretien avec le chef, qui seul propose le grade suivant
   if (c.fame) {
     // La célébrité s'use : plus tu es haut, plus il faut sortir des succès pour y rester
     const n0 = s.stats.notoriete;
@@ -397,7 +399,7 @@ function careerTick(s) {
     c.fame.forEach((f, i) => s.stats.notoriete >= f && (lvl = i));
     if (lvl !== k.niveau) changeLevel(s, lvl - k.niveau);
   // En politique : mairie à 26 ans, Assemblée à 28, ministère à 32 au plus tôt ; Matignon et l'Élysée seulement par leurs scènes
-  } else if (k.niveau < c.niveaux.length - 1 && (c.cat !== 'politique' || (k.niveau < 3 && s.age >= [26, 28, 32][k.niveau]))) {
+  } else if (k.niveau < c.niveaux.length - 1 && !(k.id === 'police' && k.poste) && (c.cat !== 'politique' || (k.niveau < 3 && s.age >= [26, 28, 32][k.niveau]))) {
     const p = (c.promo || 0.15) + (k.perf - 50) / 220 + (c.stat ? s.stats[c.stat] / 450 : 0) + (s.traits.includes('ambitieux') ? 0.06 : 0) + bonusPromo(s) + bonusRep(s) + renom(s) / 900;
     // Le sport de haut niveau est une pyramide : chaque palier est beaucoup plus dur que le précédent
     const pyramide = c.cat === 'sport' ? [1, 0.3, 0.08, 0.03, 0.015][k.niveau] * (s.stats.forme >= 70 ? 1 : 0.5) : c.cat === 'business' ? [1, 0.4, 0.12, 0.04][k.niveau] : Math.max(0.12, 1 - 0.18 * k.niveau);

@@ -21,7 +21,7 @@ console.warn = (...a) => pb(enCours, 'avertissement ' + a.map(String).join(' ').
 // ---------- Contrôles statiques ----------
 const ids = new Set();
 const textes = new Map();
-const cles = new Set('enq enqClore enqEcho queue ecolePolice affectation renom gouv perdreSponsors bonheur sante intel apparence forme art crime charisme reputation karma notoriete money casier flag unflag job jobLvl perf logement rel addRel couple marier enfant rupture salMult pnj comp graine finFil amiFil coupleFil repPro repPublic memoire sale use chezParents etudes diplome log recherche motif arrest cure diagnostic licenciement changeEmployeur voie energie lieu'.split(' '));
+const cles = new Set('confChef evaluation promoPolice specialite recadrage enq enqClore enqEcho queue ecolePolice affectation renom gouv perdreSponsors bonheur sante intel apparence forme art crime charisme reputation karma notoriete money casier flag unflag job jobLvl perf logement rel addRel couple marier enfant rupture salMult pnj comp graine finFil amiFil coupleFil repPro repPublic memoire sale use chezParents etudes diplome log recherche motif arrest cure diagnostic licenciement changeEmployeur voie energie lieu'.split(' '));
 const anciens = new Set(EVENTS.filter((e) => !SCENARIOS.includes(e)).map((e) => e.id));
 const verifFx = (id, fx) => {
   if (!fx || typeof fx === 'function') return;

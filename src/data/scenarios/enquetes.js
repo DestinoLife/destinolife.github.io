@@ -130,7 +130,7 @@ export const ENQUETES = [
     { t: 'Demander à reprendre le dossier', fx: (s) => { confianceChef(s, 4); return { perf: 4, renom: 1 }; }, r: 'Cette fois, le dossier est épais. Tout tient.' },
     { t: 'Laisser un collègue s’en charger', fx: { bonheur: -2 }, r: eq('{rival} récupère le dossier, et les félicitations avec.') },
   ]),
-  sceneEcho('enq_echo_erreur', (s, { A }) => `La personne mise en cause à tort dans « ${A.titre} » a porté plainte. L’inspection te convoque pour une audition.`, [
+  sceneEcho('enq_echo_erreur', (s, { A }) => `La personne mise en cause à tort dans « ${A.titre} » a porté plainte. L’inspection te convoque pour une audition.${(equipier(s, 'chefbrigade')?.conf ?? 50) >= 65 ? ' {chef} vient témoigner pour toi : « Une erreur, pas une faute. »' : ''}`, [
     { t: 'Dire exactement ce qui s’est passé', fx: (s) => { confianceChef(s, 3); return { karma: 3, perf: -3 }; }, r: 'Tu racontes tout, tes erreurs comprises. Trois heures d’audition, puis un simple rappel à l’ordre.' },
     { t: 'Minimiser ton rôle', out: [
       { p: 0.5, fx: {}, r: 'Tu t’en tiens à la version officielle. Ça passe, cette fois.' },

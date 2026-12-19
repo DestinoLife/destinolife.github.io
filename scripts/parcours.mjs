@@ -297,8 +297,133 @@ function parcoursEnquetes() {
   verifie(hors === 0, 'aucune scène d’enquête pour un caissier');
 }
 
+// ---------- Hiérarchie (§ 20.6 « Être reconnu », « Progression ») ----------
+const { SPECIALITES } = await import('../src/data/specialites.js');
+const sansAffaire = (s) => { s.carriere.enq ??= { faites: [], resolue: 0, libre: 0, erreur: 0, nullite: 0, classee: 0 }; s.carriere.enq.faites = Object.keys(AFFAIRES); };
+const chefDe = (s) => s.relations.find((r) => r.vivant && r.lien === 'collegue' && r.role === 'chefbrigade');
+/** Une année : répond aux scènes, renvoie les scènes vues et les choix proposés à l'entretien. */
+function annee(s, voulu = {}) {
+  ageUp(s);
+  const vues = [], offerts = {};
+  for (let g = 0; busy(s) && g < 40; g++) {
+    if (s.result) { continueResult(s); continue; }
+    if (!s.current) break;
+    const id = s.current.id;
+    vues.push(id);
+    const ch = choicesView(s).filter((x) => x.ok);
+    offerts[id] = ch.map((x) => x.t);
+    const v = voulu[id];
+    // Hors police, le test décline (une porte « buzz » ou un casting changerait le métier)
+    const decline = !/^(pol_|enq_)/.test(id) && ch.find((x) => /^(Refuser|Ignorer|Laisser|Non|Passer|Décliner|Rester)/i.test(x.t));
+    const pris = (v && ch.find((x) => x.t.includes(v))) || decline || ch.find((x) => !/Démissionner|Tout plaquer|quitter|mutation|Rejoindre|Accepter le grade/i.test(x.t)) || ch[0];
+    choose(s, pris.i);
+  }
+  return { vues, offerts };
+}
+
+function parcoursHierarchie() {
+  console.log('\n# Hiérarchie : le chef évalue, propose, recadre (§ 20.6)');
+  // 1. Jamais de promotion automatique : six ans, bonne performance, mais aucune affaire résolue
+  let s = policier(701);
+  sansAffaire(s);
+  let evals = 0, grade = false;
+  for (let an = 0; an < 6; an++) {
+    s.carriere.perf = 70;
+    const { vues, offerts } = annee(s);
+    if (vues.includes('pol_eval')) evals++;
+    if ((offerts.pol_eval || []).some((t) => t.includes('Accepter le grade'))) grade = true;
+  }
+  verifie(s.carriere.niveau === 0 && !grade, `six ans sans affaire résolue : toujours ${jobTitle(s)}, aucun grade proposé`);
+  verifie(evals >= 5, `un entretien chaque année (${evals} en six ans)`);
+  verifie(chefDe(s)?.trait, `le chef a un caractère (${chefDe(s)?.trait})`);
+
+  // 2. Conditions réunies : le chef propose le grade, le joueur l'accepte
+  s = policier(702);
+  sansAffaire(s);
+  Object.assign(s.carriere, { annees: 3, perf: 66 });
+  s.carriere.enq.resolue = 1;
+  chefDe(s).conf = 62;
+  let r = annee(s, { pol_eval: 'Accepter le grade' });
+  verifie(r.vues.includes('pol_eval') && s.carriere.niveau === 1, `trois ans, une affaire, la confiance du chef : ${jobTitle(s)}`);
+  verifie(chefDe(s).souv?.some((x) => x.t.includes('sur sa proposition')), 'le chef se souvient de l’avoir proposé');
+  verifie(s.log.slice(-15).some((l) => /Brigadi/.test(l.txt)), 'la promotion est racontée');
+
+  // 3. Formation : refusée sans la confiance du chef, accordée avec
+  s = policier(703); sansAffaire(s);
+  chefDe(s).conf = 40; s.carriere.manq = 0;
+  s.carriere.annees = 1;
+  annee(s, { pol_eval: 'formation', pol_recadrage: 'seconde chance' });
+  const refus = !s.carriere.form;
+  chefDe(s).conf = 60;
+  annee(s, { pol_eval: 'formation' });
+  verifie(refus && s.carriere.form === 1, 'formation refusée à 40 de confiance, accordée à 60');
+
+  // 4. Spécialités : conditions explicites, interlocuteur, affaires propres, dilemme
+  s = policier(704); sansAffaire(s);
+  Object.assign(s.carriere, { annees: 4, perf: 60 });
+  s.carriere.enq.resolue = 1;
+  s.stats.intel = 70; chefDe(s).conf = 62;
+  r = annee(s, { pol_eval: 'spécialiser', pol_specialite: 'Rester' });
+  const ouvertes = (r.offerts.pol_specialite || []).join(' | ');
+  verifie(!s.carriere.spe && !ouvertes.includes('financière') && !ouvertes.includes('judiciaire'), `brigade financière fermée sans formation, PJ fermée avec une seule affaire résolue (ouvertes : ${ouvertes || 'aucune'})`);
+  s.carriere.enq.resolue = 2;
+  r = annee(s, { pol_eval: 'spécialiser', pol_specialite: 'police judiciaire' });
+  const proposees = (r.offerts.pol_specialite || []).filter((t) => t.startsWith('Rejoindre'));
+  verifie(s.carriere.spe === 'pj', `police judiciaire rejointe (proposées : ${proposees.join(', ')})`);
+  verifie(!proposees.some((t) => t.includes('mineurs')), 'brigade des mineurs fermée sans affaire sensible bien menée');
+  verifie(s.relations.some((x) => x.vivant && x.role === 'magistrat'), 'un juge d’instruction entre dans ta vie');
+  s.carriere.enq.faites = Object.keys(AFFAIRES).filter((id) => id !== 'bijouterie' && id !== 'lilas');
+  let vuesPJ = [];
+  for (let an = 0; an < 4 && !vuesPJ.includes('pol_dil_pj'); an++) vuesPJ = vuesPJ.concat(annee(s).vues);
+  verifie(vuesPJ.includes('pol_dil_pj'), 'le dilemme de la PJ arrive l’année suivante');
+  verifie(s.carriere.enq.faites.includes('bijouterie') && !s.carriere.enq.faites.includes('lilas'), 'en PJ : l’affaire de la bijouterie, pas celle de la police de proximité');
+  verifie(validerEtat(s) == null, 'sauvegarde valide avec une spécialité');
+
+  // 5. Mineurs : ouverte seulement après une affaire sensible bien menée
+  s = policier(705);
+  ouvrir(s, 'samedi', 0);
+  jouer(s, { prendre: 'Prendre l’affaire', voir: ['urgences', 'Rentrer'], lire: 'bleus', piste: 'mari', coord: 'directement', decider: 'interpellation', fin: 'Rentrer' });
+  chefDe(s).conf = 60;
+  verifie(s.carriere.enq.sensible === 1 && s.carriere.enq.resolue === 1, 'les cris du samedi bien menés : affaire sensible comptée');
+  sansAffaire(s); s.carriere.annees = 1;
+  r = annee(s, { pol_eval: 'spécialiser', pol_specialite: 'mineurs' });
+  verifie(s.carriere.spe === 'mineurs' && s.relations.some((x) => x.vivant && x.role === 'educ'), 'brigade des mineurs, avec un éducateur ou une éducatrice');
+
+  // 6. Manquements : le chef recadre ; la mutation change toute l'équipe
+  s = policier(706); sansAffaire(s);
+  Object.assign(s.carriere, { annees: 2, manq: 3, spe: 'proximite', speAn: s.age, dil: 1 });
+  const ancien = chefDe(s);
+  r = annee(s, { pol_recadrage: 'mutation' });
+  verifie(r.vues.includes('pol_recadrage') && !r.vues.includes('pol_eval'), 'trois manquements : recadrage au lieu de l’entretien');
+  const nouveau = chefDe(s);
+  verifie(nouveau && nouveau !== ancien && ancien.lien === 'excollegue' && nouveau.trait, `mutation : nouveau chef (${nouveau?.prenom}, ${nouveau?.trait}), l’ancien devient un ancien collègue`);
+  verifie(s.carriere.poste === 'loin' && !s.carriere.spe && !s.carriere.manq, 'nouveau poste, spécialité perdue, manquements effacés');
+
+  // 7. Critique injuste : le chef te défend seulement s'il te fait confiance
+  s = policier(707); chefDe(s).conf = 70;
+  s.queue = ['pol_plainte']; presentNext(s);
+  const defendu = s.current.txt.includes('Tu as fait ton travail');
+  chefDe(s).conf = 40; Object.assign(s, { current: null }); s.queue = ['pol_plainte']; presentNext(s);
+  verifie(defendu && s.current.txt.includes('Débrouille-toi'), 'vidéo coupée : défendu à 70 de confiance, lâché à 40');
+
+  // 8. Le chef témoigne pour toi après une erreur, s'il te fait confiance
+  s = policier(708); chefDe(s).conf = 80;
+  s.carriere.echo = { id: 'tilleuls', v: 0, res: 'erreur', sus: 'morel', an: s.age - 1 };
+  s.queue = ['enq_echo_erreur']; presentNext(s);
+  verifie(s.current?.txt.includes('Une erreur, pas une faute'), 'convocation de l’inspection : le chef vient témoigner');
+
+  // 9. Ancienne sauvegarde : policier en poste sans équipe
+  s = vieAdulte(709, 32); setCareer(s, 'police'); s.carriere.annees = 4;
+  sansAffaire(s);
+  r = annee(s);
+  verifie(s.carriere.poste === 'quartier' && chefDe(s)?.trait && ['binome', 'mentor', 'rival'].every((x) => s.relations.some((p) => p.vivant && p.role === x)), 'ancienne sauvegarde : commissariat, chef, binôme, ancien et rival');
+  verifie(r.vues.includes('pol_eval') && validerEtat(s) == null, 'premier entretien, sauvegarde valide');
+  verifie(Object.keys(SPECIALITES).length === 4, 'quatre spécialités');
+}
+
 const qui = process.argv[2] || 'tout';
 if (['police', 'tout'].includes(qui)) { parcoursPolice(); parcoursParent(); ancienneSauvegarde(); }
 if (['enquetes', 'tout'].includes(qui)) parcoursEnquetes();
+if (['hierarchie', 'tout'].includes(qui)) parcoursHierarchie();
 console.log(`\n${etapes - fautes}/${etapes} vérifications réussies`);
 if (fautes) process.exit(1);

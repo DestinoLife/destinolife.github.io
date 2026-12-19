@@ -168,4 +168,132 @@ export const AFFAIRES = {
       },
     ],
   },
+  // ---------- Affaires des spécialités (src/data/specialites.js) ----------
+  lilas: {
+    titre: 'Les scooters des Lilas', type: 'Vols en série', spe: 'proximite',
+    signal: 'Onze scooters volés en deux mois dans le quartier des Lilas. Les habitants parlent de rodéos la nuit, et de « ceux d’en face ».',
+    brief: '« Tu connais le quartier mieux que personne. Trouve d’où ça vient avant que ça tourne mal. »',
+    sources: { commercants: 'Faire le tour des commerçants', educ: 'Voir l’éducateur de rue', parking: 'Interroger le gardien du parking', square: 'Discuter avec les mères au square' },
+    pistes: { garage: 'Le garagiste de la rue des Lilas', bande: 'Une bande venue d’une autre cité', gamins: 'Les gamins du quartier qui font les rodéos' },
+    versions: [
+      {
+        vrai: 'garage',
+        dit: {
+          commercants: '« Les gamins font du bruit, mais ils n’ont pas de quoi revendre onze scooters. Ça part quelque part. »',
+          educ: '« Les rodéos ? Toujours les trois mêmes scooters, ceux des grands frères. Pas des volés. »',
+          parking: 'Le gardien a noté une camionnette de dépannage, garée à 3 h du matin, deux nuits de vols sur trois.',
+          square: '« Le garagiste vend des pièces de scooter à moitié prix depuis cet été. Tout le monde en achète. »',
+        },
+        lectures: [['Une dépanneuse dans le parking les nuits de vols', ['parking'], 1], ['Des pièces à moitié prix chez le garagiste', ['square', 'commercants'], 1], ['Les rodéos des gamins, toutes les nuits', ['educ'], 0]],
+        verite: 'le garagiste démontait les scooters volés et revendait les pièces. Les rodéos n’avaient rien à voir.',
+      },
+      {
+        vrai: 'bande',
+        dit: {
+          commercants: '« Ils arrivent à quatre, casques intégraux, et ils repartent vers le périphérique. Pas des têtes d’ici. »',
+          educ: '« Les petits d’ici ont peur. Quelqu’un est venu leur dire de se taire. »',
+          parking: 'Sur le registre du gardien, deux voitures immatriculées dans le département voisin, les nuits des vols.',
+          square: '« Le garagiste vend des pièces de scooter à moitié prix depuis cet été. Tout le monde en achète. »',
+        },
+        lectures: [['Des voitures d’ailleurs, les nuits des vols', ['parking'], 1], ['Des visages inconnus, qui repartent vers le périphérique', ['commercants', 'educ'], 1], ['Les pièces bon marché du garagiste', ['square'], 0]],
+        verite: 'une bande d’une cité voisine volait sur commande et intimidait les gamins pour qu’ils se taisent.',
+      },
+    ],
+  },
+
+  bijouterie: {
+    titre: 'Le braquage de la bijouterie Arnal', type: 'Vol à main armée', spe: 'pj',
+    signal: 'Bijouterie Arnal, 9 h 40 : deux hommes cagoulés, une arme, quatre minutes. Butin estimé à 180 000 €. Personne n’est blessé.',
+    brief: '« C’est une affaire de PJ, une vraie. Le juge suit ça de près. Ne te trompe pas de cible. »',
+    sources: { employee: 'Réentendre la vendeuse', patron: 'Interroger M. Arnal', assurance: 'Demander le contrat d’assurance', associe: 'Retrouver l’ancien associé' },
+    pistes: { vendeuse: 'La vendeuse, complice de l’intérieur', arnal: 'M. Arnal lui-même, pour l’assurance', associe: 'L’ancien associé, évincé l’an dernier' },
+    versions: [
+      {
+        vrai: 'vendeuse',
+        dit: {
+          employee: '« Ils savaient où était le coffre. Moi ? J’étais à la réserve. » L’alarme a été coupée avec le code du personnel.',
+          patron: '« Ma vendeuse est arrivée en retard ce matin-là. Pour la première fois en six ans. »',
+          assurance: 'Le contrat d’assurance est ancien, sans rien de suspect. M. Arnal perd de l’argent dans l’affaire.',
+          associe: '« Arnal ? Un voleur, mais pas comme ça. Et moi, j’étais à Lyon. » Son alibi tient.',
+        },
+        lectures: [['L’alarme coupée avec le code du personnel', ['employee'], 1], ['Un retard, pour la première fois en six ans', ['patron'], 1], ['Un associé évincé qui en veut à Arnal', ['associe'], 0]],
+        verite: 'la vendeuse avait donné le code et l’heure à son compagnon, endetté. Les bijoux sont retrouvés dans un box à Montreuil.',
+      },
+      {
+        vrai: 'arnal',
+        dit: {
+          employee: '« M. Arnal a vidé la vitrine du fond la veille, pour un inventaire. Il ne le fait jamais. »',
+          patron: '« Une catastrophe. » Il le répète trois fois, et cite le montant au centime près.',
+          assurance: 'La garantie a été augmentée de 60 % trois semaines avant le braquage, à la demande de M. Arnal.',
+          associe: '« Arnal ? Il est criblé de dettes depuis deux ans. Je suis parti pour ça. »',
+        },
+        lectures: [['Une assurance augmentée trois semaines avant', ['assurance'], 1], ['Une vitrine vidée la veille et des dettes', ['employee', 'associe'], 1], ['La vendeuse était à la réserve', ['employee'], 0]],
+        verite: 'M. Arnal avait organisé son propre braquage avec deux connaissances. Les bijoux n’avaient jamais quitté son coffre personnel.',
+      },
+    ],
+  },
+
+  club: {
+    titre: 'Les comptes du club de foot', type: 'Détournement', spe: 'financiere',
+    signal: 'Le club de foot municipal est au bord de la faillite. Il manque 240 000 € de subventions, et personne ne sait où ils sont passés.',
+    brief: '« Des factures, des virements, des gens respectés. Tu vas te faire des ennemis. Fais-le bien. »',
+    sources: { tresorier: 'Interroger le trésorier', president: 'Rencontrer le président du club', factures: 'Éplucher les factures', banque: 'Suivre les virements' },
+    pistes: { tresorier: 'Le trésorier', president: 'Le président et un prestataire ami', entraineur: 'L’entraîneur, payé en liquide' },
+    versions: [
+      {
+        vrai: 'tresorier',
+        dit: {
+          tresorier: '« Je fais ça bénévolement depuis vingt ans. » Il a racheté la maison de sa mère l’an dernier, comptant.',
+          president: '« Je signe ce qu’on me présente. Le trésorier, c’est un ami d’enfance. »',
+          factures: 'Les factures sont propres. Mais trente-deux chèques de remboursement de frais, tous signés par le trésorier.',
+          banque: 'Les remboursements de frais finissent sur un compte au nom de la mère du trésorier.',
+        },
+        lectures: [['Des remboursements de frais vers le compte de sa mère', ['banque'], 1], ['Trente-deux chèques signés par une seule personne', ['factures'], 1], ['L’entraîneur est payé en liquide', ['president'], 0]],
+        verite: 'le trésorier se remboursait des frais fictifs depuis huit ans. Le club est sauvé par la mairie ; lui, mis en examen.',
+      },
+      {
+        vrai: 'president',
+        dit: {
+          tresorier: '« Le président m’a dit de payer sans poser de questions. Je les ai gardées, les questions. » Il te tend un carnet.',
+          president: '« Tout est en règle. » Son beau-frère dirige l’entreprise qui a refait les vestiaires.',
+          factures: 'Les vestiaires ont été payés trois fois : trois factures, trois montants, un seul chantier.',
+          banque: 'Les virements partent vers l’entreprise de travaux, puis reviennent en partie sur un compte à l’étranger.',
+        },
+        lectures: [['Un seul chantier payé trois fois', ['factures'], 1], ['L’entreprise du beau-frère, et l’argent qui revient', ['president', 'banque'], 1], ['Le trésorier paie sans poser de questions', ['tresorier'], 0]],
+        verite: 'le président faisait surfacturer les travaux par l’entreprise de son beau-frère. Le trésorier, lui, avait tout noté.',
+      },
+    ],
+  },
+
+  compte: {
+    titre: 'Le compte anonyme', type: 'Harcèlement', spe: 'mineurs', sansAveux: 1,
+    signal: 'Lina, 13 ans, ne va plus au collège. Un compte anonyme publie des photos d’elle retouchées, et ses messages privés.',
+    brief: '« Une gamine qui ne sort plus de sa chambre. Ça peut finir très mal. Trouve qui est derrière ce compte. »',
+    sources: { lina: 'Parler avec Lina, chez elle', amie: 'Voir son ancienne meilleure amie', cpe: 'Rencontrer la CPE du collège', plateforme: 'Demander les données à la plateforme' },
+    pistes: { classe: 'Un groupe de sa classe', amie: 'Son ancienne meilleure amie', adulte: 'Un adulte inconnu' },
+    versions: [
+      {
+        vrai: 'amie',
+        dit: {
+          lina: '« Les messages privés, je ne les ai envoyés qu’à une personne. Avant qu’on se fâche. »',
+          amie: 'Chloé, l’ancienne meilleure amie : « Moi ? Je ne lui parle plus. » Elle connaît pourtant le nom du compte avant toi.',
+          cpe: '« Toute la classe a vu les photos. Certains en rient, oui. Mais rire, ce n’est pas publier. »',
+          plateforme: 'Le compte a été créé depuis le wifi d’un immeuble de la rue Pasteur. Chloé habite rue Pasteur.',
+        },
+        lectures: [['Des messages envoyés à une seule personne', ['lina'], 1], ['Un compte créé depuis la rue de Chloé', ['plateforme'], 1], ['Toute la classe en rit', ['cpe'], 0]],
+        verite: 'Chloé avait créé le compte après leur dispute. Une mesure éducative, une médiation ; Lina retourne au collège en septembre.',
+      },
+      {
+        vrai: 'classe',
+        dit: {
+          lina: '« Ça a commencé après le voyage scolaire. Je ne sais pas pourquoi. »',
+          amie: 'Chloé : « Je ne lui parle plus, mais je n’ai rien fait. » Elle te montre les messages de soutien qu’elle lui a envoyés.',
+          cpe: '« Trois garçons de sa classe ont été punis pendant le voyage, sur plainte de Lina. Depuis, ils ricanent. »',
+          plateforme: 'Le compte est alimenté depuis trois téléphones différents, toujours aux heures de cours.',
+        },
+        lectures: [['Trois garçons punis après une plainte de Lina', ['cpe'], 1], ['Trois téléphones, aux heures de cours', ['plateforme'], 1], ['Chloé et Lina se sont fâchées', ['amie'], 0]],
+        verite: 'trois garçons de sa classe se vengeaient d’avoir été punis. Conseil de discipline, mesures éducatives ; le compte disparaît.',
+      },
+    ],
+  },
 };

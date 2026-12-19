@@ -178,6 +178,9 @@ export const ROLES = {
   // Police à accès progressif (plan rejouabilité, § 20.8) : l'équipe qui revient d'une scène à l'autre
   formateur: ['formateur', 'formatrice'], camarade: ['camarade de promo', 'camarade de promo'], chefbrigade: ['chef de brigade', 'cheffe de brigade'],
   binome: ['binôme', 'binôme'], mentor: ['collègue expérimenté', 'collègue expérimentée'],
+  // Interlocuteurs des spécialités de police (src/data/specialites.js)
+  mediateur: ['médiateur du quartier', 'médiatrice du quartier'], magistrat: ['juge d’instruction', 'juge d’instruction'],
+  analyste: ['analyste financier', 'analyste financière'], educ: ['éducateur', 'éducatrice'],
   president: ['président de club', 'présidente de club'], fondateur: ['fondateur', 'fondatrice'], protege: ['protégé', 'protégée'], muse: ['acteur fétiche', 'actrice fétiche'],
 };
 // Par carrière : [rôle, écart d'âge [min, max], affection de départ, supérieur, même genre que toi (sport)]

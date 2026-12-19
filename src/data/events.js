@@ -630,7 +630,7 @@ export const EVENTS = [
     { t: 'Refuser', fx: { perf: -5 }, r: 'Un autre ira à ta place.' },
   ] },
   { id: 'infiltration_j3', chain: 1, major: 4, cat: 'Infiltration · Jour 3', txt: 'Jour 3. Le chef du réseau te soupçonne. Il pose une arme sur la table : « Prouve-moi que t’es pas un keuf. »', ch: [
-    { t: 'Bluffer', out: [{ p: (s) => 0.4 + st(s, 'charisme') / 200 + (tr(s, 'calme') ? 0.1 : 0), fx: { perf: 25, jobLvl: 1, notoriete: 5 }, r: 'Il te croit. Le lendemain, coup de filet géant. Promotion !', days: 1 }, { p: 1, fx: { sante: -40 }, r: 'Couverture grillée. Les renforts arrivent juste à temps.', days: 1 }] },
+    { t: 'Bluffer', out: [{ p: (s) => 0.4 + st(s, 'charisme') / 200 + (tr(s, 'calme') ? 0.1 : 0), fx: (s) => (s.carriere?.poste ? { perf: 25, notoriete: 5, renom: 3, confChef: 15 } : { perf: 25, jobLvl: 1, notoriete: 5 }), r: (s) => (s.carriere?.poste ? 'Il te croit. Le lendemain, coup de filet géant. Ton chef te serre la main : « On reparlera de ton grade. »' : 'Il te croit. Le lendemain, coup de filet géant. Promotion !'), days: 1 }, { p: 1, fx: { sante: -40 }, r: 'Couverture grillée. Les renforts arrivent juste à temps.', days: 1 }] },
     { t: 'Déclencher l’intervention maintenant', fx: { perf: 10 }, r: 'Arrestations partielles. Mission à moitié réussie.', days: 1 },
   ] },
 

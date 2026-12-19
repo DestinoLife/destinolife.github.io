@@ -6,6 +6,8 @@ import { titreMetier, primeRenom } from '../engine/core.js';
 import { renom } from '../engine/metiers.js';
 import { POSTES, GARDES, equipier } from '../engine/police.js';
 import { dossier, equipe } from '../engine/enquete.js';
+import { CARACTERES, conditionsGrade, conditionsSpecialite } from '../engine/hierarchie.js';
+import { SPECIALITES } from '../data/specialites.js';
 import { esc } from './html.js';
 
 // Police : l'affaire en cours (notes de terrain), le bilan des enquêtes et la confiance du chef
@@ -18,9 +20,15 @@ function policeHTML(S) {
     h += `<p class="mt-but"><span>Tes enquêtes</span>${[n(e.resolue, 'résolue', 'résolues'), e.classee && n(e.classee, 'classée', 'classées'), e.libre && n(e.libre, 'suspect relâché', 'suspects relâchés'), e.erreur + e.nullite && n(e.erreur + e.nullite, 'erreur', 'erreurs')].filter(Boolean).join(' · ')}</p>`;
   }
   if (chef) {
-    const c = chef.conf ?? 50;
-    h += `<p class="mt-but"><span>Ton chef de brigade</span>${esc(chef.prenom)} : ${c >= 70 ? 'te fait pleinement confiance' : c >= 50 ? 'te fait confiance' : c >= 35 ? 'attend de voir' : 'ne te fait plus confiance'}</p>`;
+    const c = chef.conf ?? 50, T = CARACTERES[chef.trait];
+    h += `<p class="mt-but"><span>Ton chef de brigade</span>${esc(chef.prenom)}${T ? `, ${esc(chef.genre === 'f' ? T.fem : T.nom)}` : ''} : ${c >= 70 ? 'te fait pleinement confiance' : c >= 50 ? 'te fait confiance' : c >= 35 ? 'attend de voir' : 'ne te fait plus confiance'}</p>`;
   }
+  // Conditions visibles (§ 20.6) : rien n'est automatique, mais tout est explicite
+  const liste = (cs) => cs.map((x) => `<small class="mt-note ${x.ok ? 'ok' : ''}">${x.ok ? '✓' : '·'} ${esc(x.t)}${x.besoin != null && !x.ok ? ` (${x.val}/${x.besoin})` : ''}</small>`).join('');
+  if (k.spe) h += `<p class="mt-but"><span>Spécialité</span>${esc(SPECIALITES[k.spe].nom)}</p>`;
+  const g = conditionsGrade(S);
+  if (g) h += `<p class="mt-but"><span>Grade suivant, proposé par ton chef à l’entretien</span>${esc(g.grade)}${liste(g.conds)}</p>`;
+  if (!k.spe) h += `<p class="mt-but"><span>Spécialités</span>${Object.entries(SPECIALITES).map(([id, sp]) => `<small class="mt-note"><b>${esc(sp.nom)}</b></small>${liste(conditionsSpecialite(S, id))}`).join('')}</p>`;
   return h;
 }
 

@@ -1,5 +1,6 @@
 // Sauvegarde locale (localStorage), signée par Hitman. Une base de données pourra remplacer ce module plus tard.
 import { AFFAIRES } from '../data/affaires.js';
+import { SPECIALITES } from '../data/specialites.js';
 import { pouvoirValide } from './pouvoir.js';
 import { defiValide } from './defis.js';
 import { sign, stringify, parse, comptaOk } from './hitman.js';
@@ -139,6 +140,10 @@ export function validerEtat(s) {
   if (af != null && (!own(AFFAIRES, af.id) || ![0, 1].includes(af.v) || !Array.isArray(af.vus) || af.vus.some((k) => !own(AFFAIRES[af.id].sources, k)) || !num(af.visites, 0, 4))) return 'affaire';
   if (s.carriere?.enq != null && (!Array.isArray(s.carriere.enq.faites) || s.carriere.enq.faites.some((id) => !own(AFFAIRES, id)) || ['resolue', 'libre', 'erreur', 'nullite', 'classee'].some((k) => !num(s.carriere.enq[k], 0, 99)))) return 'enquêtes';
   if (s.carriere?.echo != null && (!own(AFFAIRES, s.carriere.echo.id) || !['resolue', 'libre', 'erreur', 'nullite', 'classee'].includes(s.carriere.echo.res))) return 'enquête';
+  // Hiérarchie : spécialité connue, formation 0/1, manquements bornés
+  if (s.carriere?.spe != null && !own(SPECIALITES, s.carriere.spe)) return 'spécialité';
+  if (s.carriere?.form != null && ![0, 1].includes(s.carriere.form)) return 'formation';
+  if (s.carriere?.manq != null && !num(s.carriere.manq, 0, 30)) return 'manquements';
   if (s.carriere?.garde != null && !['conjoint', 'grandsparents', 'nounou'].includes(s.carriere.garde)) return 'garde';
   // v0.14 : réputations bornées, contrat, agent et sponsors cohérents
   if (s.rep) {
