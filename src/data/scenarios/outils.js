@@ -8,6 +8,7 @@
 // Un choix qui coûte de l'argent affiche son prix et se grise si le joueur ne peut pas payer.
 import { pick, euros } from '../../engine/rng.js';
 import { CAREERS } from '../careers.js';
+import { CARRIERES_RECONVERSION } from '../fame.js';
 import { exposerFil, filDe } from '../../engine/stories.js';
 import { lienNomBas } from '../../engine/npc.js';
 
@@ -25,9 +26,11 @@ export const parent = (a = 0, b = 130) => (s) => vivants(s, 'mere', 'pere').filt
 export const fratrie = (s) => vivants(s, 'fratrie').filter((r) => r.age >= 18);
 export const ami = (s) => vivants(s, 'ami').filter((r) => Math.abs(r.age - s.age) <= 15);
 export const ex = (s) => vivants(s, 'ex');
-export const job = (...ids) => (s) => ids.includes(s.carriere?.id);
+export const job = (...ids) => (s) => ids.includes(s.carriere?.id) && !s.carriere.ecole; // à l'école de police, pas encore en service
 export const catJob = (s) => (s.carriere ? CAREERS[s.carriere.id].cat : null);
-export const salarie = (s) => ['classique', 'police', 'militaire'].includes(catJob(s)) && s.carriere.voie !== 'freelance';
+export const salarie = (s) => ['classique', 'police', 'militaire'].includes(catJob(s)) && s.carriere.voie !== 'freelance' && !s.carriere.ecole;
+// Vraie entreprise (fête de fin d'année, entretien annuel, produit falsifié) : ni police, ni armée, ni métiers de reconversion
+export const entreprise = (s) => salarie(s) && catJob(s) === 'classique' && !CARRIERES_RECONVERSION[s.carriere.id];
 export const bureau = (s) => ['commercial', 'comptable', 'developpeur', 'directeur_artistique', 'avocat'].includes(s.carriere?.id);
 export const sansJob = (s) => !s.carriere && !s.pension && !s.etudes.cursus;
 export const retraite = (s) => s.age >= 60 && !s.carriere;

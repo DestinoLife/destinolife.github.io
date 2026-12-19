@@ -26,7 +26,7 @@ const L = {
   hopital: 'accident_route san_urgences tra_accident_collegue kid_chute fam_chute sen_chute_escalier',
   chambre_hopital: 'bebe maladie symptome burnout cpl_fausse_couche cpl_pma jeu_don_gametes ami_malade san_boule san_depistage san_prostate san_don_sang san_greffe_rein san_sourd sen_fin_de_vie sen_petit_naissance rec_don_organe rec_don_organe_b nuit_garde met_garde_dernier met_medecin_desert ordonnances met_soin_manque arg_lunettes arg_dentiste kid_prenom_bebe fam_ehpad sen_residence sen_ami_ehpad fam_confiance blessure grand_mere jeu_service_civique rec_marcheur_b',
   cimetiere: 'enf_mort_papi deuil_petit deuil_parent deuil_conjoint deuil_enfant deuil_fratrie deuil_ami deuil_grandparent deuil fam_inconnue_obseques rec_promesse_b',
-  commissariat: 'met_police_annonce police_infiltration rec_temoin arg_permis_points regularisation',
+  commissariat: 'police_concours police_affectation police_ecole met_police_annonce police_infiltration rec_temoin arg_permis_points regularisation',
   manif: 'soc_manif kid_manif greve biz_greve tra_syndicat',
   meeting: 'presidentielle',
   bureau_maire: '',
@@ -36,7 +36,7 @@ const L = {
   palais: 'gala expo paparazzi',
   plage: 'kid_perdu_plage fam_derniere_mer yacht rec_bouteille rec_bouteille_b vacances_enfants',
   cite: 'guetteur proposition_braquage vengeance monter_en_grade reprendre_point sortir_milieu deal_entourage grossiste_propose fournisseur_trahit rivaux guerre_gangs enquete_ofast arrivage mineur_arrete reseau_promo indic_equipe descente_reseau livraison_soir met_crime_mere jeu_retour_quartier controle descente infiltration_j3 petit_vole freestyle betise_jeunesse ami_flic_previent',
-  rue: 'scooter telephone_vole_ado portefeuille soc_enfant_seul soc_vol_bicyclette soc_langue_refugie soc_double soc_accident_fuite accident_voiture accident_vehicule panne radar soc_panne_autoroute soc_dispute_parking fam_conduite kid_permis kid_emprunt_voiture soc_covoit met_livreur_pluie rec_musicien rec_musicien_b escroc_offre colis_louche braquage_fuite braquage_propose sortie_prison log_squat expulsion mis_dehors jeu_soiree_sam indic police_intervention police_bavure police_pot_de_vin corruption_flic fresque vitre_cassee enf_chien_mechant arg_don_association fam_perdu_voiture sdf_manche sdf_asso sdf_maraude sdf_musique sdf_ancien_ami casting log_demenagement_amis tra_badge_oublie sen_dessin_tatouage cavale_vie',
+  rue: 'porte_police scooter telephone_vole_ado portefeuille soc_enfant_seul soc_vol_bicyclette soc_langue_refugie soc_double soc_accident_fuite accident_voiture accident_vehicule panne radar soc_panne_autoroute soc_dispute_parking fam_conduite kid_permis kid_emprunt_voiture soc_covoit met_livreur_pluie rec_musicien rec_musicien_b escroc_offre colis_louche braquage_fuite braquage_propose sortie_prison log_squat expulsion mis_dehors jeu_soiree_sam indic police_intervention police_bavure police_pot_de_vin corruption_flic fresque vitre_cassee enf_chien_mechant arg_don_association fam_perdu_voiture sdf_manche sdf_asso sdf_maraude sdf_musique sdf_ancien_ami casting log_demenagement_amis tra_badge_oublie sen_dessin_tatouage cavale_vie',
   chantier: 'chantier_accident met_chantier_chaleur sdf_boulot',
   bureau: 'cpl_therapie cpl_collegue cho_conseiller cho_entretien_absurde tra_entretien discrimination rec_cv',
 };

@@ -1,5 +1,5 @@
 // Vie au travail : bureau, chantier, caisse, hôpital, école… et les périodes sans emploi.
-import { E, c, x, S, annee, job, catJob, salarie, bureau, sansJob, enf, st } from './outils.js';
+import { E, c, x, S, annee, job, catJob, salarie, bureau, sansJob, enf, st, entreprise } from './outils.js';
 
 const ancien = (n) => (s) => salarie(s) && (s.carriere.annees ?? 0) >= n;
 const soin = job('aide_soignant', 'infirmier', 'medecin');
@@ -10,7 +10,7 @@ export const TRAVAIL = [
     x('Demander une augmentation', S('charisme', 0.2), [{ salMult: 0.04, bonheur: 6, comp: { negociation: 20 } }, '+4 %. Elle a noté « fait preuve d’audace ».'], [{ bonheur: -3, comp: { negociation: 10 } }, '« Le contexte est compliqué. » Le contexte l’est depuis 2008.']),
     c('Demander une formation', { comp: { management: 25 }, perf: 4 }, 'Trois jours dans un hôtel avec moquette. Tu apprends vraiment quelque chose.'),
     c('Dire que tout va bien', { perf: 2 }, 'Douze minutes, tout compris.'),
-  ], { si: salarie, multi: 1, w: 0.8 }),
+  ], { si: entreprise, multi: 1, w: 0.8 }),
   E('tra_salaires', 'Travail', [22, 63], 'Un tableau traîne dans l’imprimante : tous les salaires du service. Ton collègue, même poste, gagne 340 € de plus.', [
     x('Aller voir la direction avec des arguments', S('charisme', 0.3), [{ salMult: 0.06, bonheur: 6 }, 'Rattrapage en deux mois. « Une erreur historique. »'], [{ perf: -5, bonheur: -6 }, '« Comment avez-vous eu ce document ? » Mauvaise question, mauvaise réunion.']),
     c('Le montrer à toute l’équipe', { reputation: 6, perf: -8, karma: 2 }, 'Le lendemain, la machine à café ressemble à une assemblée générale.'),
@@ -66,7 +66,7 @@ export const TRAVAIL = [
     c('Monter avec lui', { charisme: 3, bonheur: 6, reputation: 3 }, 'Duo mémorable. Tes notes de frais passent désormais toutes seules.'),
     c('Filmer', { karma: -2, bonheur: 4 }, 'La vidéo « a fuité ». Personne ne sait comment.'),
     c('Rentrer tôt', { sante: 2 }, 'Le lundi, tout le monde t’envie ta dignité.'),
-  ], { si: salarie }),
+  ], { si: entreprise }),
   E('tra_reconversion', 'Carrière', [30, 54], 'À la boulangerie, tu regardes l’artisane pétrir. Tu penses à ton tableau de suivi trimestriel. Quelque chose craque.', [
     x('Passer un CAP le soir', 0.7, [{ bonheur: 12, comp: { manuel: 60 } }, 'Un an à 4 heures du matin. Ton premier pain est dense comme un pavé. Tu l’aimes.'], [{ bonheur: 2, sante: -4, comp: { manuel: 30 } }, 'Le corps dit non. Mais tes brioches du dimanche sont célèbres.'], { cout: 900 }),
     c('Tout plaquer lundi', { job: null, bonheur: 10, money: -1500 }, 'Tu n’as plus de salaire, et tu chantes sous la douche.', { h: 'Tu perds ton emploi' }),

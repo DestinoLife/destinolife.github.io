@@ -75,7 +75,7 @@ function competences(s) {
   const k = s.carriere;
   if (k && (!Number.isFinite(k.mult) || k.mult < 0.5 || k.mult > 1.8)) warns.push(`Multiplicateur de salaire hors bornes : ${k.mult}`);
   const col = s.relations.filter((r) => r.lien === 'collegue' && !['preparateur', 'conseiller'].includes(r.role)); // recrutés hors du métier (crime et justice)
-  if (col.length > 2) warns.push(`Trop de collègues actuels : ${col.length}`);
+  if (col.length > (k?.poste ? 4 : 2)) warns.push(`Trop de collègues actuels : ${col.length}`); // police affectée : chef, binôme, collègue expérimenté, rival
   if (col.some((r) => !r.role) && !k?.emp) warns.push('Collègues sans employeur'); // V1.8 : l'entourage d'une grande carrière (rôle) n'a pas d'employeur
   if (k?.voie) v12.voies[k.voie] = (v12.voies[k.voie] || 0) + 1;
   if (k && METIER_REQUIS[k.id]) v12.metiersRequis[k.id] = (v12.metiersRequis[k.id] || 0) + 1;

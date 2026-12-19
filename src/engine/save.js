@@ -130,6 +130,10 @@ export function validerEtat(s) {
   for (const [k, x] of Object.entries(s.renoms || {})) if (!own(CAREERS, k) || !num(x, 0, 100)) return 'renom';
   if (s.mem?.photos != null && (!Array.isArray(s.mem.photos) || s.mem.photos.length > 8 || s.mem.photos.some((p) => !p || !num(p.a, 0, 130) || typeof p.o !== 'string'))) return 'album';
   if (s.carriere?.mult != null && !num(s.carriere.mult, 0.5, 1.8)) return 'salaire';
+  // Police à accès progressif : école seulement pour la police, poste et garde connus
+  if (s.carriere?.ecole != null && (![0, 1].includes(s.carriere.ecole) || (s.carriere.ecole && s.carriere.id !== 'police'))) return 'école';
+  if (s.carriere?.poste != null && !['quartier', 'nuit', 'loin'].includes(s.carriere.poste)) return 'affectation';
+  if (s.carriere?.garde != null && !['conjoint', 'grandsparents', 'nounou'].includes(s.carriere.garde)) return 'garde';
   // v0.14 : réputations bornées, contrat, agent et sponsors cohérents
   if (s.rep) {
     if (!num(s.rep.public, 0, 100)) return 'réputation';

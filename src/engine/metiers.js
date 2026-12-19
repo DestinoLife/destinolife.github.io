@@ -49,7 +49,7 @@ export function entourage(s) {
 /** Chaque année dans le métier : l'ancienneté construit le nom, le métier apporte ses propres histoires. */
 export function metierTick(s) {
   const k = s.carriere;
-  if (!k || !METIERS[k.id] || s.justice.prison > 0) return;
+  if (!k || k.ecole || !METIERS[k.id] || s.justice.prison > 0) return;
   entourage(s);
   gagnerRenom(s, clamp((k.perf - 50) / 20, -1.5, 1.5) + Math.min(0.8, k.niveau * 0.2));
   const legende = CRIME(s) ? 'mt_legende_rue' : 'mt_legende';

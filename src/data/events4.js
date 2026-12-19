@@ -6,7 +6,7 @@ import { salary } from '../engine/core.js';
 import { cible } from '../engine/justice.js';
 
 const st = (s, k) => s.stats[k];
-const cat = (s) => (s.carriere ? CAREERS[s.carriere.id].cat : null);
+const cat = (s) => (s.carriere && !s.carriere.ecole ? CAREERS[s.carriere.id].cat : null); // élève de police : pas encore en poste
 const partner = (s) => s.relations.find((r) => r.vivant && (r.lien === 'partenaire' || r.lien === 'conjoint'));
 const amiDestin = (s, d) => s.relations.find((r) => r.vivant && r.destin === d && (r.conf ?? 50) >= 50);
 const who = (s) => s.relations.find((r) => r.vivant && r.prenom === s.mem.rdv);

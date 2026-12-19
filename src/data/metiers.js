@@ -175,6 +175,9 @@ export const ROLES = {
   // Chantier Crime et justice : les personnes que l'on peut balancer
   gerant: ['gérant du point', 'gérante du point'], tete: ['tête du réseau', 'tête du réseau'], complice: ['complice', 'complice'],
   preparateur: ['préparateur physique', 'préparatrice physique'], conseiller: ['conseiller fiscal', 'conseillère fiscale'],
+  // Police à accès progressif (plan rejouabilité, § 20.8) : l'équipe qui revient d'une scène à l'autre
+  formateur: ['formateur', 'formatrice'], camarade: ['camarade de promo', 'camarade de promo'], chefbrigade: ['chef de brigade', 'cheffe de brigade'],
+  binome: ['binôme', 'binôme'], mentor: ['collègue expérimenté', 'collègue expérimentée'],
   president: ['président de club', 'présidente de club'], fondateur: ['fondateur', 'fondatrice'], protege: ['protégé', 'protégée'], muse: ['acteur fétiche', 'actrice fétiche'],
 };
 // Par carrière : [rôle, écart d'âge [min, max], affection de départ, supérieur, même genre que toi (sport)]

@@ -124,7 +124,7 @@ export const ACTIVITIES = [
     cond: (s) => (!s.carriere ? 'Tu n’as pas de travail.' : CAREERS[s.carriere.id].cat === 'crime' ? 'Dans le milieu, ça se passe dans l’onglet Crime.' : true), lieu: (s) => CAREERS[s.carriere.id].scene,
     run: (s) => ({ fx: { perf: rnd(8, 14), bonheur: -2, sante: -1, ...(CAREERS[s.carriere.id].fame ? { notoriete: rnd(2, 5) } : {}), ...(CAREERS[s.carriere.id].stat === 'forme' ? { forme: rnd(1, 3) } : {}) }, r: 'Tu donnes tout. Ça se remarque.' }) },
   { id: 'augmentation', tab: 'pro', nom: 'Demander une promotion', desc: 'Selon perf. et charisme', icon: 'trend', age: [16, 90], days: [1, 5], hour: [10, 17],
-    cond: (s) => (s.carriere && ['classique', 'police', 'militaire'].includes(CAREERS[s.carriere.id].cat) ? (s.carriere.voie === 'freelance' ? 'À ton compte, personne ne te promeut.' : true) : 'Indisponible pour ce métier.'),
+    cond: (s) => (s.carriere && ['classique', 'police', 'militaire'].includes(CAREERS[s.carriere.id].cat) ? (s.carriere.voie === 'freelance' ? 'À ton compte, personne ne te promeut.' : s.carriere.ecole ? 'Pas de promotion à l’école de police.' : true) : 'Indisponible pour ce métier.'),
     run: (s) => (chance(0.12 + s.carriere.perf / 300 + s.stats.charisme / 400) ? { fx: { jobLvl: 1, bonheur: 6 }, r: 'Accordé ! Nouveau poste.', good: true } : { fx: { perf: -6, bonheur: -3 }, r: 'Refusé. « On en reparle l’an prochain. »' }) },
   { id: 'negocier', tab: 'pro', nom: 'Négocier ton salaire', desc: 'Selon négociation et perf.', icon: 'cash', age: [18, 90], days: [1, 3], hour: [10, 17],
     cond: (s) => (!s.carriere || !['classique', 'police', 'militaire'].includes(CAREERS[s.carriere.id].cat) ? 'Réservé aux salariés.' : s.carriere.voie === 'freelance' ? 'À ton compte, tu fixes tes tarifs toi-même.' : s.annee.nego ? 'Déjà tenté cette année.' : (s.carriere.mult || 1) >= 1.6 ? 'Ton salaire est au plafond de la grille.' : true),
@@ -144,7 +144,7 @@ export const ACTIVITIES = [
       const sp = ['football', 'basket', 'boxe'].includes(s.talent) ? { football: 'foot', basket: 'basket', boxe: 'boxe' }[s.talent] : pick(['foot', 'basket', 'boxe']);
       // Très peu de jeunes passent pro : il faut une forme d’athlète, et le talent aide beaucoup
       const p = 0.02 + Math.max(0, s.stats.forme - 60) / 300 + (['football', 'basket', 'boxe'].includes(s.talent) ? 0.07 : 0);
-      return chance(p) ? { fx: { job: sp, notoriete: 6, bonheur: 12 }, r: 'Les recruteurs sont convaincus. Contrat signé !', good: true } : { fx: { bonheur: -6 }, r: 'Pas retenu{e}. Il faudra plus de travail.' };
+      return chance(p) ? { fx: { job: sp, ...(sp === 'foot' && s.age >= 20 && { jobLvl: 1 }), notoriete: 6, bonheur: 12 }, r: 'Les recruteurs sont convaincus. Contrat signé !', good: true } : { fx: { bonheur: -6 }, r: 'Pas retenu{e}. Il faudra plus de travail.' }; // passé 20 ans au foot : directement pro, pas au centre de formation
     } },
   { id: 'son', tab: 'pro', nom: 'Sortir un son', desc: 'Notoriété', icon: 'mic', age: [14, 70], days: [5, 20], hour: [20, 23], lieu: 'studio', cost: 150,
     cond: (s) => (s.carriere && !['rappeur', 'artiste'].includes(s.carriere.id) ? 'Tu as déjà un métier.' : s.stats.art < 30 ? 'Talent artistique 30 requis.' : true),
@@ -156,7 +156,7 @@ export const ACTIVITIES = [
       const flop = !hit && chance(0.4);
       const n = Math.round((flop ? rnd(-3, 0) : rnd(0, 4) + Math.round(s.stats.art / 30)) * lasse + (hit ? rnd(10, 16) : 0));
       const fx = { notoriete: n, art: 1 };
-      if (!s.carriere) fx.job = 'rappeur';
+      if (!s.carriere && !s.pension && s.age < 60) fx.job = 'rappeur'; // à la retraite, on fait de la musique sans en faire un métier
       return { fx, r: hit ? 'Ton son explose sur les plateformes !' : flop ? 'Flop. Les commentaires sont durs, les écoutes ne décollent pas.' : lasse < 1 ? 'Ton public sature un peu : trop de sorties cette année.' : 'Ton son sort. Quelques milliers d’écoutes.', good: hit, err: flop };
     } },
   { id: 'video', tab: 'pro', nom: 'Poster des vidéos', desc: 'Notoriété en ligne', icon: 'camera', age: [13, 70], days: [3, 10],
@@ -164,7 +164,7 @@ export const ACTIVITIES = [
     run: (s) => {
       const n = rnd(0, 5) + Math.round((s.stats.charisme + s.stats.apparence) / 40) + (chance(0.06) ? 18 : 0);
       const fx = { notoriete: n };
-      if (!s.carriere && s.stats.notoriete + n >= 8) fx.job = 'influenceur';
+      if (!s.carriere && !s.pension && s.age < 60 && s.stats.notoriete + n >= 8) fx.job = 'influenceur';
       return { fx, r: n > 14 ? 'Vidéo virale ! Des milliers d’abonnés en une nuit.' : 'Quelques likes. Il faut persévérer.', good: n > 14 };
     } },
   { id: 'secher', tab: 'pro', nom: 'Sécher les cours', desc: 'Bonheur ▲, notes ▼', icon: 'door', age: [11, 19], days: [1, 3], hour: [10, 16],
@@ -283,7 +283,7 @@ ACTIVITIES.push(
 const GESTE_ICONE = { forme: 'run', intel: 'book', charisme: 'users', art: 'sparkle' };
 for (const [job, M] of Object.entries(METIERS)) for (const g of M.gestes) ACTIVITIES.push({
   id: g.id, tab: 'metier', metier: job, nom: g.nom, desc: g.desc, icon: GESTE_ICONE[g.stat], days: [5, 30], risk: (s) => chanceGeste(s, g),
-  cond: (s) => (s.carriere?.id !== job ? 'Ce n’est pas ton métier.' : s.annee.metier?.[g.id] ? 'Déjà fait cette année.' : (g.ok.money || 0) < 0 && s.money < -g.ok.money ? `Il te faut ${euros(-g.ok.money)}.` : true),
+  cond: (s) => (s.carriere?.id !== job ? 'Ce n’est pas ton métier.' : s.carriere.ecole ? 'Après l’école de police.' : s.annee.metier?.[g.id] ? 'Déjà fait cette année.' : (g.ok.money || 0) < 0 && s.money < -g.ok.money ? `Il te faut ${euros(-g.ok.money)}.` : true),
   run: (s) => faireGeste(s, g),
 });
 

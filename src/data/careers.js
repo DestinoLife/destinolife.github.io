@@ -36,7 +36,7 @@ export const CAREERS = {
     niveaux: [['Avocat collaborateur', 3100], ['Avocat associé', 8200], ['Ténor du barreau', 21000]] },
   medecin: { nom: 'Médecine', cat: 'classique', scene: 'hopital', outfit: 'medical', age: 26, diplome: 'doctorat', papiers: true, intel: 65, promo: 0.13,
     niveaux: [['Interne', 2300], ['Médecin', 5800], ['Chef de service', 9500]] },
-  police: { nom: 'Police nationale', cat: 'police', scene: 'commissariat', outfit: 'police', age: 18, ageMax: 34, diplome: 'bac', nationalite: true, casier: false, forme: 40, promo: 0.16,
+  police: { nom: 'Police nationale', cat: 'police', scene: 'commissariat', outfit: 'police', age: 17, ageMax: 34, diplome: 'bac', nationalite: true, casier: false, forme: 40, promo: 0.16,
     niveaux: [['Gardien de la paix', 1950], ['Brigadier', 2350], ['Major', 2800], ['Lieutenant', 3150], ['Commandant', 3950], ['Commissaire', 5400]] },
   legion: { nom: 'Légion étrangère', cat: 'militaire', scene: 'caserne', outfit: 'militaire', age: 17, ageMax: 39, diplome: 'aucun', forme: 50, promo: 0.2,
     niveaux: [['Légionnaire', 1550], ['Caporal', 1950], ['Sergent', 2450], ['Adjudant', 3100]] },
@@ -85,6 +85,8 @@ export function canApply(s, id) {
   if (s.justice.prison > 0) return 'Impossible depuis la prison.';
   if (s.cavale || s.flags.cavale) return 'La police te recherche : aucun employeur ne prendra le risque.';
   if (s.carriere?.id === id) return 'C’est déjà ton métier.';
+  // Police : on n'est pas embauché, on passe un concours, une fois par an
+  if (id === 'police' && s.lastSeen?.police_concours === s.age) return 'Le prochain concours a lieu l’an prochain.';
   const an = new Date(s.t).getUTCFullYear(), dep = DEPUIS.metier[id];
   if (dep && an < dep) return `Ce métier n’existe pas encore (vers ${dep}).`;
   if (s.age < (c.age || 16)) return `Âge minimum : ${c.age} ans.`;

@@ -31,8 +31,9 @@ import { SCENARIOS } from './scenarios/index.js';
 import { EVENTS_PORTES } from './portes.js';
 
 const P = (s) => s.justice.prison > 0;
-const job = (s, id) => s.carriere?.id === id;
-const cat = (s, c) => !!s.carriere && CAREERS[s.carriere.id].cat === c;
+// Un élève de l'école de police n'est pas encore en service (src/engine/police.js)
+const job = (s, id) => s.carriere?.id === id && !s.carriere.ecole;
+const cat = (s, c) => !!s.carriere && !s.carriere.ecole && CAREERS[s.carriere.id].cat === c;
 const ordinaire = metierOrdinaire;
 // Chantier Crime et justice : la peine encourue est celle du dossier d'enquête (plus un an si tu aggraves ton cas)
 const encourue = (s, plus = 0) => { const pe = dossierDe(s, s.justice.motif)?.pe || peineDe(s.justice.motif); return [pe[0] + plus, pe[1] + plus]; };
@@ -198,7 +199,7 @@ export const EVENTS = [
     { t: 'BTS', h: '2 ans', fx: { etudes: { cursus: 'bts', reste: 2 } }, r: 'Une formation courte et concrète.' },
     { t: 'Médecine', h: '9 ans · Intelligence 65', c: (s) => st(s, 'intel') >= 65, fx: { etudes: { cursus: 'medecine', reste: 9 } }, r: 'Neuf ans de travail acharné t’attendent.' },
     { t: 'Droit', h: '5 ans', fx: { etudes: { cursus: 'droit', reste: 5 } }, r: 'Codes, plaidoiries et nuits blanches.' },
-    { t: 'École de police', h: 'Nationalité française', c: (s) => (s.id.statut === 'ne_france' || s.id.statut === 'naturalise') && !s.justice.casier.length, fx: { job: 'police' }, r: 'Tu intègres l’école de police.' },
+    { t: 'École de police', h: 'Nationalité française', c: (s) => (s.id.statut === 'ne_france' || s.id.statut === 'naturalise') && !s.justice.casier.length, fx: { queue: 'police_concours' }, r: 'Tu t’inscris au concours de gardien de la paix. Les épreuves arrivent vite.' },
     { t: 'Entrer dans la vie active', fx: { bonheur: 3 }, r: 'Les études, c’est fini pour toi.' },
   ] },
 

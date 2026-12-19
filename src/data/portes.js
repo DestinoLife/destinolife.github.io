@@ -67,4 +67,4 @@ export const EVENTS_PORTES = [
 export const PRIO_PORTE = { porte_diplome: 5, porte_interim: 2, porte_club: 3, detection_foot: 2, detection_basket: 2, startup: 0.5 };
 
 // Portes déjà écrites ailleurs (événements de détection et de découverte), tirées aussi par porteDeLAnnee
-export const PORTES = ['porte_club', 'detection_foot', 'detection_basket', 'boxe_gala', 'freestyle', 'casting', 'expo', 'buzz', 'startup', ...EVENTS_PORTES.map((e) => e.id).filter((id) => id !== 'porte_club')];
+export const PORTES = ['porte_club', 'detection_foot', 'detection_basket', 'boxe_gala', 'freestyle', 'casting', 'expo', 'buzz', 'startup', 'porte_police', ...EVENTS_PORTES.map((e) => e.id).filter((id) => id !== 'porte_club')];

@@ -32,6 +32,7 @@ import { storiesTick } from './stories.js';
 import { enqueteTick, syncJustice } from './justice.js';
 import { metierTick, renom } from './metiers.js';
 import { pouvoirTick, syncPouvoir, tauxPerso } from './pouvoir.js';
+import { policeTick } from './police.js';
 import { DEUIL_PAR_LIEN } from '../data/scenarios/deuils.js';
 import { ACT_XP, FILIERES } from '../data/skills.js';
 const DISEASE_NOM = new Proxy({}, { get: (_, k) => DISEASES[k]?.nom || 'Maladie' });
@@ -201,7 +202,7 @@ export function presentNext(s) {
     // Mis en file avant l'incarcération : l'examen attend la sortie, la retraite reviendra l'an prochain
     if (inPrison(s) && ['bac', 'apres_bac'].includes(id)) { (s.mem.examens ??= []).push(id); continue; }
     if (inPrison(s) && ['brevet', 'orientation'].includes(id)) continue; // reviennent d'eux-mêmes tant que tu es au collège
-    if (inPrison(s) && id === 'retraite') continue;
+    if ((inPrison(s) || s.cavale || s.flags.cavale) && id === 'retraite') continue; // mise en file avant la prison ou la cavale : elle reviendra
     const ev = EV[id];
     if (!ev) {
       console.warn('Événement inconnu', id);
@@ -385,6 +386,7 @@ function careerTick(s) {
   if (inPrison(s)) return;
   const k = s.carriere;
   k.annees++;
+  if (policeTick(s)) return; // école de police : un an de formation, ni promotion ni service
   if (c.fame) {
     // La célébrité s'use : plus tu es haut, plus il faut sortir des succès pour y rester
     const n0 = s.stats.notoriete;
@@ -711,6 +713,12 @@ export function applyJob(s, id) {
   if (s.energie <= 0) return { r: 'Plus d’énergie cette année.', err: true };
   s.energie--;
   advanceTime(s, rnd(3, 14));
+  // Police : pas d'embauche directe, un concours (scenarios/police.js), puis l'école
+  if (id === 'police') {
+    s.queue.push('police_concours');
+    presentNext(s);
+    return { r: tpl('Inscription au concours de gardien de la paix : te voilà convoqué{e} aux épreuves.', s), good: true };
+  }
   const c = CAREERS[id];
   let p = 0.5 + s.stats.intel / 300 + s.stats.charisme / 300 - (c.diplome === 'aucun' ? -0.15 : 0) + bonusEmbauche(s, id) + bonusTech(s, id) + ecoEmbauche(s);
   if (s.justice.casier.length) p -= 0.15;

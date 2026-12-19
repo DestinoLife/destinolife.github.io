@@ -85,6 +85,11 @@ function embauche(s, id, emp) {
   s.carriere.mult = 1;
   const e = emp || (EMPLOYEURS[id] ? choisirEmployeur(id) : null);
   if (!e) return;
+  nouvelleEquipe(s, e, false);
+}
+/** Nouveau lieu de travail : les collègues d'avant deviennent d'anciens collègues ; un chef et un pair arrivent. */
+export function nouvelleEquipe(s, e, partir = true) {
+  if (partir) anciensCollegues(s);
   s.carriere.emp = e;
   s.carriere.mult = TAILLES[e.taille].mult;
   const chef = newPerson(s, 'collegue', { age: Math.max(25, s.age + rnd(6, 18)), rel: rnd(40, 60) });
@@ -92,6 +97,7 @@ function embauche(s, id, emp) {
   s.relations.push(chef); // ajouté avant de nommer le suivant : deux collègues n'ont jamais le même prénom
   const pair = newPerson(s, 'collegue', { age: Math.max(18, s.age + rnd(-6, 8)), rel: rnd(45, 65) });
   s.relations.push(pair);
+  return [chef, pair];
 }
 careerHooks.push((s, id) => embauche(s, id, s.tmp?.empForce || null));
 

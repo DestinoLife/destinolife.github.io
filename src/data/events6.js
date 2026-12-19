@@ -2,9 +2,10 @@
 // et de nouveaux événements du quotidien pour que deux vies se ressemblent moins.
 import { rnd, chance } from '../engine/rng.js';
 import { CAREERS } from './careers.js';
+import { CARRIERES_RECONVERSION } from './fame.js';
 
-const cat = (s) => (s.carriere ? CAREERS[s.carriere.id].cat : null);
-const job = (s, ...ids) => !!s.carriere && ids.includes(s.carriere.id);
+const cat = (s) => (s.carriere && !s.carriere.ecole ? CAREERS[s.carriere.id].cat : null); // élève de police : pas encore en poste
+const job = (s, ...ids) => !!s.carriere && !s.carriere.ecole && ids.includes(s.carriere.id);
 const libre = (s) => s.justice.prison === 0 && !s.cavale && !s.flags.cavale;
 const adulte = (s) => s.age >= 18 && libre(s);
 
@@ -41,7 +42,7 @@ export const EVENTS6 = [
     { t: 'Essayer', h: 'Performance ▲ · contrôle', fx: { forme: 10, perf: 15, sante: -5, recrue: 'preparateur' }, out: [{ p: 0.65, r: 'Tu voles sur le terrain. Ton corps paiera plus tard.' }, { p: 1, fx: { jobLvl: -1, notoriete: -15, bonheur: -15 }, r: 'Contrôle positif. Deux ans de suspension, et ton nom dans tous les journaux.' }] },
     { t: 'Rester clean', fx: { karma: 2 }, r: 'Tu restes propre. Plus lent, peut-être. Fier, sûrement.' },
   ] },
-  { id: 'caisse_detournee', cat: 'Travail', age: [16, 64], w: 0.9, cond: (s) => cat(s) === 'classique' && libre(s),
+  { id: 'caisse_detournee', cat: 'Travail', age: [16, 64], w: 0.9, cond: (s) => cat(s) === 'classique' && !CARRIERES_RECONVERSION[s.carriere.id] && libre(s),
     txt: 'Tu as compris comment la caisse et les stocks sont mal contrôlés. Personne ne verrait si quelques billets disparaissaient.', ch: [
     { t: 'Te servir', h: 'Argent ▲ · licenciement', fx: (s) => ({ money: rnd(2000, 9000), karma: -5, crime: 3 }), out: [{ p: 0.75, r: 'Personne ne remarque rien. Pour l’instant.' }, { p: 1, fx: { job: null, arrest: { motif: 'Abus de confiance', peine: [0, 1] } }, r: 'Les caméras t’ont filmé{e}. Licenciement et plainte.' }] },
     { t: 'Ne rien faire', fx: { karma: 2 }, r: 'Ce n’est pas ton genre.' },

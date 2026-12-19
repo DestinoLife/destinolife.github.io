@@ -96,15 +96,16 @@ function birth(s) {
 export const career = (s) => (s.carriere ? CAREERS[s.carriere.id] : null);
 // Intitulé d'un échelon, accordé au genre
 export const titreMetier = (id, n, genre) => (genre === 'f' ? feminin(CAREERS[id].niveaux[n][0]) : CAREERS[id].niveaux[n][0]);
-export const jobTitle = (s) => (s.carriere ? titreMetier(s.carriere.id, s.carriere.niveau, s.id.genre) : null);
+export const jobTitle = (s) => (!s.carriere ? null : s.carriere.ecole ? (s.id.genre === 'f' ? 'Élève gardienne de la paix' : 'Élève gardien de la paix') : titreMetier(s.carriere.id, s.carriere.niveau, s.id.genre));
 // Salaire de la grille × multiplicateur du contrat (taille de l'employeur, négociations, voie choisie)
-export const salary = (s) => (s.carriere ? Math.round(career(s).niveaux[s.carriere.niveau][1] * (s.carriere.mult || 1) * primeRenom(s)) : 0);
+export const SALAIRE_ELEVE = 1450; // élève en école de police : payé, mais moins qu'un titulaire
+export const salary = (s) => (s.carriere?.ecole ? SALAIRE_ELEVE : s.carriere ? Math.round(career(s).niveaux[s.carriere.niveau][1] * (s.carriere.mult || 1) * primeRenom(s)) : 0);
 // Un nom reconnu dans le métier se paie : +5 % par palier de renom (sauf élus et régime)
 export const primeRenom = (s) => (s.carriere && career(s).cat !== 'politique' ? 1 + Math.floor((s.renoms?.[s.carriere.id] || 0) / 25) * 0.05 : 1);
 
 // Modules qui réagissent à un changement de métier (employeur, collègues…) sans import circulaire
 export const careerHooks = [];
-export function setCareer(s, id) {
+export function setCareer(s, id, o = {}) {
   if (!id) {
     if (s.carriere) addLog(s, `Tu quittes ton poste de ${jobTitle(s)}.`);
     s.carriere = null;
@@ -112,7 +113,7 @@ export function setCareer(s, id) {
     return;
   }
   if (!CAREERS[id]) return console.warn('Carrière inconnue', id);
-  s.carriere = { id, niveau: 0, annees: 0, perf: 55, mult: 1 };
+  s.carriere = { id, niveau: 0, annees: 0, perf: 55, mult: 1, ...o };
   careerHooks.forEach((f) => f(s, id));
   addLog(s, `Nouveau départ : ${jobTitle(s)}${s.carriere.emp ? ` chez ${s.carriere.emp.nom}` : ''}.`);
 }

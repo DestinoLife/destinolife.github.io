@@ -1,7 +1,7 @@
 // V1.6 « Dark Side & Life Stories » : intrigues de plusieurs années, côté légal ou illégal.
 // Chaque intrigue part d'une décision, puis revient en 3 ou 4 étapes (Living Stories : chaque suite plante la suivante).
 // Le même personnage ({nomFil}) suit toute l'intrigue. Les choix illégaux portent la mention « Illégal ».
-import { E, c, x, suite, job, catJob, st, S, conj, enf, salarie, loge } from './outils.js';
+import { E, c, x, suite, job, catJob, st, S, conj, enf, salarie, loge, entreprise } from './outils.js';
 import { FACES } from '../../engine/fame.js';
 
 const illegal = { h: 'Illégal' };
@@ -197,7 +197,7 @@ export const INTRIGUES = [
     c('Garder la clé', { karma: 4, seme: ['ala_pression', 1, 2] }, 'Tu rentres avec la clé dans la poche. Elle pèse plus lourd qu’elle ne devrait.'),
     c('Rendre la clé et ne rien savoir', { karma: -6, bonheur: -3, seme: ['ala_drame', 2, 4] }, '« Je comprends », dit {nomFil}. {Pil} ne te regarde plus à la machine à café.'),
     c('Monnayer ton silence auprès de la direction', { money: 25000, karma: -14, flag: 'ala_silence', seme: ['ala_complice', 2, 3] }, 'Un rendez-vous discret, une enveloppe, une poignée de main trop longue. La clé est détruite devant toi.', illegal),
-  ], { si: salarie, inconnu: true, w: 2.5 }),
+  ], { si: entreprise, inconnu: true, w: 2.5 }),
   suite('ala_pression', 'Travail', 'Ta directrice te convoque. Elle sait pour la clé. Sur la table : une promotion, une prime de 15 000 € et une clause de confidentialité. « Réfléchis bien. »', [
     c('Signer', { money: 15000, salMult: 0.1, karma: -10, seme: ['ala_drame', 1, 3] }, 'Nouveau bureau, nouvelle vue. Tu évites {nomFil} dans les couloirs.'),
     x('Tout envoyer à une journaliste', S('charisme', 0.35), [{ karma: 15, repPublic: 12, job: null, seme: ['ala_proces', 1, 2] }, 'L’article fait la une. Tu es licencié{e} le lendemain, mais ton téléphone n’arrête pas de sonner : on te remercie.'], [{ karma: 8, job: null, bonheur: -12 }, 'L’article sort, noyé dans l’actualité. Tu es licencié{e} pour « faute grave ».']),
