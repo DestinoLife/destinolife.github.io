@@ -1,6 +1,16 @@
 # Notes de mise à jour de Destino
 
-Version actuelle : **v1.9.4**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+Version actuelle : **v1.10.0**. Ces notes sont aussi visibles dans le jeu (écran titre, « Notes de mise à jour »).
+
+## v1.10.0 · La police, un vrai destin : enquêtes, chef, corruption, et une équipe qui vit
+
+- Entrer dans la police se mérite : un concours en trois épreuves (écrit, sport, oral), un an d’école payée, puis une affectation selon ton classement (ton quartier, la nuit, ou loin des tiens). Avec de jeunes enfants, il faut organiser leur garde.
+- Des enquêtes jouables, en neuf étapes : signalement, briefing, terrain où chaque démarche compte, contradictions à repérer, une piste à choisir, ton chef à convaincre, puis le résultat et ses suites l’année d’après. Neuf affaires fictives, chacune en deux versions : la vérité n’est pas toujours la même.
+- Ton chef de brigade décide : il a un caractère (exigeant, protecteur ou soucieux de son image), te juge sur des faits à l’entretien annuel, et seul il propose le grade suivant, quand toutes les conditions sont réunies. Plus de promotion au hasard. Formation, recadrage après trois manquements, mutation, et il te défend face à une critique injuste… s’il te fait confiance.
+- Quatre spécialités à conditions, visibles dans « Ton métier » : police de proximité, police judiciaire, brigade financière, brigade des mineurs. Chacune avec son interlocuteur, son affaire et son dilemme.
+- Corruption : un compte rendu à signer, un proche en garde à vue, une info à vendre, des chiffres à arranger, une salle des scellés où il manque de l’argent. Une faute ne se voit pas tout de suite : elle laisse des traces. L’inspection distingue soupçon, enquête, preuves et décision : un innocent est blanchi, un coupable sans preuves peut s’en tirer (et il le sait), les aveux adoucissent la sanction. Chantage, lanceur d’alerte, réparation.
+- Une équipe qui vit : une recrue à former, la secrétaire du commissariat, le chef de la BAC. Les collègues ont leur parcours (retraite, promotion, blessure, mutation, disgrâce, amitié), le commissariat a ses rituels, et le chef se souvient de tes affaires devant les nouveaux.
+- Plus cohérent : les scènes d’entreprise sont réservées aux vrais patrons, un retraité ne devient plus rappeur ni influenceur, plus de retraite pendant une cavale.
 
 ## v1.9.4 · Des grandes scènes qui marquent, et une vie qui tient debout
 
