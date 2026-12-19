@@ -181,6 +181,8 @@ export const ROLES = {
   // Interlocuteurs des spécialités de police (src/data/specialites.js)
   mediateur: ['médiateur du quartier', 'médiatrice du quartier'], magistrat: ['juge d’instruction', 'juge d’instruction'],
   analyste: ['analyste financier', 'analyste financière'], educ: ['éducateur', 'éducatrice'],
+  // La vie du service (src/engine/service.js)
+  recrue: ['jeune collègue à former', 'jeune collègue à former'], admin: ['secrétaire du commissariat', 'secrétaire du commissariat'], voisin: ['chef de la BAC', 'cheffe de la BAC'],
   president: ['président de club', 'présidente de club'], fondateur: ['fondateur', 'fondatrice'], protege: ['protégé', 'protégée'], muse: ['acteur fétiche', 'actrice fétiche'],
 };
 // Par carrière : [rôle, écart d'âge [min, max], affection de départ, supérieur, même genre que toi (sport)]

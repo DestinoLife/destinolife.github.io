@@ -20,5 +20,6 @@ import { POLICE } from './police.js';
 import { ENQUETES } from './enquetes.js';
 import { HIERARCHIE } from './hierarchie.js';
 import { INTEGRITE } from './integrite.js';
+import { SERVICE } from './service.js';
 
-export const SCENARIOS = [...GRANDIR, ...JEUNESSE, ...COUPLE, ...ENFANTS, ...FAMILLE, ...MAISON, ...ARGENT, ...TRAVAIL, ...SOCIETE, ...VIEILLESSE, ...RECITS, ...INTRIGUES, ...DEUILS, ...MILIEUX_VIE, ...IMAGE, ...CARRIERES, ...POLICE, ...ENQUETES, ...HIERARCHIE, ...INTEGRITE];
+export const SCENARIOS = [...GRANDIR, ...JEUNESSE, ...COUPLE, ...ENFANTS, ...FAMILLE, ...MAISON, ...ARGENT, ...TRAVAIL, ...SOCIETE, ...VIEILLESSE, ...RECITS, ...INTRIGUES, ...DEUILS, ...MILIEUX_VIE, ...IMAGE, ...CARRIERES, ...POLICE, ...ENQUETES, ...HIERARCHIE, ...INTEGRITE, ...SERVICE];

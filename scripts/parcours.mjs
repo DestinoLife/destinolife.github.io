@@ -317,7 +317,7 @@ function annee(s, voulu = {}) {
     // Hors police, le test décline (une porte « buzz » ou un casting changerait le métier)
     const decline = !/^(pol_|enq_)/.test(id) && (ch.find((x) => /^Refuser/i.test(x.t)) || ch.find((x) => /^(Ignorer|Laisser|Non|Passer ton|Décliner|Rester)/i.test(x.t)));
     // Tentations de l'intégrité : par défaut, le test reste honnête (le parcours « integrite » teste l'autre voie)
-    const honnete = /^int_/.test(id) && ch.find((x) => /^(Refuser|Répondre|Reprendre|Lui trouver|Te taire|Garder|Rester|Accepter la sanction|Faire ton travail)/.test(x.t));
+    const honnete = /^(int|svc)_/.test(id) && ch.find((x) => /^(Refuser|Répondre|Reprendre|Lui trouver|Te taire|Garder|Rester|Accepter la sanction|Faire ton travail)/.test(x.t));
     const pris = (v && ch.find((x) => x.t.includes(v))) || honnete || decline || ch.find((x) => !/Démissionner|Tout plaquer|quitter|mutation|Rejoindre|Accepter le grade/i.test(x.t)) || ch[0];
     choose(s, pris.i);
   }
@@ -528,10 +528,64 @@ function parcoursIntegrite() {
   verifie(tent >= 6, `six carrières de douze ans : ${tent} tentations, ${procs} procédures`);
 }
 
+// ---------- Vie du service (§ 20.8) ----------
+const { svc } = await import('../src/engine/service.js');
+const membre = (s, r) => s.relations.find((p) => p.vivant && p.lien === 'collegue' && p.role === r);
+function parcoursService() {
+  console.log('\n# Vie du service : une équipe qui vit (§ 20.8)');
+  // 1. Le noyau complet, y compris pour une ancienne sauvegarde
+  let s = flic(901);
+  annee(s);
+  verifie(['chefbrigade', 'binome', 'mentor', 'rival', 'admin', 'voisin'].every((r) => membre(s, r)) && svc(s).rituel, `noyau complet : chef, binôme, ancien, rival, secrétaire, chef de la BAC ; rituel « ${svc(s).rituel} »`);
+  verifie(membre(s, 'recrue'), 'quatre ans de service : une recrue à former');
+  verifie(validerEtat(s) == null, 'sauvegarde valide');
+
+  // 2. Chaque collègue a son parcours
+  const evt = (s, id, qui, choix) => { const r = membre(s, qui); svc(s).evt = { id: r.id, type: id }; scene(s, id, choix); return r; };
+  s = flic(902); annee(s);
+  const m = membre(s, 'mentor'); m.rel = 85;
+  evt(s, 'svc_retraite', 'mentor', 'discours');
+  verifie(m.lien === 'ami' && !membre(s, 'mentor'), `retraite de ${m.prenom}, devenu${m.genre === 'f' ? 'e' : ''} un ami proche (lien « ami »)`);
+  const c = membre(s, 'chefbrigade'); c.conf = 80;
+  evt(s, 'svc_nouveau_chef', 'chefbrigade', 'Remercier');
+  const n = membre(s, 'chefbrigade');
+  verifie(n && n !== c && n.trait && n.conf === 65 && c.lien === 'excollegue', `changement de chef : ${n?.prenom} (${n?.trait}), confiance de départ 65 grâce au mot de l’ancien`);
+  const b = evt(s, 'svc_blesse', 'binome', 'hôpital');
+  verifie(b.blesse === s.age && b.rel > 60, 'binôme blessé en intervention : tu passes à l’hôpital');
+  s.age += 1; b.rel = 90;
+  const rc = membre(s, 'recrue');
+  evt(s, 'svc_retour', 'binome', 'accueillir');
+  verifie(svc(s).evt.quitte ? membre(s, 'binome') === rc : b.lien === 'collegue' && !b.blesse, svc(s).evt.quitte ? 'le binôme démissionne : la recrue formée devient ton binôme' : 'le binôme revient au service');
+  const rv = membre(s, 'rival'), vo = membre(s, 'voisin');
+  evt(s, 'svc_rival_promu', 'rival', 'Féliciter');
+  verifie(rv.role === 'voisin' && vo.lien === 'excollegue' && rv.rel > 40, 'le rival prend la tête de la BAC ; tes félicitations changent votre relation');
+  s = flic(903); annee(s); const r2 = membre(s, 'rival'); r2.rel = 20;
+  evt(s, 'svc_disgrace', 'rival', 'cartons');
+  verifie(r2.lien === 'excollegue' && r2.rel >= 40 && svc(s).journal.some((j) => j.t.includes('disgrâce')), 'disgrâce du rival : muté d’office, et tu l’aides à porter ses cartons');
+  const bi = membre(s, 'binome'); bi.depuis = s.age - 7;
+  evt(s, 'svc_depart', 'binome', 'raconter');
+  verifie(bi.lien !== 'collegue' && membre(s, 'binome') && membre(s, 'binome') !== bi, 'mutation du binôme : pot de départ, un nouveau binôme arrive');
+
+  // 3. Les collègues vivent sans qu'on le leur demande
+  let vues = new Set(), journal = 0;
+  for (let g = 0; g < 8; g++) { const x = flic(910 + g); for (let an = 0; an < 15 && x.carriere?.id === 'police'; an++) annee(x).vues.forEach((v) => vues.add(v)); journal += svc(x).journal.length; }
+  const svcVues = [...vues].filter((v) => v.startsWith('svc_'));
+  verifie(svcVues.length >= 10, `huit carrières de quinze ans : ${svcVues.length} scènes de service différentes (${svcVues.join(', ')})`);
+  verifie(journal >= 8 && vues.has('svc_retraite'), `les collègues ont leur parcours : ${journal} événements dans les journaux du service`);
+  // 4. La mémoire : le briefing cite ta première affaire ; la célébration rappelle le rituel
+  s = flic(904); annee(s); s.carriere.enq.faites = ['tilleuls']; s.carriere.enq.resolue = 1;
+  s.queue = ['svc_briefing']; Object.assign(s, { current: null, result: null }); presentNext(s);
+  verifie(s.current?.txt.includes(AFFAIRES.tilleuls.titre), 'briefing : le chef cite ta première affaire devant les nouveaux');
+  s.current = null; s.queue = ['svc_celebration']; presentNext(s);
+  verifie(s.current?.txt.includes(RITUELS[svc(s).rituel].fete), 'célébration : le rituel du commissariat revient');
+}
+const { RITUELS } = await import('../src/engine/service.js');
+
 const qui = process.argv[2] || 'tout';
 if (['police', 'tout'].includes(qui)) { parcoursPolice(); parcoursParent(); ancienneSauvegarde(); }
 if (['enquetes', 'tout'].includes(qui)) parcoursEnquetes();
 if (['hierarchie', 'tout'].includes(qui)) parcoursHierarchie();
 if (['integrite', 'tout'].includes(qui)) parcoursIntegrite();
+if (['service', 'tout'].includes(qui)) parcoursService();
 console.log(`\n${etapes - fautes}/${etapes} vérifications réussies`);
 if (fautes) process.exit(1);

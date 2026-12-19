@@ -23,8 +23,9 @@ export function dossier(s) {
 const prenom = (s, role, defaut) => equipier(s, role)?.prenom || defaut;
 /** Remplace {chef}, {binome}, {mentor}, {rival} (et les interlocuteurs des spécialités) par les prénoms de ton équipe. */
 const DEFAUT = { chef: ['chefbrigade', 'Ton chef'], binome: ['binome', 'Ton binôme'], mentor: ['mentor', 'Un ancien'], rival: ['rival', 'Un collègue'],
-  mediateur: ['mediateur', 'Le médiateur'], magistrat: ['magistrat', 'Le juge'], analyste: ['analyste', 'L’analyste'], educ: ['educ', 'L’éducatrice'] };
-export const equipe = (s, t) => (t || '').replace(/\{(chef|binome|mentor|rival|mediateur|magistrat|analyste|educ)\}/g, (m, k) => prenom(s, DEFAUT[k][0], DEFAUT[k][1]));
+  mediateur: ['mediateur', 'Le médiateur'], magistrat: ['magistrat', 'Le juge'], analyste: ['analyste', 'L’analyste'], educ: ['educ', 'L’éducatrice'],
+  recrue: ['recrue', 'La recrue'], admin: ['admin', 'Le secrétariat'], voisin: ['voisin', 'Le chef de la BAC'] };
+export const equipe = (s, t) => (t || '').replace(/\{(chef|binome|mentor|rival|mediateur|magistrat|analyste|educ|recrue|admin|voisin)\}/g, (m, k) => prenom(s, DEFAUT[k][0], DEFAUT[k][1]));
 export const piste = (s, k) => { const d = dossier(s); return d ? equipe(s, d.A.pistes[k]) : ''; };
 export const source = (s, k) => { const d = dossier(s); return d ? equipe(s, d.A.sources[k]) : ''; };
 /** Lectures possibles : seulement celles dont tu as fait les démarches. */

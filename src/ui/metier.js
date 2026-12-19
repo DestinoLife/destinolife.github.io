@@ -1,6 +1,6 @@
 // « Ton métier » : échelons, renom, but d'une vie et gestes propres à la carrière. Lit l'état, n'écrit rien.
 import { CAREERS } from '../data/careers.js';
-import { METIERS, PALIERS, palier } from '../data/metiers.js';
+import { METIERS, PALIERS, palier, roleNom } from '../data/metiers.js';
 import { ACTIVITIES } from '../data/activities.js';
 import { titreMetier, primeRenom } from '../engine/core.js';
 import { renom } from '../engine/metiers.js';
@@ -8,6 +8,7 @@ import { POSTES, GARDES, equipier } from '../engine/police.js';
 import { dossier, equipe } from '../engine/enquete.js';
 import { CARACTERES, conditionsGrade, conditionsSpecialite } from '../engine/hierarchie.js';
 import { SPECIALITES } from '../data/specialites.js';
+import { equipeService, journalService } from '../engine/service.js';
 import { esc } from './html.js';
 
 // Police : l'affaire en cours (notes de terrain), le bilan des enquêtes et la confiance du chef
@@ -25,6 +26,11 @@ function policeHTML(S) {
   }
   // Conditions visibles (§ 20.6) : rien n'est automatique, mais tout est explicite
   const liste = (cs) => cs.map((x) => `<small class="mt-note ${x.ok ? 'ok' : ''}">${x.ok ? '✓' : '·'} ${esc(x.t)}${x.besoin != null && !x.ok ? ` (${x.val}/${x.besoin})` : ''}</small>`).join('');
+  // L'équipe et sa mémoire (§ 20.8)
+  const eqp = equipeService(S).filter((r) => r.role && r.role !== 'chefbrigade');
+  if (eqp.length) h += `<p class="mt-but"><span>Ton équipe</span>${eqp.map((r) => `<small class="mt-note ${r.rel >= 70 ? 'ok' : ''}">${esc(r.prenom)}, ${esc((roleNom(r) || '').replace(/^./, (c) => c.toLowerCase()))}${r.proche ? (r.genre === 'f' ? ' · amie proche' : ' · ami proche') : ''}${r.blesse ? ' · en arrêt' : ''}${r.rel < 30 ? ' · en froid' : ''}</small>`).join('')}</p>`;
+  const jr = journalService(S);
+  if (jr.length) h += `<p class="mt-but"><span>La vie du service</span>${jr.slice().reverse().map((x) => `<small class="mt-note">${esc(x.t)}</small>`).join('')}</p>`;
   if (k.spe) h += `<p class="mt-but"><span>Spécialité</span>${esc(SPECIALITES[k.spe].nom)}</p>`;
   const g = conditionsGrade(S);
   if (g) h += `<p class="mt-but"><span>Grade suivant, proposé par ton chef à l’entretien</span>${esc(g.grade)}${liste(g.conds)}</p>`;

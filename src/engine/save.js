@@ -145,6 +145,8 @@ export function validerEtat(s) {
   if (s.carriere?.form != null && ![0, 1].includes(s.carriere.form)) return 'formation';
   if (s.carriere?.manq != null && !num(s.carriere.manq, 0, 30)) return 'manquements';
   // Intégrité : traces bornées, fautes en nombre raisonnable, procédure connue
+  const sv = s.carriere?.svc;
+  if (sv != null && (!Array.isArray(sv.vus) || sv.vus.length > 200 || !Array.isArray(sv.journal) || sv.journal.length > 6)) return 'service';
   const ig = s.carriere?.integ;
   if (ig != null && (!num(ig.traces, 0, 100) || !Array.isArray(ig.fautes) || ig.fautes.length > 40 || (ig.igpn && typeof ig.igpn.motif !== 'string'))) return 'intégrité';
   if (s.carriere?.garde != null && !['conjoint', 'grandsparents', 'nounou'].includes(s.carriere.garde)) return 'garde';
