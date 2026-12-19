@@ -33,6 +33,7 @@ import { enqueteTick, syncJustice } from './justice.js';
 import { metierTick, renom } from './metiers.js';
 import { pouvoirTick, syncPouvoir, tauxPerso } from './pouvoir.js';
 import { policeTick } from './police.js';
+import { affaireTick } from './enquete.js';
 import { DEUIL_PAR_LIEN } from '../data/scenarios/deuils.js';
 import { ACT_XP, FILIERES } from '../data/skills.js';
 const DISEASE_NOM = new Proxy({}, { get: (_, k) => DISEASES[k]?.nom || 'Maladie' });
@@ -387,6 +388,7 @@ function careerTick(s) {
   const k = s.carriere;
   k.annees++;
   if (policeTick(s)) return; // école de police : un an de formation, ni promotion ni service
+  affaireTick(s); // police en service : l'écho de la dernière affaire, peut-être une nouvelle
   if (c.fame) {
     // La célébrité s'use : plus tu es haut, plus il faut sortir des succès pour y rester
     const n0 = s.stats.notoriete;

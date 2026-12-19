@@ -17,5 +17,6 @@ import { MILIEUX_VIE } from './milieux.js';
 import { IMAGE } from './image.js';
 import { CARRIERES } from './carrieres.js';
 import { POLICE } from './police.js';
+import { ENQUETES } from './enquetes.js';
 
-export const SCENARIOS = [...GRANDIR, ...JEUNESSE, ...COUPLE, ...ENFANTS, ...FAMILLE, ...MAISON, ...ARGENT, ...TRAVAIL, ...SOCIETE, ...VIEILLESSE, ...RECITS, ...INTRIGUES, ...DEUILS, ...MILIEUX_VIE, ...IMAGE, ...CARRIERES, ...POLICE];
+export const SCENARIOS = [...GRANDIR, ...JEUNESSE, ...COUPLE, ...ENFANTS, ...FAMILLE, ...MAISON, ...ARGENT, ...TRAVAIL, ...SOCIETE, ...VIEILLESSE, ...RECITS, ...INTRIGUES, ...DEUILS, ...MILIEUX_VIE, ...IMAGE, ...CARRIERES, ...POLICE, ...ENQUETES];

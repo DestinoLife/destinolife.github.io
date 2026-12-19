@@ -21,7 +21,7 @@ console.warn = (...a) => pb(enCours, 'avertissement ' + a.map(String).join(' ').
 // ---------- Contrôles statiques ----------
 const ids = new Set();
 const textes = new Map();
-const cles = new Set('queue ecolePolice affectation renom gouv perdreSponsors bonheur sante intel apparence forme art crime charisme reputation karma notoriete money casier flag unflag job jobLvl perf logement rel addRel couple marier enfant rupture salMult pnj comp graine finFil amiFil coupleFil repPro repPublic memoire sale use chezParents etudes diplome log recherche motif arrest cure diagnostic licenciement changeEmployeur voie energie lieu'.split(' '));
+const cles = new Set('enq enqClore enqEcho queue ecolePolice affectation renom gouv perdreSponsors bonheur sante intel apparence forme art crime charisme reputation karma notoriete money casier flag unflag job jobLvl perf logement rel addRel couple marier enfant rupture salMult pnj comp graine finFil amiFil coupleFil repPro repPublic memoire sale use chezParents etudes diplome log recherche motif arrest cure diagnostic licenciement changeEmployeur voie energie lieu'.split(' '));
 const anciens = new Set(EVENTS.filter((e) => !SCENARIOS.includes(e)).map((e) => e.id));
 const verifFx = (id, fx) => {
   if (!fx || typeof fx === 'function') return;
@@ -48,7 +48,7 @@ for (const e of SCENARIOS) {
     if (c.t.length > 62) pb(e.id, `choix long (${c.t.length}) : ${c.t}`);
     verifFx(e.id, c.fx);
     (c.out || []).forEach((o) => verifFx(e.id, o.fx));
-    for (const r of c.out ? c.out.map((o) => o.r) : [c.r]) if (!r || (typeof r === 'string' && r.length > 190)) pb(e.id, `résultat vide ou long (${r?.length || 0})`);
+    for (const r of c.out ? c.out.map((o) => o.r) : [c.r]) if (!c.enchaine && !r || (typeof r === 'string' && r.length > 190)) pb(e.id, `résultat vide ou long (${r?.length || 0})`);
     if (/['"]/.test([e.txt, c.t, c.r, ...(c.out || []).map((o) => o.r)].filter((t) => typeof t === 'string').join(''))) pb(e.id, 'apostrophe ou guillemet droit');
   }
 }

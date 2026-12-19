@@ -4,8 +4,25 @@ import { METIERS, PALIERS, palier } from '../data/metiers.js';
 import { ACTIVITIES } from '../data/activities.js';
 import { titreMetier, primeRenom } from '../engine/core.js';
 import { renom } from '../engine/metiers.js';
-import { POSTES, GARDES } from '../engine/police.js';
+import { POSTES, GARDES, equipier } from '../engine/police.js';
+import { dossier, equipe } from '../engine/enquete.js';
 import { esc } from './html.js';
+
+// Police : l'affaire en cours (notes de terrain), le bilan des enquêtes et la confiance du chef
+function policeHTML(S) {
+  const k = S.carriere, d = dossier(S), e = k.enq, chef = equipier(S, 'chefbrigade');
+  let h = '';
+  if (d) h += `<p class="mt-but"><span>Affaire en cours · ${esc(d.A.type)}</span>${esc(d.A.titre)}${d.a.vus.map((v) => `<small class="mt-note">${esc(equipe(S, d.V.dit[v]))}</small>`).join('')}</p>`;
+  if (e) {
+    const n = (x, a, b) => `${x} ${x > 1 ? b : a}`;
+    h += `<p class="mt-but"><span>Tes enquêtes</span>${[n(e.resolue, 'résolue', 'résolues'), e.classee && n(e.classee, 'classée', 'classées'), e.libre && n(e.libre, 'suspect relâché', 'suspects relâchés'), e.erreur + e.nullite && n(e.erreur + e.nullite, 'erreur', 'erreurs')].filter(Boolean).join(' · ')}</p>`;
+  }
+  if (chef) {
+    const c = chef.conf ?? 50;
+    h += `<p class="mt-but"><span>Ton chef de brigade</span>${esc(chef.prenom)} : ${c >= 70 ? 'te fait pleinement confiance' : c >= 50 ? 'te fait confiance' : c >= 35 ? 'attend de voir' : 'ne te fait plus confiance'}</p>`;
+  }
+  return h;
+}
 
 export function metierHTML(S, actCard) {
   const k = S.carriere, M = k && METIERS[k.id];
@@ -22,6 +39,7 @@ export function metierHTML(S, actCard) {
       <div class="mini-bar"><i style="width:${Math.max(2, n)}%"></i></div>
       <small>${suite ? `Prochain palier : ${esc(suite[1].toLowerCase())}, à ${suite[0]}.` : 'Tu es au sommet.'}${prime ? ` Ton nom te rapporte +${prime}\u00a0% de salaire.` : ''}</small></div>
     ${k.poste && POSTES[k.poste] ? `<p class="mt-but"><span>Affectation</span>${esc(k.emp?.nom || POSTES[k.poste].nom)}</p>` : ''}
+    ${k.poste ? policeHTML(S) : ''}
     <p class="mt-but"><span>Le but d’une vie</span>${esc(M.but)}</p>
     <div class="acts">${ACTIVITIES.filter((a) => a.metier === k.id).map((a) => actCard(a)).join('')}</div></section>`;
 }

@@ -6,7 +6,10 @@ globalThis.localStorage = { getItem: (k) => (store.has(k) ? store.get(k) : null)
 let gen = Math.random;
 const mulberry32 = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 Math.random = () => gen();
-const { createLife, setCareer, jobTitle, salary, newPerson } = await import('../src/engine/core.js');
+const { createLife, setCareer, jobTitle, salary, newPerson, apply } = await import('../src/engine/core.js');
+const { presentNext } = await import('../src/engine/flow.js');
+const { AFFAIRES } = await import('../src/data/affaires.js');
+const { affairesLibres } = await import('../src/engine/enquete.js');
 const { randomConfig } = await import('../src/engine/random.js');
 const { ageUp, choose, choicesView, continueResult, busy, migrate, migrate3, applyJob } = await import('../src/engine/flow.js');
 const { canApply } = await import('../src/data/careers.js');
@@ -130,7 +133,172 @@ function ancienneSauvegarde() {
   verifie(!vues.includes('police_affectation') && !vues.includes('police_ecole'), 'pas de retour à l’école');
 }
 
-const qui = process.argv[2] || 'police';
-if (qui === 'police') { parcoursPolice(); parcoursParent(); ancienneSauvegarde(); }
+// ---------- Enquêtes (§ 20.6) ----------
+function policier(graine) {
+  const s = vieAdulte(graine, 26);
+  apply(s, { ecolePolice: 1 });
+  apply(s, { affectation: 'quartier' });
+  Object.assign(s, { queue: [], current: null, result: null });
+  return s;
+}
+/** Ouvre une affaire précise (id, version), comme le ferait le tirage annuel. */
+function ouvrir(s, id, v) {
+  s.carriere.enq ??= { faites: [], resolue: 0, libre: 0, erreur: 0, nullite: 0, classee: 0 };
+  s.carriere.affaire = { id, v, an: s.age, visites: 2, vus: [], lu: 0, piste: null, coord: null, preuve: 0, retour: 0 };
+  s.queue = ['enq_signal'];
+  presentNext(s);
+}
+const conf = (s) => s.relations.find((r) => r.vivant && r.role === 'chefbrigade')?.conf ?? 50;
+/** Joue une affaire en suivant un plan : { prendre, voir: [...libellés], lire, piste, coord, decider, fin }. */
+function jouer(s, plan) {
+  const vues = [];
+  let i = 0;
+  for (let g = 0; busy(s) && g < 30; g++) {
+    if (s.result) { continueResult(s); continue; }
+    if (!s.current) break;
+    const id = s.current.id;
+    vues.push(id);
+    if (!id.startsWith('enq_')) { const ch = choicesView(s).filter((x) => x.ok); choose(s, ch[0].i); continue; }
+    const ch = choicesView(s).filter((x) => x.ok);
+    const veut = { enq_signal: plan.prendre, enq_terrain: plan.voir?.[i], enq_analyse: plan.lire, enq_piste: plan.piste, enq_coord: plan.coord, enq_decision: plan.decider }[id] ?? plan.fin;
+    const pris = (veut && ch.find((x) => x.t.includes(veut))) || (id === 'enq_terrain' ? ch.find((x) => x.t.includes('Rentrer')) : null) || ch[0];
+    if (id === 'enq_terrain') i++;
+    if (plan.stop === id && g > 0) return vues; // la scène de départ se joue toujours
+    choose(s, pris.i);
+  }
+  return vues;
+}
+
+function parcoursEnquetes() {
+  console.log('\n# Enquêtes : neuf étapes, plusieurs issues (§ 20.6)');
+  // Versions : la vérité change d'une partie à l'autre
+  verifie(Object.values(AFFAIRES).every((A) => A.versions[0].vrai !== A.versions[1].vrai), 'chaque affaire a deux versions avec deux vérités différentes');
+  verifie(Object.values(AFFAIRES).every((A) => A.versions.every((V) => V.lectures.some((l) => !l[2]) && V.lectures.some((l) => l[2]))), 'chaque version a au moins une fausse piste et une vraie');
+
+  // 1. Bonne lecture, bonne piste : résolue, le chef s'en souvient, l'écho arrive l'an d'après
+  let s = policier(501);
+  const c0 = conf(s), perf0 = s.carriere.perf;
+  ouvrir(s, 'tilleuls', 0);
+  verifie(s.current?.id === 'enq_signal' && s.current.txt.includes(s.relations.find((r) => r.role === 'chefbrigade').prenom), 'signalement et briefing par le chef, nommé');
+  let vues = jouer(s, { prendre: 'La prendre avec', voir: ['caméra', 'voisin', 'victime'], lire: 'société de nettoyage', piste: 'nettoyage', coord: 'directement', decider: 'interpellation', stop: 'enq_fin_resolue' });
+  const ordre = ['enq_signal', 'enq_terrain', 'enq_analyse', 'enq_piste', 'enq_coord', 'enq_decision', 'enq_fin_resolue'];
+  verifie(ordre.every((e, j) => j === 0 || vues.indexOf(e) > vues.indexOf(ordre[j - 1])), `étapes dans l’ordre : ${[...new Set(vues)].join(' → ')}`);
+  verifie(vues.filter((v) => v === 'enq_terrain').length === 3, 'avec le binôme : trois démarches de terrain');
+  const textes = s.log.slice(-12).map((l) => l.txt).join(' ');
+  verifie(textes.includes('22 h 08'), 'le témoignage de la caméra est raconté');
+  jouer(s, { fin: 'Partager le mérite' });
+  verifie(s.carriere.enq.resolue === 1 && !s.carriere.affaire && s.carriere.echo?.res === 'resolue', 'affaire résolue, dossier fermé, conséquence prévue pour l’an prochain');
+  verifie(conf(s) > c0 && s.carriere.perf > perf0, `le chef fait davantage confiance (${c0} → ${conf(s)}), performance ${perf0} → ${s.carriere.perf}`);
+  verifie(s.relations.find((r) => r.role === 'chefbrigade').souv?.some((x) => x.t.includes('Cambriolages')), 'le chef garde le souvenir de l’affaire');
+  verifie(save(s) !== false && validerEtat(s) == null, 'sauvegarde valide après l’affaire');
+  s.carriere.annees = 1;
+  const r0 = Math.random; gen = mulberry32(9); // pas de nouvelle affaire tirée cette année-là n'empêche pas l'écho
+  ageUp(s);
+  vues = jouer(s, {});
+  verifie(vues.includes('enq_echo_resolue') && !s.carriere.echo, `un an plus tard : la lettre de remerciement (${s.age} ans)`);
+  void r0;
+
+  // 2. Peu de démarches, fausse piste évidente : erreur, l'innocent, le chef recadre
+  s = policier(502);
+  ouvrir(s, 'tilleuls', 0);
+  const c1 = conf(s);
+  vues = jouer(s, { prendre: 'Prendre l’affaire', voir: ['gardienne', 'Rentrer'], lire: 'Morel', piste: 'Morel', coord: 'directement', decider: 'interpellation', stop: 'enq_fin_erreur' });
+  verifie(s.current?.id === 'enq_fin_erreur' && s.current.txt.includes('était la mauvaise'), 'fausse piste suivie : erreur, la vérité tombe après');
+  const lect = choicesView(s);
+  void lect;
+  verifie(conf(s) < c1 - 10, `le chef retire de la confiance (${c1} → ${conf(s)})`);
+  jouer(s, { fin: 'Assumer' });
+  verifie(s.carriere.enq.erreur === 1, 'erreur comptée dans le bilan');
+
+  // 3. Les lectures dépendent des démarches faites
+  s = policier(503);
+  ouvrir(s, 'roussel', 1);
+  jouer(s, { prendre: 'Prendre l’affaire', voir: ['voisine', 'Rentrer'], stop: 'enq_analyse' });
+  const lu = choicesView(s).map((x) => x.t);
+  verifie(lu.some((t) => t.includes('Dylan')) && !lu.some((t) => t.includes('neveu')), `sans les bonnes démarches, seule la fausse piste se lit (${lu.join(' | ')})`);
+
+  // 4. Bonne piste au hasard, sans rien de solide : le parquet ne suit pas
+  s = policier(504);
+  ouvrir(s, 'roussel', 1);
+  jouer(s, { prendre: 'Prendre l’affaire', voir: ['voisine', 'Rentrer'], lire: 'Rien ne colle', piste: 'neveu', coord: 'directement', decider: 'interpellation', stop: 'enq_fin_libre' });
+  verifie(s.current?.id === 'enq_fin_libre', 'bonne piste sans preuve : suspect relâché');
+  jouer(s, { fin: 'Garder' });
+  s.carriere.annees = 1;
+  ageUp(s); vues = jouer(s, {});
+  verifie(vues.includes('enq_echo_libre'), 'l’an d’après, l’affaire ressort : tu avais vu juste');
+
+  // 5. Bonne piste sans preuve, mais un autre service confirme : résolue
+  s = policier(505);
+  ouvrir(s, 'roussel', 1);
+  jouer(s, { prendre: 'Prendre l’affaire', voir: ['voisine', 'Rentrer'], lire: 'Rien ne colle', piste: 'neveu', coord: 'vérification', decider: 'interpellation', stop: 'enq_fin_resolue' });
+  verifie(s.current?.id === 'enq_fin_resolue', 'vérification par un autre service : la preuve qui manquait');
+
+  // 6. Aveux forcés : résolue avec reproche, ou procédure annulée
+  const issues = new Set();
+  for (let g = 0; g < 12; g++) {
+    s = policier(600 + g);
+    ouvrir(s, 'samedi', 0);
+    jouer(s, { prendre: 'Prendre l’affaire', voir: ['urgences', 'Rentrer'], lire: 'bleus', piste: 'mari', coord: 'directement', decider: 'aveux', stop: 'never' });
+    issues.add(s.carriere.echo?.res);
+  }
+  verifie(issues.has('resolue') && issues.has('nullite'), `aveux forcés : ${[...issues].join(' ou ')}`);
+
+  // 7. Classer une affaire de violences : elle revient l'année suivante
+  s = policier(507);
+  ouvrir(s, 'samedi', 0);
+  jouer(s, { prendre: 'Prendre l’affaire', voir: ['victime', 'Rentrer'], lire: 'maladroite', piste: 'accident', coord: 'directement', decider: 'classer', fin: 'Passer' });
+  s.carriere.annees = 1;
+  ageUp(s);
+  vues = [];
+  for (let g = 0; busy(s) && g < 30; g++) { if (s.result) { continueResult(s); continue; } if (!s.current) break; vues.push(s.current.id); if (s.current.id === 'enq_echo_classee') { verifie(s.current.txt.includes('tuméfié'), 'classée à tort : elle revient, blessée, porter plainte'); } choose(s, choicesView(s).filter((x) => x.ok)[0].i); }
+  verifie(vues.includes('enq_echo_classee'), 'la conséquence du classement arrive l’an d’après');
+
+  // 8. Disparition : pas d'aveux possibles, libellés adaptés ; délai accordé une seule fois
+  s = policier(508);
+  ouvrir(s, 'ines', 0);
+  jouer(s, { prendre: 'Prendre l’affaire', voir: ['amie', 'Rentrer'], lire: 'Lucas', piste: 'Lucas', coord: 'directement', stop: 'enq_decision' });
+  let ch = choicesView(s).map((x) => x.t);
+  verifie(!ch.some((t) => t.includes('aveux')) && ch.some((t) => t.includes('Lancer les recherches')), 'disparition : on lance des recherches, pas d’aveux');
+  jouer(s, { decider: 'encore un peu de temps', voir: ['messages'], lire: 'adresse', piste: 'grand-père', stop: 'enq_decision' });
+  ch = choicesView(s).map((x) => x.t);
+  verifie(s.carriere.affaire.vus.includes('messages') && !ch.some((t) => t.includes('encore un peu')), 'un délai : une démarche de plus, puis il faut trancher');
+  jouer(s, { decider: 'Lancer', stop: 'enq_fin_resolue' });
+  verifie(s.current?.id === 'enq_fin_resolue' && s.current.txt.includes('Fécamp'), 'Inès retrouvée chez son grand-père');
+
+  // 9. Affaire interne : seulement après trois ans ; accuser son rival à tort se paie
+  s = policier(509);
+  verifie(!affairesLibres(s).includes('scelles'), 'pas d’affaire interne la première année');
+  s.carriere.annees = 3;
+  verifie(affairesLibres(s).includes('scelles'), 'affaire interne possible après trois ans');
+  ouvrir(s, 'scelles', 0);
+  const riv = s.relations.find((r) => r.role === 'rival'), rr = riv.rel;
+  verifie(s.current.ch?.length !== 0 && choicesView(s).length > 0, 'scène ouverte');
+  jouer(s, { prendre: 'Prendre l’affaire', voir: ['Interroger', 'Rentrer'], lire: 'détourne', piste: riv.prenom, coord: 'directement', decider: 'interpellation', fin: 'Assumer' });
+  verifie(riv.rel <= rr - 20, `${riv.prenom}, accusé à tort, ne l’oublie pas (${rr} → ${riv.rel})`);
+
+  // 10. Dix ans de service au hasard : des affaires, aucune bloquée, aucune scène d'enquête hors police
+  let ouvertes = 0, scenes = 0, ans = 0, ouverts = 0;
+  for (const graine of [510, 520, 530, 540]) {
+    s = policier(graine);
+    for (let an = 0; an < 10 && s.vivant && s.carriere?.id === 'police'; an++) {
+      ageUp(s); ans++;
+      const v = repondre(s);
+      ouvertes += v.filter((x) => x === 'enq_signal').length;
+      scenes += v.filter((x) => x.startsWith('enq_')).length;
+      if (validerEtat(s) != null) { verifie(false, `état invalide à ${s.age} ans : ${validerEtat(s)}`); break; }
+    }
+    if (s.carriere?.affaire) ouverts++;
+  }
+  verifie(ans >= 8 && ouvertes >= ans * 0.3 && !ouverts, `${ans} ans de service sur quatre vies : ${ouvertes} affaires, ${scenes} scènes d’enquête, aucun dossier resté ouvert`);
+  const civil = vieAdulte(511, 30);
+  setCareer(civil, 'caissier');
+  let hors = 0;
+  for (let an = 0; an < 5; an++) { ageUp(civil); hors += repondre(civil).filter((x) => x.startsWith('enq_')).length; }
+  verifie(hors === 0, 'aucune scène d’enquête pour un caissier');
+}
+
+const qui = process.argv[2] || 'tout';
+if (['police', 'tout'].includes(qui)) { parcoursPolice(); parcoursParent(); ancienneSauvegarde(); }
+if (['enquetes', 'tout'].includes(qui)) parcoursEnquetes();
 console.log(`\n${etapes - fautes}/${etapes} vérifications réussies`);
 if (fautes) process.exit(1);

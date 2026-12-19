@@ -1,4 +1,5 @@
 // Sauvegarde locale (localStorage), signée par Hitman. Une base de données pourra remplacer ce module plus tard.
+import { AFFAIRES } from '../data/affaires.js';
 import { pouvoirValide } from './pouvoir.js';
 import { defiValide } from './defis.js';
 import { sign, stringify, parse, comptaOk } from './hitman.js';
@@ -133,6 +134,11 @@ export function validerEtat(s) {
   // Police à accès progressif : école seulement pour la police, poste et garde connus
   if (s.carriere?.ecole != null && (![0, 1].includes(s.carriere.ecole) || (s.carriere.ecole && s.carriere.id !== 'police'))) return 'école';
   if (s.carriere?.poste != null && !['quartier', 'nuit', 'loin'].includes(s.carriere.poste)) return 'affectation';
+  // Enquêtes : affaire connue, version 0 ou 1, démarches connues ; bilan en nombres
+  const af = s.carriere?.affaire;
+  if (af != null && (!own(AFFAIRES, af.id) || ![0, 1].includes(af.v) || !Array.isArray(af.vus) || af.vus.some((k) => !own(AFFAIRES[af.id].sources, k)) || !num(af.visites, 0, 4))) return 'affaire';
+  if (s.carriere?.enq != null && (!Array.isArray(s.carriere.enq.faites) || s.carriere.enq.faites.some((id) => !own(AFFAIRES, id)) || ['resolue', 'libre', 'erreur', 'nullite', 'classee'].some((k) => !num(s.carriere.enq[k], 0, 99)))) return 'enquêtes';
+  if (s.carriere?.echo != null && (!own(AFFAIRES, s.carriere.echo.id) || !['resolue', 'libre', 'erreur', 'nullite', 'classee'].includes(s.carriere.echo.res))) return 'enquête';
   if (s.carriere?.garde != null && !['conjoint', 'grandsparents', 'nounou'].includes(s.carriere.garde)) return 'garde';
   // v0.14 : réputations bornées, contrat, agent et sponsors cohérents
   if (s.rep) {

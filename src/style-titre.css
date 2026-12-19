@@ -136,6 +136,7 @@
 .mt-renom .mini-bar i { background: var(--warn); }
 .mt-renom small { display: block; margin-top: 8px; color: var(--muted); font-size: 12.5px; line-height: 1.4; }
 .mt-but { margin: 14px 0; font-size: 15px; line-height: 1.4; } .mt-but span { display: block; color: var(--muted); font-size: 12.5px; }
+.mt-note { display: block; margin-top: 6px; padding-left: 10px; border-left: 2px solid var(--line, #2c3a3c); color: var(--muted); font-size: 13px; }
 
 /* ---------- Écran de fin : le souvenir d'une vie ---------- */
 #death:has(.fin) { position: fixed; inset: 0; z-index: 60; }
